@@ -666,6 +666,7 @@ void vk::renderer::Shutdown()
     g.lastPipeline = VK_NULL_HANDLE;
     for (State::RecentPipeline& recent : g.recentPipelines) recent = {};
     g.awaited = {};
+    for (State::Drawn& drawn : g.drawn) drawn = {};
     g.shaders.clear();
     for (auto& stage : g.lastShader)
         for (auto& last : stage) last = {};

@@ -552,6 +552,9 @@ namespace vk::renderer::detail
             // put there twice.
             std::unordered_set<PipelineKey, WordsHash> recorded;
             bool recordedSeeded = false;
+            // Those an object on screen was found waiting for, said in the
+            // log once each (State::drawn).
+            std::unordered_set<PipelineKey, WordsHash> onScreen;
         };
         Awaited awaited;
         // What is left of the time the consumer may stand still for those
@@ -559,6 +562,24 @@ namespace vk::renderer::detail
         // was last added to in; full at the first wait.
         struct PipelineWait { uint64_t left = 0, frame = 0; bool begun = false; };
         PipelineWait pipelineWait;
+        // MW2_ASYNC_PIPELINES: what each object of the scene was last drawn
+        // with, by a hash of its indices and output state (DrawnEntry,
+        // renderer_draw.cpp). An object drawn the frame before whose shaders
+        // change is drawn with the ones it had until its new pipeline is
+        // built, rather than skipped: skipped, it was gone from the screen
+        // for those frames. An object is looked for in the few places from
+        // the one the hash's top bits name, and a new one takes the place
+        // among them drawn longest ago, so the two thousand objects of a
+        // frame do not push out the last frame's before their draws come.
+        struct Drawn
+        {
+            uint64_t id = 0, frame = 0;
+            const Shader* vertex = nullptr;
+            const Shader* pixel = nullptr;
+            VkPipeline pipeline = VK_NULL_HANDLE;
+        };
+        static constexpr uint32_t kDrawnBits = 14, kDrawnPlaces = 8;
+        Drawn drawn[1u << kDrawnBits];
         std::unordered_map<uint64_t, Shader> shaders;
         // The usable shaders of each type ShaderFor answered with lately, by
         // their hash: draws come in runs with the same pair, a pass goes
@@ -741,6 +762,11 @@ namespace vk::renderer::detail
         WatchedShader watchedShaders[kWatchedShaders];
         uint32_t watchedShaderCount = 0;
         uint32_t watchedConstants[4]{ 0, 1, 2, 3 };
+        // Draws made with the shaders their object had the frame before,
+        // while the pipeline of their own was built (State::drawn), and
+        // draws of such an object skipped all the same: no stand-in fit
+        // (NoStandIn), or MW2_STAND_IN=0. Those are what blinks.
+        uint64_t drawsAsBefore = 0, onScreenDrawsSkipped = 0;
         // The pipelines the consumer built itself, and how long it stood
         // still for them.
         uint64_t pipelinesAtDraw = 0, pipelineAtDrawMicroseconds = 0;
@@ -971,6 +997,16 @@ namespace vk::renderer::detail
     inline bool DepthOnlyPipelines()
     {
         static const bool on = env::Number("MW2_DEPTH_ONLY_PIPELINES", 1) != 0;
+        return on;
+    }
+
+    // MW2_STAND_IN=0: under MW2_ASYNC_PIPELINES an object on screen whose
+    // shaders change is skipped until its new pipeline is built, as before,
+    // rather than drawn with the ones it had (State::drawn), for telling
+    // the two apart on a device.
+    inline bool StandIns()
+    {
+        static const bool on = env::Number("MW2_STAND_IN", 1) != 0;
         return on;
     }
 
@@ -1209,9 +1245,11 @@ namespace vk::renderer::detail
     void FacesFor(uint32_t modeCntl, VkCullModeFlags& cull, VkFrontFace& front);
     VkPipeline EnsurePipeline(const PipelineKey& key, const Shader& vertex, const Shader& pixel,
                               bool* made = nullptr);
-    // The pipeline of a draw that can wait for it (renderer_pipelines.cpp).
+    // The pipeline of a draw that can wait for it (renderer_pipelines.cpp);
+    // `mayWait` false, for a draw that has something else to be drawn with,
+    // never stands still for it.
     VkPipeline PipelineWhenReady(const PipelineKey& key, uint32_t depthControl, uint32_t modeCntl,
-                                 bool& compiling);
+                                 bool mayWait, bool& compiling);
     void ReportAsyncPipelines();
     const char* ShaderCachePath();
     // A pipeline the run needed, for the next one's start (g.recorded); the

@@ -1231,19 +1231,33 @@ waited for and its draw made in its own frame, a frame late at worst. Of a
 first visit's hundreds the first is waited for and the rest are skipped as
 before, with a wait of 16 ms every sixteen frames or so.
 
-A known case the allowance does not cover: no wait is begun while more
-pipelines are awaited than there are workers, so a held weapon that needs
-more new pipelines at once than that still goes for a frame. On an AYN Thor
-with a fresh install (empty caches), Solar with the sun's shadows on, the
-weapon and arms were gone for one frame at 134.7 s but for a sight and a
-magazine: seven pipelines for them were found missing together (six
-workers), each 30 to 57 ms to build. The run at `c41a440` showed it once in
-three runs of that scenario. The run at `7c8a5f1` had the same path and as
-many skips, 68,660 draws against 80,045. It is kept as a labelled recording
-in the visual QA set (`runs/thor_aw-shadows_viewmodel.mp4`,
-[visualqa.md](visualqa.md#where-the-suite-stands)). Changing the rule
-(waiting for an object already on screen even in a crowd, say) needs a
-first visit's frame times measured in every title.
+Nor is an object that was on screen the frame before skipped when its
+shaders change. The allowance did not cover the held weapon: as its
+lighting changes it takes a new vertex and pixel shader for every part at
+once, seven pipelines on Advanced Warfare's Solar, more than there are
+workers, and no wait is begun while more pipelines are awaited than that.
+On an AYN Thor with a fresh install, Solar with the sun's shadows on, the
+weapon and arms were gone but for a sight and a magazine for one to five
+frames each time (134.7 s in the suite's run at `c41a440`; 127.2 s and
+157.9 s in one run at `15a8a62`), and the frame checker saw one in three
+runs. Waiting for the seven one by one would have been 30 to 90 ms each.
+
+So the renderer keeps what each object of the scene was last drawn with
+(`State::drawn`): an indexed draw with the depth test on, known by its
+indices, targets, blend and mask -- the indices tell one object from
+another, where the screen's passes and the interface share theirs. A draw
+of an object drawn the frame before whose pipeline is still compiling is
+drawn with the shaders and pipeline it had, until its own is built, and
+does not wait. Its constants and fetch window are written again for them,
+and it samples its own textures, so what is drawn is the object in its own
+place and material by the arithmetic of a frame before. `NoStandIn` says
+when the old pair cannot stand in, and the draw is skipped as before: they
+sample a slot the new pair does not or of another kind, fetch the vertices
+from other slots or with other strides, or differ in killing pixels, writing
+the depth or the targets written. The log says the first time each
+pipeline is found missing for an object on screen and what was done, and
+its last line counts the draws made so and those of objects on screen
+skipped all the same; `MW2_STAND_IN=0` is the old way.
 
 The consumer builds none of the others itself. It did once a draw had been
 skipped for 20 frames, one pipeline a frame, behind a single worker

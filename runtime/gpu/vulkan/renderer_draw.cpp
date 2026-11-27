@@ -465,6 +465,59 @@ namespace vk::renderer::detail
         return !pixel.kills && !pixel.writesDepth && !pixel.writesMemory && !control.AlphaToMask() &&
                !(control.AlphaTest() && control.AlphaFunc() != 7);
     }
+
+    // Why the shaders an object was drawn with, `beforeVertex` and
+    // `beforePixel`, cannot be drawn in place of this draw's, or null when
+    // they can. Its constants and fetch window are written again for them,
+    // so what they read of those is theirs. They sample only slots this
+    // draw's shaders sample, of the same kinds; fetch the vertices as this
+    // draw's vertex shader does, from the same slots with the same strides
+    // (the object's own buffers, read as before); and decide the same
+    // pixels and targets.
+    const char* NoStandIn(const shader::Translation& beforeVertex, const shader::Translation& beforePixel,
+                          const shader::Translation& vertex, const shader::Translation& pixel)
+    {
+        for (const auto& [before, now] : { std::pair{ &beforeVertex, &vertex }, std::pair{ &beforePixel, &pixel } })
+        {
+            if (before->textureMask & ~now->textureMask) return "they sample a slot this draw does not";
+            for (uint32_t bits = before->textureMask; bits; bits &= bits - 1)
+            {
+                const uint32_t slot = uint32_t(std::countr_zero(bits));
+                if (before->textureKinds[slot] != now->textureKinds[slot]) return "a slot is of another kind";
+            }
+            if (before->writesMemory || now->writesMemory) return "one of them writes memory";
+        }
+        if (!std::equal(std::begin(beforeVertex.vertexFetchSubs), std::end(beforeVertex.vertexFetchSubs),
+                        std::begin(vertex.vertexFetchSubs)) ||
+            !std::equal(std::begin(beforeVertex.vertexFetchTexels), std::end(beforeVertex.vertexFetchTexels),
+                        std::begin(vertex.vertexFetchTexels)) ||
+            !std::equal(std::begin(beforeVertex.vertexFetchStride), std::end(beforeVertex.vertexFetchStride),
+                        std::begin(vertex.vertexFetchStride)))
+            return "they fetch the vertices otherwise";
+        if (beforePixel.kills != pixel.kills) return "one of them kills pixels";
+        if (beforePixel.writesDepth != pixel.writesDepth) return "one of them writes the depth";
+        if (beforePixel.colourMask != pixel.colourMask) return "they write other targets";
+        return nullptr;
+    }
+
+    // The place of object `id` in State::drawn: its own, or else the one it
+    // is to take, drawn longest ago of those it may have. A place is never
+    // emptied, and an empty one is drawn longest ago of all, so no object
+    // lies past an empty place: the search ends at one.
+    State::Drawn& DrawnEntry(uint64_t id)
+    {
+        constexpr uint32_t mask = (1u << State::kDrawnBits) - 1;
+        const uint32_t home = uint32_t(id >> (64 - State::kDrawnBits));
+        State::Drawn* oldest = &g.drawn[home];
+        for (uint32_t i = 0; i < State::kDrawnPlaces; i++)
+        {
+            State::Drawn& place = g.drawn[(home + i) & mask];
+            if (place.id == id) return place;
+            if (!place.id) return place;
+            if (place.frame < oldest->frame) oldest = &place;
+        }
+        return *oldest;
+    }
 }
 
 void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall& call, bool& full)
@@ -799,7 +852,9 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         (call.primitive == 8 && !call.indexed) ? call.indexCount / 3 : 0;
     if (call.primitive == 8 && !rectangles) { Skip("rectangle list this pass cannot expand"); return; }
 
-    const ConstantOffsets constants =
+    // Written again for the shaders an object had the frame before, when
+    // they stand in for this draw's (below).
+    ConstantOffsets constants =
         [&] { Stopwatch watch(g.constantsNanoseconds);
               return WriteConstants(r, vertex->translation, pixel->translation,
                                     lowestVertex, highestVertex, rectangles); }();
@@ -940,19 +995,78 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     // it would have set anyway; and the indices this draw wrote lie between
     // bound.runEnd and the next draw's, so the next cannot join the run
     // before as though it followed it.
+    //
+    // Nor is an object that was on screen the frame before skipped when its
+    // shaders are new (State::drawn): it is drawn with the ones it had,
+    // until its own pipeline is built. The held weapon takes a new vertex
+    // and pixel shader for all its parts at once as its lighting changes,
+    // seven pipelines on Advanced Warfare's Solar, and was gone for the
+    // frames they took; waited for one by one they were 30 to 90 ms each.
+    // The stand-in samples this draw's textures and reads the constants as
+    // they are now (NoStandIn), so what is drawn is the object in its own
+    // place and material, by the arithmetic of its last frame. Objects of
+    // the scene only, depth tested and indexed: the indices are what tell
+    // one object from another, where the screen's passes and the interface
+    // share theirs.
     if (AsyncPipelines() && !noColour && !(vertex->library && pixel->library))
     {
+        State::Drawn* drawn = nullptr;
+        uint64_t drawnId = 0;
+        if (call.indexed && depthState.ZEnable())
+        {
+            const uint64_t words[] = {
+                uint64_t(call.indexAddress) | uint64_t(call.indexCount) << 32,
+                uint64_t(key.colourFormat) | uint64_t(key.depthFormat) << 32,
+                uint64_t(key.blendControl) | uint64_t(key.colourMask) << 32 | uint64_t(key.topology) << 36 |
+                    uint64_t(key.samples) << 48,
+                uint64_t(key.depthControl) | uint64_t(key.modeCntl) << 32 };
+            uint64_t hash = 0;
+            for (const uint64_t word : words) hash = (hash ^ word) * 0x9E3779B97F4A7C15ull;
+            drawnId = hash | 1;
+            drawn = &DrawnEntry(drawnId);
+        }
+        // Read before the pipeline is asked for: a draw with a stand-in
+        // does not wait for its own.
+        const bool onScreen = drawn && drawn->id == drawnId && drawn->frame + 1 >= g.frames &&
+                              (drawn->vertex != vertex || drawn->pixel != pixel);
+        const char* const noStandIn =
+            !onScreen      ? ""
+            : !StandIns() ? "MW2_STAND_IN=0"
+                          : NoStandIn(drawn->vertex->translation, drawn->pixel->translation,
+                                      vertex->translation, pixel->translation);
+        const bool standIn = !noStandIn;
         bool compiling = false;
         {
             Stopwatch watch(g.pipelineNanoseconds);
-            built = PipelineWhenReady(key, depthControl, modeCntl, compiling);
+            built = PipelineWhenReady(key, depthControl, modeCntl, !standIn, compiling);
         }
-        if (compiling)
+        if (compiling && onScreen && g.awaited.onScreen.insert(key).second)
+            LOGI("renderer: %016llX/%016llX is new for an object on screen: %s%s",
+                 (unsigned long long)key.vertexShader, (unsigned long long)key.pixelShader,
+                 standIn ? "drawn with the shaders it had until its own pipeline is built" : "skipped: ",
+                 standIn ? "" : noStandIn);
+        if (compiling && standIn)
         {
+            vertex = drawn->vertex;
+            pixel = drawn->pixel;
+            built = drawn->pipeline;
+            {
+                Stopwatch watch(g.constantsNanoseconds);
+                constants = WriteConstants(r, vertex->translation, pixel->translation, lowestVertex,
+                                           highestVertex, rectangles);
+            }
+            if (!constants.ok) { full = true; return; }
+            g.drawsAsBefore++;
+        }
+        else if (compiling)
+        {
+            g.drawsAwaitingPipelines++;
+            g.onScreenDrawsSkipped += onScreen;
             if (!key.colourMask || edramMode == gpu::EdramMode::DepthOnly) g.depthDrawsAwaitingPipelines++;
             Skip("pipeline compiling in the background");
             return;
         }
+        if (drawn && built) *drawn = { drawnId, g.frames, vertex, pixel, built };
     }
     else
     {

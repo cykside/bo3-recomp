@@ -29,8 +29,10 @@ namespace vk::renderer::detail
         // the draws skipped for any reason, those skipped for a pipeline
         // still compiling and those of them that wrote no colour, the
         // pipelines the consumer built itself with the milliseconds they
-        // took, and the times it stood still for a worker's, those that
-        // came in time and the milliseconds stood; then the share of its
+        // took, the times it stood still for a worker's, those that came in
+        // time and the milliseconds stood, the draws made with the shaders
+        // their object had the frame before and those of objects on screen
+        // skipped all the same (State::drawn); then the share of its
         // width the scene is drawn at, and for each pixel shader of
         // MW2_FRAME_LOG_SHADERS=<hash>[,<hash>...] (four at most, as the
         // log's pipeline lines name them) the draws asked for with it and
@@ -44,7 +46,8 @@ namespace vk::renderer::detail
             std::FILE* file = path ? std::fopen(path, "w") : nullptr;
             if (!file) return nullptr;
             std::fputs("frame,seconds,world,draws,recorded,skipped,awaiting,awaiting_no_colour,"
-                       "built_at_draw,built_at_draw_ms,waits,waits_met,wait_ms,scene_percent", file);
+                       "built_at_draw,built_at_draw_ms,waits,waits_met,wait_ms,as_before,on_screen_skipped,"
+                       "scene_percent", file);
             const char* rows = env::Text("MW2_FRAME_LOG_CONSTANTS");
             for (uint32_t row = 0; rows && *rows && row < 4; row++)
             {
@@ -86,14 +89,15 @@ namespace vk::renderer::detail
             if (!log) return;
             uint64_t skipped = 0;
             for (const auto& [why, count] : g.skipped) skipped += count;
-            std::fprintf(log, "%llu,%.4f,%d,%llu,%llu,%llu,%llu,%llu,%llu,%.1f,%llu,%llu,%.1f,%u",
+            std::fprintf(log, "%llu,%.4f,%d,%llu,%llu,%llu,%llu,%llu,%llu,%.1f,%llu,%llu,%.1f,%llu,%llu,%u",
                          (unsigned long long)g.frames, double(pacing::Microseconds()) / 1e6, int(world),
                          (unsigned long long)g.draws, (unsigned long long)g.drawsRecorded,
                          (unsigned long long)skipped, (unsigned long long)g.drawsAwaitingPipelines,
                          (unsigned long long)g.depthDrawsAwaitingPipelines,
                          (unsigned long long)g.pipelinesAtDraw, double(g.pipelineAtDrawMicroseconds) / 1e3,
                          (unsigned long long)g.pipelineWaits, (unsigned long long)g.pipelineWaitsMet,
-                         double(g.pipelineWaitMicroseconds) / 1e3, SceneNow().percent);
+                         double(g.pipelineWaitMicroseconds) / 1e3, (unsigned long long)g.drawsAsBefore,
+                         (unsigned long long)g.onScreenDrawsSkipped, SceneNow().percent);
             for (uint32_t watched = 0; watched < g.watchedShaderCount; watched++)
             {
                 const State::WatchedShader& shader = g.watchedShaders[watched];

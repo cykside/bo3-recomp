@@ -848,7 +848,7 @@ namespace vk::renderer::detail
     // comparison, a run waiting for one at the second, and only a change of
     // pipeline takes the lock.
     VkPipeline PipelineWhenReady(const PipelineKey& key, uint32_t depthControl, uint32_t modeCntl,
-                                 bool& compiling)
+                                 bool mayWait, bool& compiling)
     {
         compiling = false;
         TakeOptimisedPipelines();
@@ -928,9 +928,10 @@ namespace vk::renderer::detail
         // Not skipped at once: an object already on screen that changes
         // its shaders (the held weapon as its lighting changes) is gone for
         // the frames its new pipeline compiles in, and a frame late is seen
-        // far less than a weapon that blinks.
+        // far less than a weapon that blinks. One that can be drawn as it
+        // was the frame before (State::drawn) is, without a wait.
         VkPipeline built = VK_NULL_HANDLE;
-        if (WaitForPipeline(key, built))
+        if (mayWait && WaitForPipeline(key, built))
         {
             g.lastPipelineKey = key;
             g.lastPipeline = built;
@@ -939,7 +940,6 @@ namespace vk::renderer::detail
             return built;
         }
         compiling = true;
-        g.drawsAwaitingPipelines++;
         return VK_NULL_HANDLE;
     }
 
@@ -1002,13 +1002,15 @@ namespace vk::renderer::detail
     {
         if (!AsyncPipelines()) return;
         LOGI("renderer: MW2_ASYNC_PIPELINES: %llu pipelines built in the background on %u thread%s, %llu draws"
-             " skipped while waiting for one (%llu of them writing no colour), the longest wait %llu frames;"
+             " skipped while waiting for one (%llu of them writing no colour, %llu of objects on screen), the"
+             " longest wait %llu frames; %llu draws made with the shaders their object had the frame before;"
              " %llu pipelines built at their draw in %llu ms; the renderer's thread stood still for one %llu times,"
              " %llu ms in all, and had it %llu times",
              (unsigned long long)g_pipelinesBuiltForDraws.load(std::memory_order_relaxed),
              warmup::CompileThreads(), warmup::CompileThreads() == 1 ? "" : "s",
              (unsigned long long)g.drawsAwaitingPipelines, (unsigned long long)g.depthDrawsAwaitingPipelines,
-             (unsigned long long)g.longestPipelineWait, (unsigned long long)g.pipelinesAtDraw,
+             (unsigned long long)g.onScreenDrawsSkipped, (unsigned long long)g.longestPipelineWait,
+             (unsigned long long)g.drawsAsBefore, (unsigned long long)g.pipelinesAtDraw,
              (unsigned long long)(g.pipelineAtDrawMicroseconds / 1000), (unsigned long long)g.pipelineWaits,
              (unsigned long long)(g.pipelineWaitMicroseconds / 1000), (unsigned long long)g.pipelineWaitsMet);
     }
