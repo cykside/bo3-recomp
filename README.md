@@ -45,8 +45,8 @@ No PC is needed to build, but you need two things off your own Xbox 360:
    them). The app copies this game's packages, checks each against its own
    hashes, and says by name what is still missing or what is not a Black
    Ops III package.
-4. **Build the game.** Tap **BUILD THE GAME** and wait: about 9 minutes on
-   the AYN Thor and 14 on the Retroid Pocket Flip 2. The multiplayer and the
+4. **Build the game.** Tap **BUILD THE GAME** and wait: about 8 minutes on
+   the AYN Thor and 15 on the Retroid Pocket Flip 2. The multiplayer and the
    zombies are built together. The first time, Android asks to allow
    notifications and to install the app's build tools: the screen says what
    to tap. Keep the charger in; you can leave the app, and a notification
@@ -55,7 +55,13 @@ No PC is needed to build, but you need two things off your own Xbox 360:
    **CONTINUE WITHOUT DLC** or add more, then **PLAY**. **PLAY** starts the
    multiplayer; **ZOMBIES** is under *Play options*.
 
-SETUP_SCREENSHOTS
+| 2. Pick your disc image | 3. Add your title update | 4. Build the game |
+|---|---|---|
+| ![Step 1 of the setup: Pick your disc image](docs/images/readme/bo3-setup-1.png) | ![Step 2 of the setup: Add your title update, with what is still needed](docs/images/readme/bo3-setup-2.png) | ![Step 3 of the setup: Build the game, with one progress bar](docs/images/readme/bo3-setup-3.png) |
+
+| 5. Optional: your map packs | 5. Play |
+|---|---|
+| ![Step 4 of the setup: Optional: add your map packs](docs/images/readme/bo3-setup-4.png) | ![The setup's last screen: Ready to play, with the button Play](docs/images/readme/bo3-setup-5.png) |
 
 The app updates itself. If an update needs the game built again, the app
 does it by itself in the background, or the large button says **UPDATE THE
