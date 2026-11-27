@@ -17,9 +17,8 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   that repository's releases, and performance reports (the relay takes
   `bo3` and the mode `zombies`). `tools/release/release.py` has it as a
   fifth game (`bo3-public`, `README-BO3.md`, `android-release-bo3.yml`),
-  handles a repository with no main and no release yet (first push, first
-  tag v0.1.0, no update gate), and no longer keeps Black Ops III's paths
-  out of the mirrors; `bo3/` and `ppc_bo3*` stay out as game data
+  and handles a repository with no main and no release yet (first push,
+  first tag v0.1.0, no update gate)
   ([docs/android-releases.md](docs/android-releases.md)).
 - **Our Discord server.** Help, news and requests have a place now:
   [yassin.app/discord](https://yassin.app/discord). Each of the four
