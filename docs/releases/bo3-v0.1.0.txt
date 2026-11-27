@@ -8,7 +8,7 @@ New
 - Everything the other four ports have: graphics presets, touch controls, Log as a file, Report a problem, the Discord, updates from this repository, performance reports if you say yes.
 
 Known issues
-- The game runs at 60 frames a second at most, as on the console, also on a 120 Hz screen.
+- On a 120 Hz screen the game runs at about 106 to 111 frames a second (AYN Thor), not a full 120.
 - A thin streak from a zombie's head can show for one frame in Shadows of Evil.
 - Der Eisendrache was never started on a device.
 - Only two devices were tested (AYN Thor, Retroid Pocket Flip 2).

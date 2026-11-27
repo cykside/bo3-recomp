@@ -137,8 +137,8 @@ More on the files and what the app checks: [docs/dlc.md](docs/dlc.md).
 
 | Device | Tested? | What to expect in Black Ops III |
 |---|---|---|
-| AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 120 Hz) | **yes, every release** | 56 to 59 FPS (the game's own 60 at most) |
-| Retroid Pocket Flip 2 (Snapdragon 865, Adreno 650, 60 Hz) | **yes, every release** | 56 to 59 FPS |
+| AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 120 Hz) | **yes, every release** | 106 to 111 FPS (Shadows of Evil 105.7, The Giant 107.0, multiplayer on Combine 110.6) |
+| Retroid Pocket Flip 2 (Snapdragon 865, Adreno 650, 60 Hz) | **yes, every release** | 59 to 60 FPS (Shadows of Evil 59.4) |
 | Any other Snapdragon (Adreno 6xx, 7xx, 8xx) | no | Unknown. Tell us with a performance report |
 | Mali, Xclipse, PowerVR | no | Unknown |
 
@@ -150,8 +150,8 @@ WHAT_WORKS
 
 This is a first release. What has **not** been shown:
 
-- **The game makes 60 frames a second at most**, as it did on the console;
-  a 120 Hz screen does not make it faster.
+- **The Thor does not hold 120**: about 106 to 111 frames a second in what
+  was measured; the Flip 2 holds its 60.
 - **The zombies were played to round 1 and 2 by a test drive**, not through
   by a person; Der Eisendrache was never started on a device.
 - **A thin streak from a zombie's head** shows for one frame now and then in
