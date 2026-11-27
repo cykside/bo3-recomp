@@ -5,6 +5,22 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 ## [Unreleased]
 
 ### Added
+- **Black Ops III is set up like the other four games, and can be
+  released.** Its app's one large button, **SET UP THE GAME**, leads
+  through four steps: the disc's `.iso`; the player's title update 5 and
+  Compatibility Packs 1 and 2, chosen as the console's folder `4156091D`
+  (each package checked, and what is still missing or is no Black Ops III
+  package said by name on the screen); the build; the optional map packs.
+  It replaces the old install screen (still under **Repair / rebuild**).
+  The app has the others' Log as a file, Report a problem (the form of
+  `yassinsolim/bo3-recomp`), the Discord entry, the update check against
+  that repository's releases, and performance reports (the relay takes
+  `bo3` and the mode `zombies`). `tools/release/release.py` has it as a
+  fifth game (`bo3-public`, `README-BO3.md`, `android-release-bo3.yml`),
+  handles a repository with no main and no release yet (first push, first
+  tag v0.1.0, no update gate), and no longer keeps Black Ops III's paths
+  out of the mirrors; `bo3/` and `ppc_bo3*` stay out as game data
+  ([docs/android-releases.md](docs/android-releases.md)).
 - **Our Discord server.** Help, news and requests have a place now:
   [yassin.app/discord](https://yassin.app/discord). Each of the four
   READMEs has a Discord badge at the top and a line under Official
