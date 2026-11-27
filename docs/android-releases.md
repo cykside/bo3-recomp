@@ -16,6 +16,7 @@ a workflow that runs only there:
 | Modern Warfare 2 | `yassinsolim/mw2-recomp` | `android-release-mw2.yml` | `com.mw2.recomp` (`assembleMw2Tu0Release`) | `mw2-recomp-<tag>.apk`, `mw2-recomp-<tag>-game-abi.txt` |
 | Call of Duty 4: Modern Warfare | `yassinsolim/cod4-recomp` | `android-release-cod4.yml` | `com.cod4.recomp` (`assembleCod4Tu0Release`) | `cod4-recomp-<tag>.apk`, `cod4-recomp-<tag>-game-abi.txt` |
 | Call of Duty: Advanced Warfare | `yassinsolim/aw-recomp` | `android-release-aw.yml` | `com.aw.recomp` (`assembleAwTu0Release`) | `aw-recomp-<tag>.apk`, `aw-recomp-<tag>-game-abi.txt` |
+| Call of Duty: Black Ops III | `yassinsolim/bo3-recomp` | `android-release-bo3.yml` | `com.bo3.recomp` (`assembleBo3Tu0Release`) | `bo3-recomp-<tag>.apk`, `bo3-recomp-<tag>-game-abi.txt` |
 
 ## Once: the key and the secrets
 
@@ -62,7 +63,7 @@ published by any step but the last.
 
     set RELEASE_WORK=C:\Users\solim\mw3-android-work
     python tools/release/release.py status          what is published, what comes next
-    python tools/release/release.py sync --push     filter the branch into the four mirrors, check, push main
+    python tools/release/release.py sync --push     filter the branch into the five mirrors, check, push main
     python tools/release/release.py tag             push the next tags: the workflows draft the releases
     python tools/release/release.py withdraw        take the tags and drafts back (a later commit is to be released; never a published one)
     python tools/release/release.py gates --wait    gates 1 to 4 and 7 on the drafts
@@ -74,12 +75,25 @@ published by any step but the last.
     python tools/release/release.py fixed-in --dry-run   the Discord cases this release's tags provably fixed, printed
 
 `RELEASE_WORK` holds the mirrors' clones (`public-hist`, `mw2-public`,
-`cod4-public`, `aw-public`, each with the remote `public`; cloned when
-missing), the Android SDK and `out/release`, where the drafts' files, the
-state and the gates' report are kept. The next tag is the published one's
-patch plus one unless `--version mw3=v0.2.0` says otherwise; `--games`
-releases some of the four. The notes are written by hand beforehand, as
+`cod4-public`, `aw-public`, `bo3-public`, each with the remote `public`;
+cloned when missing), the Android SDK and `out/release`, where the drafts'
+files, the state and the gates' report are kept. The next tag is the
+published one's patch plus one unless `--version mw3=v0.2.0` says
+otherwise, and v0.1.0 for a game with nothing published; `--games`
+releases some of the five. The notes are written by hand beforehand, as
 `docs/releases/<game>-<tag>.txt`.
+
+**A new game's repository** (Black Ops III's first release): the owner
+makes `yassinsolim/<game>-recomp` on GitHub, public and **empty** (no
+README, licence or `.gitignore`, which would be a history the mirror does
+not descend from), and sets the four `MW3_KEYSTORE_*` secrets and
+`DISCORD_RELEASES_WEBHOOK` in it as in the others. Before that, `sync`
+filters into a clone made with `git init` and checks it as any other
+(no main to descend from: its first push is the whole history), and
+`sync --push` refuses until the repository is there. Its first tag is
+v0.1.0; gate 4 has no published statements to compare with, and gate 6
+(the update) is not run, since no player has an older version: the device
+gates are a fresh install.
 
 The gates. All of them pass or nothing is published:
 
@@ -184,7 +198,7 @@ sends the game, the version, whether the game code is built again, the
 first five bullets of the notes' New section (never Known issues), the
 release's link and where to ask for help. A draft or a pre-release (the
 build tools, the camo packs) is not announced. The channel's webhook is the
-Actions secret `DISCORD_RELEASES_WEBHOOK` on the four public repositories
+Actions secret `DISCORD_RELEASES_WEBHOOK` on the five public repositories
 and on `yassinsolim/mw3-android`; its address is never printed or committed.
 
 `release.py announce --dry-run` prints what the latest published release's

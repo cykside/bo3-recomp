@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The release of the four Android apps, from the private branch to published (docs/android-releases.md).
+"""The release of the five Android apps, from the private branch to published (docs/android-releases.md).
 
     python tools/release/release.py status
     python tools/release/release.py sync [--push]
@@ -22,13 +22,16 @@ built on the device by that app, and the new APK put over it with
 checks what it can (the old APK's SHA-256, whether a rebuild ran as the notes
 say it would, the game-code line after it).
 
-  sync     filters the private branch into the four public mirrors' histories
+  sync     filters the private branch into the five public mirrors' histories
            (the paths docs/android-releases.md names), checks each for game
            files, for a blob over 20 MB and for a path the filter drops, and
            that the public main is an ancestor of the result; --push then
-           pushes main, never forced.
+           pushes main, never forced. A mirror whose repository has no main
+           yet (a new game: the repository made empty, with no README) is
+           checked the same way, and its first push is the whole filtered
+           history.
   tag      pushes the next version's tag to each mirror: its workflow builds
-           the app and drafts the release.
+           the app and drafts the release. A game's first tag is v0.1.0.
   withdraw takes a tag and its draft back, for a release that is to be cut
            from a later commit after all; never one that was published.
   gates    1 CI: every workflow on the mirror's main and the tag's release
@@ -46,7 +49,8 @@ say it would, the game-code line after it).
   published-apk
            downloads the previous published release's APK from GitHub
            Releases (what a player's phone updates from), checks it as gate 2
-           does, and prints its path and SHA-256: the old app of gate 6.
+           does, and prints its path and SHA-256: the old app of gate 6. A game
+           with no published release yet has none: its gate 6 is not run.
   announce the Discord Releases message of each game's latest published release
            (tools/release/announce.py): --dry-run prints it and sends nothing.
            The message is sent by .github/workflows/announce-release.yml when a
@@ -67,9 +71,9 @@ say it would, the game-code line after it).
            bot is stopped after BOT_SECONDS and a failure is one warning.
 
 Where things are: RELEASE_WORK (or --work) is the folder holding the mirrors'
-clones (public-hist, mw2-public, cod4-public, aw-public; made when missing),
-the Android SDK (toolchain/android-sdk) and out/release, where the drafts'
-files and the reports go. Needs git, git-filter-repo and gh, logged in.
+clones (public-hist, mw2-public, cod4-public, aw-public, bo3-public; made when
+missing), the Android SDK (toolchain/android-sdk) and out/release, where the
+drafts' files and the reports go. Needs git, git-filter-repo and gh, logged in.
 """
 import argparse
 import hashlib
@@ -103,6 +107,7 @@ GAMES = {
     "mw2": ("mw2-public", "README-MW2.md", "android-release-mw2.yml", "com.mw2.recomp", ("mw2", "mw2mp")),
     "cod4": ("cod4-public", "README-COD4.md", "android-release-cod4.yml", "com.cod4.recomp", ("cod4", "cod4mp")),
     "aw": ("aw-public", "README-AW.md", "android-release-aw.yml", "com.aw.recomp", ("aw", "awmp", "awmp17")),
+    "bo3": ("bo3-public", "README-BO3.md", "android-release-bo3.yml", "com.bo3.recomp", ("bo3", "bo3zm")),
 }
 READMES = [game[1] for game in GAMES.values()]
 
@@ -130,7 +135,7 @@ DEVICE_CHECKS = ("campaign", "multiplayer", "visual", "turnip", "fps")
 # The Discord bot's command on this PC (yassinsolim/projects-bot, its docs/discord-bot.md); PROJECTS_BOT moves it.
 BOTCTL = Path(os.environ.get("PROJECTS_BOT", Path.home() / "projects-bot")) / "botctl.cmd"
 BOT_SECONDS = 300  # for one game's cases
-DISCORD_NAMES = {"mw3": "MW3", "mw2": "MW2", "cod4": "CoD4", "aw": "AW"}
+DISCORD_NAMES = {"mw3": "MW3", "mw2": "MW2", "cod4": "CoD4", "aw": "AW", "bo3": "BO3"}
 
 
 class Refused(Exception):
@@ -210,30 +215,56 @@ class Release:
     def repo(self, game):
         return f"{OWNER}/{game}-recomp"
 
+    def exists(self, game):
+        """Whether the game's public repository is there: a new game's is made by hand, empty, before its first push."""
+        return subprocess.run(["gh", "api", f"repos/{self.repo(game)}", "--silent"], capture_output=True).returncode == 0
+
     def clone(self, game):
         path = self.work / GAMES[game][0]
         if not path.exists():
-            run("git", "clone", "-o", "public", f"https://github.com/{self.repo(game)}.git", path)
+            url = f"https://github.com/{self.repo(game)}.git"
+            if self.exists(game):
+                run("git", "clone", "-o", "public", url, path)
+            else:
+                # The clone a game whose repository is still to be made is filtered into and first pushed from.
+                run("git", "init", "-q", path)
+                run("git", "remote", "add", "public", url, cwd=path)
         return path
+
+    def public_main(self, game, clone):
+        """The public main as the clone last fetched it, or "" for a repository that has none yet (or is not made)."""
+        if not self.exists(game):
+            return ""
+        run("git", "fetch", "-q", "public", "--prune", cwd=clone)
+        return run("git", "rev-parse", "--verify", "--quiet", "public/main", cwd=clone, check=False)
 
     # ---- what is published and what comes next ------------------------------
     def published(self, game):
-        """The latest published version's tag (the camo packs and the build tools are pre-releases)."""
-        return gh_json("api", f"repos/{self.repo(game)}/releases/latest")["tag_name"]
+        """The latest published version's tag (the camo packs and the build tools are pre-releases); None for a
+        game that has published nothing yet."""
+        done = subprocess.run(["gh", "api", f"repos/{self.repo(game)}/releases/latest"], capture_output=True)
+        if done.returncode == 0:
+            return json.loads(done.stdout)["tag_name"]
+        if b"Not Found" in done.stdout + done.stderr:
+            return None
+        raise Refused(f"{game}: the latest release could not be read: {(done.stdout + done.stderr).decode()[-300:]}")
 
     def next_tag(self, game):
         if game in self.asked:
             return self.asked[game]
         if game in self.state.get("tags", {}):
             return self.state["tags"][game]
-        major, minor, patch = (int(part) for part in self.published(game)[1:].split("."))
+        was = self.published(game)
+        if was is None:
+            return "v0.1.0"
+        major, minor, patch = (int(part) for part in was[1:].split("."))
         return f"v{major}.{minor}.{patch + 1}"
 
     def status(self):
         print("private", self.branch, run("git", "rev-parse", "--short", self.branch, cwd=REPOSITORY))
         for game in self.games:
-            was = self.state.get("published", {}).get(game) or self.published(game)
-            main = gh_json("api", f"repos/{self.repo(game)}/commits/main")["sha"][:9]
+            was = self.state.get("published", {}).get(game) or self.published(game) or "nothing yet"
+            main = self.public_main(game, self.clone(game))[:9] or "none yet"
             print(f"{game}: published {was}, next {self.next_tag(game)}, public main {main}")
         print("state:", json.dumps(self.state, indent=2))
 
@@ -265,7 +296,7 @@ class Release:
         for game in self.games:
             if run("git", "status", "--porcelain", cwd=self.clone(game)):
                 raise Refused(f"{self.clone(game)} has changes of its own")
-        # The filter all four share, in Modern Warfare 3's clone.
+        # The filter all five share, in Modern Warfare 3's clone.
         run("git", "fetch", "--no-tags", REPOSITORY, f"+{private}:refs/heads/private-android", cwd=base)
         run("git", "checkout", "-q", "-B", "refilter", "private-android", cwd=base)
         paths = []
@@ -285,8 +316,8 @@ class Release:
         mirrors = {}
         for game in self.games:
             clone, readme = self.clone(game), GAMES[game][1]
-            run("git", "fetch", "-q", "public", "--prune", cwd=clone)
-            public = run("git", "rev-parse", "public/main", cwd=clone)
+            # A new game's repository has no main yet: its first push is the whole filtered history.
+            public = self.public_main(game, clone)
             extra = ()
             if game != "mw3":
                 run("git", "fetch", "--no-tags", base, "refilter", cwd=clone)
@@ -299,20 +330,23 @@ class Release:
                     "--path-rename", f"{readme}:README.md", cwd=clone)
                 extra = tuple(other for other in READMES if other != "README.md")
             new = run("git", "rev-parse", "refilter", cwd=clone)
-            if subprocess.run(["git", "merge-base", "--is-ancestor", public, "refilter"], cwd=clone).returncode:
+            if public and subprocess.run(["git", "merge-base", "--is-ancestor", public, "refilter"], cwd=clone).returncode:
                 raise Refused(f"{game}: public main {public[:9]} is not an ancestor of the filtered branch: "
                               "pushing it would rewrite public history")
             run(sys.executable, "tools/check_no_game_files.py", cwd=clone)
             bad, largest = self.history_problems(clone, extra)
             if bad:
                 raise Refused(f"{game}: in the filtered history: {bad[:20]}")
-            added = run("git", "rev-list", "--count", f"{public}..refilter", cwd=clone)
-            print(f"{game}: {public[:9]} -> {new[:9]}, {added} commits, fast-forward, no game files, "
-                  f"largest blob {largest >> 10} KB")
+            added = run("git", "rev-list", "--count", f"{public}..refilter" if public else "refilter", cwd=clone)
+            print(f"{game}: {public[:9] or 'new repository'} -> {new[:9]}, {added} commits, "
+                  f"{'fast-forward' if public else 'first push'}, no game files, largest blob {largest >> 10} KB")
             mirrors[game] = new
         self.state.update(private=private, mirrors={**self.state.get("mirrors", {}), **mirrors})
         self.save()
         if push:
+            missing = [self.repo(game) for game in self.games if not self.exists(game)]
+            if missing:
+                raise Refused(f"make {missing} on GitHub first, empty (no README, licence or .gitignore), then push")
             for game in self.games:
                 print(game, run("git", "push", "public", "refilter:main", cwd=self.clone(game)).splitlines()[-1])
 
@@ -326,7 +360,7 @@ class Release:
             if head != main:
                 raise Refused(f"{game}: public main is {main[:9]}, not the synced {str(head)[:9]}: sync --push first")
             was = self.published(game)
-            if version_code(tag) <= version_code(was):
+            if was and version_code(tag) <= version_code(was):
                 raise Refused(f"{game}: {tag} is not above the published {was}")
             if run("git", "ls-remote", "--tags", "public", tag, cwd=clone):
                 raise Refused(f"{game}: {tag} is already a tag in the public repository")
@@ -447,16 +481,18 @@ class Release:
         return drivers[0].rsplit("/", 1)[1]
 
     def gate_abi(self, game, tag, abi, notes):
+        after = set(abi.read_text().split("\n")) - {""}
+        if {line.split()[0] for line in after} != set(GAMES[game][4]):
+            raise Refused(f"gate 4, {game}: statements for {sorted(after)}, wanted one for each of {GAMES[game][4]}")
         was = self.state["published"][game]
+        if not was:
+            return "a first release: no published game code to take"
         folder = self.out / "published" / f"{game}-{was}"
         folder.mkdir(parents=True, exist_ok=True)
         name = f"{game}-recomp-{was}-game-abi.txt"
         if not (folder / name).exists():
             run("gh", "release", "download", was, "-R", self.repo(game), "-D", folder, "-p", name)
         before = set((folder / name).read_text().split("\n")) - {""}
-        after = set(abi.read_text().split("\n")) - {""}
-        if {line.split()[0] for line in after} != set(GAMES[game][4]):
-            raise Refused(f"gate 4, {game}: statements for {sorted(after)}, wanted one for each of {GAMES[game][4]}")
         stranded = sorted(before - after)
         if stranded and not re.search(r"(?i)built again|rebuil", notes[:400]):
             raise Refused(f"gate 4, {game}: the published {was} took {stranded} and {tag} does not, and the notes' "
@@ -534,6 +570,8 @@ class Release:
     def published_apk(self, game):
         """The published release's APK as GitHub Releases serves it: what a player's phone downloads and updates from."""
         was = self.state.get("published", {}).get(game) or self.published(game)
+        if not was:
+            raise Refused(f"{game}: nothing is published yet, so there is no old app: gate 6 is not run for a first release")
         folder = self.out / "published" / f"{game}-{was}"
         folder.mkdir(parents=True, exist_ok=True)
         apk = folder / f"{game}-recomp-{was}.apk"
@@ -569,7 +607,9 @@ class Release:
         print(json.dumps(report, indent=2))
 
     def update_problems(self, game, update, gates):
-        """What is wrong with the report of gate 6, the update as a player does it."""
+        """What is wrong with the report of gate 6, the update as a player does it; nothing for a first release."""
+        if not self.state.get("published", {}).get(game):
+            return []
         problems = []
         if not all(update.get(key) is True for key in ("pass", "saves_kept", "settings_kept", "built_on_device")):
             problems.append("not passed, or the old app did not build the game code on the device")

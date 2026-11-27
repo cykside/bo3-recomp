@@ -12,7 +12,7 @@ help. The notes are the published release's body, as GitHub serves it, so the
 message says what the players' app says.
 
 It is sent by .github/workflows/announce-release.yml when a release is
-published, in each of the four public repositories, with the webhook in the
+published, in each of the five public repositories, with the webhook in the
 secret DISCORD_RELEASES_WEBHOOK. A draft or a pre-release (the camo packs, the
 build tools) is refused. --dry-run prints the message and sends nothing, and
 needs no webhook. To send by hand, the webhook is read from the environment
@@ -29,7 +29,7 @@ import urllib.request
 from pathlib import Path
 
 OWNER = "yassinsolim"
-GAMES = ("mw3", "mw2", "cod4", "aw")
+GAMES = ("mw3", "mw2", "cod4", "aw", "bo3")
 DISCORD = "https://yassin.app/discord"  # forwards to the server's invite
 SECRET = "DISCORD_RELEASES_WEBHOOK"
 HEADLINES = 5

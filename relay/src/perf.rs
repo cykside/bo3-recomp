@@ -54,8 +54,9 @@ pub const SMALLEST_GROUP: usize = 5;
 const SUMMARY_FOR: Duration = Duration::from_secs(600);
 
 const TEXT_LONGEST: usize = 64;
-const GAMES: [&str; 4] = ["mw3", "mw2", "cod4", "aw"];
-const MODES: [&str; 2] = ["campaign", "multiplayer"];
+const GAMES: [&str; 5] = ["mw3", "mw2", "cod4", "aw", "bo3"];
+// Black Ops III's two titles are its multiplayer and its zombies.
+const MODES: [&str; 3] = ["campaign", "multiplayer", "zombies"];
 const LIMITED_BY: [&str; 3] = ["gpu", "cpu", "unknown"];
 const SHADOWS: [&str; 3] = ["auto", "on", "off"];
 

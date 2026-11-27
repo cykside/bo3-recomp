@@ -96,7 +96,7 @@ object PerfReport {
             "app" to name(phone["app"].orEmpty()),
             "game" to name(kept["game"].orEmpty()),
             "game_version" to name(kept["game_version"].orEmpty()),
-            "mode" to one("mode", listOf("multiplayer", "campaign")),
+            "mode" to one("mode", listOf("multiplayer", "zombies", "campaign")),
             "map" to map(kept["map"].orEmpty()),
             "minutes" to (seconds / 60).roundToInt().coerceIn(1, 1440).toString(),
             "fps" to String.format(Locale.US, "%.1f", fps.coerceIn(1.0, 1000.0)),
@@ -204,9 +204,9 @@ object PerfReports {
     /** The launcher the question is in front of, so that coming back to it does not ask on top of itself. */
     private var asking = java.lang.ref.WeakReference<Activity>(null)
 
-    /** The game as the server names it; null for a game that is not published, whose sessions are nobody's to tune. */
-    val game: String? = when {
-        Title.isBo3 -> null
+    /** The game as the server names it. */
+    val game: String = when {
+        Title.isBo3 -> "bo3"
         Title.isMw3 -> "mw3"
         Title.isCod4 -> "cod4"
         Title.isAw -> "aw"
@@ -214,7 +214,7 @@ object PerfReports {
     }
 
     /** What a report holds and what is done with it, as the public repository says it. */
-    val privacyPage: String = "https://github.com/yassinsolim/${game ?: "mw3"}-recomp/blob/main/PRIVACY.md"
+    val privacyPage: String = "https://github.com/yassinsolim/$game-recomp/blob/main/PRIVACY.md"
 
     private fun store(context: Context) = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
     private fun folder(context: Context) = File(context.filesDir, "perf").apply { mkdirs() }
@@ -224,10 +224,10 @@ object PerfReports {
     private fun sent(context: Context) = File(folder(context), "sent.txt")
 
     /** Whether the player said yes. */
-    fun chosen(context: Context): Boolean = game != null && store(context).getInt(KEY_CHOICE, UNASKED) == YES
+    fun chosen(context: Context): Boolean = store(context).getInt(KEY_CHOICE, UNASKED) == YES
 
     /** Whether the player has not answered yet: the only time a run leaves its mark that a session was played. */
-    fun unasked(context: Context): Boolean = game != null && store(context).getInt(KEY_CHOICE, UNASKED) == UNASKED
+    fun unasked(context: Context): Boolean = store(context).getInt(KEY_CHOICE, UNASKED) == UNASKED
 
     /** The player's answer, from the question or from Settings. Saying no forgets what waited to be sent. */
     fun choose(context: Context, yes: Boolean) {
@@ -404,7 +404,6 @@ object PerfReports {
      * session and has not been asked is asked, once the server answers.
      */
     fun onLauncher(activity: Activity) {
-        if (game == null) return
         val context = activity.applicationContext
         val choice = store(context).getInt(KEY_CHOICE, UNASKED)
         if (choice == NO || (choice == UNASKED && !played(context).isFile)) return
@@ -499,7 +498,7 @@ class PerfSession(private val context: Context, private val title: Title, privat
 
     /** Twice a second while the run is in front (GameActivity's statsTick). */
     fun tick() {
-        if (game == null || ++ticks % EVERY_TICKS != 0) return
+        if (++ticks % EVERY_TICKS != 0) return
         if (!reports) {
             if (unasked && ticks == MARK_TICKS) PerfReports.notePlayed(context)
             return
@@ -515,8 +514,13 @@ class PerfSession(private val context: Context, private val title: Title, privat
             context,
             session + mapOf(
                 "game" to game,
-                "game_version" to if (title == Title.MULTIPLAYER && TitleUpdate.inUse) "title update" else "disc",
-                "mode" to if (title == Title.MULTIPLAYER) "multiplayer" else "campaign",
+                // Black Ops III is only ever its title update's; its titles are the multiplayer and the zombies.
+                "game_version" to if ((title == Title.MULTIPLAYER && TitleUpdate.inUse) || TitleUpdate.required) "title update" else "disc",
+                "mode" to when {
+                    Title.isBo3 -> if (title == Title.MULTIPLAYER) "zombies" else "multiplayer"
+                    title == Title.MULTIPLAYER -> "multiplayer"
+                    else -> "campaign"
+                },
                 // Settings, Graphics: "automatic", "battery saver", "balanced", "best looking" or "custom".
                 "preset" to prefs.graphicsPresetName,
                 "scene_scale" to (prefs.resolutionScale * 100).roundToInt().toString(),

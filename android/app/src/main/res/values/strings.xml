@@ -565,7 +565,7 @@
     <string name="build_jobs_memory">Compilers at once: %1$d (fewer: memory is short); battery %2$.0f °C</string>
     <string name="build_jobs_heat">Compilers at once: %1$d (fewer: the device is hot); battery %2$.0f °C</string>
     <string name="build_done">The game code is built.</string>
-    <string name="build_done_explained">The game code is built and ready: the game starts from the launcher.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. The tools are shared by all four ports: wait until none is building. Keep the game app, game code and disc images. If a later update needs a rebuild, the app downloads the tools again and Android asks you to install them.</string>
+    <string name="build_done_explained">The game code is built and ready: the game starts from the launcher.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. The tools are shared by all five ports: wait until none is building. Keep the game app, game code and disc images. If a later update needs a rebuild, the app downloads the tools again and Android asks you to install them.</string>
     <string name="build_failed">The build of the game code stopped</string>
     <string name="build_failed_where">What was done is kept, and Build carries on from it. A report is in %1$s.</string>
     <string name="build_unsupported_executable">%1$s is not a version of the game this app supports.</string>
@@ -594,6 +594,7 @@
     <string name="game_mw3">Modern Warfare 3</string>
     <string name="game_cod4">Call of Duty 4: Modern Warfare</string>
     <string name="game_aw">Advanced Warfare</string>
+    <string name="game_bo3">Black Ops III</string>
     <string name="play_large">PLAY</string>
     <string name="group_play">Play options</string>
     <string name="group_extras">Extras</string>
@@ -610,6 +611,7 @@
     <string name="status_setup_disc">Not set up yet. This app contains no game: it plays your own copy, from your own disc.</string>
     <string name="status_setup_second">One more .iso file to pick: this game has two discs.</string>
     <string name="status_setup_build">Your disc is set up. Next: build the game.</string>
+    <string name="status_setup_update">Your disc is set up. Next: add your title update and Compatibility Packs.</string>
     <string name="status_disc_lost">Your .iso file is not where it was: %1$s. Put it back, or tap the large button to pick it again.</string>
     <string name="status_update">This update needs the game built again. It takes a few minutes. Your saves are kept.</string>
     <string name="status_update_charger">This update needs the game built again. That starts by itself on the charger (battery %1$d%%), or now with the large button.</string>
@@ -645,6 +647,15 @@
     <string name="setup_disc_version">This is %1$s, but not a version of the disc this app supports yet (another region, or another edition).</string>
     <string name="setup_disc_none_in_folder">There is no .iso file of %1$s in that folder. Open the folder the file is in and tap the file.</string>
     <string name="setup_disc_failed">The disc image could not be set up: %1$s</string>
+    <!-- step 2 of Black Ops III alone (TitleUpdate.required): its title
+         update and Compatibility Packs, off the player's own console. -->
+    <string name="setup_update_heading">Add your title update</string>
+    <string name="setup_update_sentence">The disc alone has no maps: the game also needs title update 5 and Compatibility Packs 1 and 2 from your own Xbox 360, which are free.\n\nTitle update 5 is on the console\'s hard drive in Content\\0000000000000000\\4156091D\\000B0000: connect the drive to a PC, open it with a FATX tool (FATXplorer, Xplorer360) and copy the folder 4156091D to this device.\n\nCompatibility Packs 1 and 2 are in the same folder, in 4156091D\\00000002 beside your map packs (the console downloaded them with the update; Settings, Storage on the console can also copy them to a USB drive).\n\nThen choose the folder 4156091D here. The files are only read.</string>
+    <string name="setup_update_name">Title update 5</string>
+    <string name="setup_update_missing">Still needed: %1$s.</string>
+    <string name="setup_update_copying">Copying your files: %1$d%%</string>
+    <string name="setup_update_folder">CHOOSE THE 4156091D FOLDER</string>
+    <string name="setup_update_files">Choose the files</string>
     <!-- step 2: the build -->
     <string name="setup_build_heading">Build the game</string>
     <string name="setup_build_heading_update">Build the game again</string>
@@ -682,8 +693,8 @@
     <string name="setup_dlc_skip">CONTINUE WITHOUT DLC</string>
     <string name="setup_dlc_add">Add my DLC</string>
     <string name="setup_done_heading">Ready to play</string>
-    <string name="setup_done_sentence">The campaign and the multiplayer are installed. Keep your .iso file where it is: the game plays from it.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. They are shared by all four ports: wait until none is building. If an update needs a rebuild, the app downloads the tools again and Android asks you to install them. Keep the game app and game code.</string>
-    <string name="setup_done_sentence_two">The campaign and the multiplayer are installed. Keep your two .iso files where they are: the game plays from them.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. They are shared by all four ports: wait until none is building. If an update needs a rebuild, the app downloads the tools again and Android asks you to install them. Keep the game app and game code.</string>
+    <string name="setup_done_sentence">The campaign and the multiplayer are installed. Keep your .iso file where it is: the game plays from it.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. They are shared by all five ports: wait until none is building. If an update needs a rebuild, the app downloads the tools again and Android asks you to install them. Keep the game app and game code.</string>
+    <string name="setup_done_sentence_two">The campaign and the multiplayer are installed. Keep your two .iso files where they are: the game plays from them.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. They are shared by all five ports: wait until none is building. If an update needs a rebuild, the app downloads the tools again and Android asks you to install them. Keep the game app and game code.</string>
     <string name="setup_play">PLAY</string>
     <string name="setup_to_main">Back to the main screen</string>
 
