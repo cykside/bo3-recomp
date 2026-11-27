@@ -604,6 +604,12 @@ class SettingsActivity : AppCompatActivity() {
                 showPreset()
             }
         })
+        // Black Ops III's sun shadows have no switch the runtime reaches (gpu/d3d_hooks.cpp skips it): no row for it.
+        if (Title.isBo3) {
+            listOf(R.id.sun_shadows_label, R.id.sun_shadows, R.id.sun_shadows_hint).forEach {
+                findViewById<android.view.View>(it).visibility = android.view.View.GONE
+            }
+        }
 
         val renderScaleLabel: TextView = findViewById(R.id.render_scale_label)
         val renderScale: SeekBar = findViewById(R.id.render_scale)
