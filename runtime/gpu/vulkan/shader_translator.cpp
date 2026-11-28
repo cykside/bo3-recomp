@@ -2160,6 +2160,9 @@ namespace
                              { handle, m_module.ConstantU((1u << bindings::kHandleImageBits) - 1) });
         Id samplerIndex = Emit(Op::ShiftRightLogical, m_uint,
                                { handle, m_module.ConstantU(bindings::kHandleImageBits) });
+        if (bindings::kPiecewiseReadBack)
+            samplerIndex = Emit(Op::BitwiseAnd, m_uint,
+                                { samplerIndex, m_module.ConstantU(bindings::kSamplerCount - 1) });
         const uint32_t kind = m_result.textureKinds[slot];
         Id bare = nonUniform(Emit(Op::Load, m_textureImageTypes[slot],
                        { nonUniform(Emit(Op::AccessChain,
@@ -2311,6 +2314,43 @@ namespace
                 : Emit(Op::ImageSampleExplicitLod, m_float4,
                        { sampler, coordinates, kImageOperandLod, lod });
 
+        // A resolve's copy the fetch asks to have linearised, sampled as it
+        // is stored (bindings::kPiecewiseReadBack): the inverse of the curve
+        // a pixel shader's colour goes through into a gamma target, below.
+        // Of 255: below 64 as it is, then to 96 doubled from 32, to 192 four
+        // times from 64, above eight times from 128, all over 1023.
+        if (bindings::kPiecewiseReadBack && m_type == shader::Type::Pixel)
+        {
+            Id float3 = m_module.Float3();
+            Id bool3 = m_module.Vector(m_module.Bool(), 3);
+            auto splat = [&](float v) {
+                Id c = m_module.ConstantF(v);
+                return Emit(Op::CompositeConstruct, float3, { c, c, c });
+            };
+            Id wanted = Emit(Op::INotEqual, m_bool,
+                             { Emit(Op::BitwiseAnd, m_uint, { handle, m_module.ConstantU(bindings::kHandlePiecewise) }),
+                               m_module.ConstantU(0) });
+            Id rgb = Emit(Op::VectorShuffle, float3, { sampled, sampled, 0, 1, 2 });
+            Id stored = Emit(Op::VectorTimesScalar, float3, { rgb, m_module.ConstantF(255.0f) });
+            auto atLeast = [&](float edge) {
+                return Emit(Op::FOrdGreaterThanEqual, bool3, { stored, splat(edge) });
+            };
+            Id high = atLeast(192.0f), mid = atLeast(96.0f), low = atLeast(64.0f);
+            Id scaleOf = Emit(Op::Select, float3,
+                              { mid, Emit(Op::Select, float3, { high, splat(8.0f / 1023.0f), splat(4.0f / 1023.0f) }),
+                                Emit(Op::Select, float3, { low, splat(2.0f / 1023.0f), splat(1.0f / 1023.0f) }) });
+            Id offsetOf = Emit(Op::Select, float3,
+                               { mid, Emit(Op::Select, float3, { high, splat(128.0f), splat(64.0f) }),
+                                 Emit(Op::Select, float3, { low, splat(32.0f), splat(0.0f) }) });
+            Id linear = Emit(Op::FMul, float3, { Emit(Op::FSub, float3, { stored, offsetOf }), scaleOf });
+            Id wanted3 = Emit(Op::CompositeConstruct, bool3, { wanted, wanted, wanted });
+            Id chosen = Emit(Op::Select, float3, { wanted3, linear, rgb });
+            sampled = Emit(Op::CompositeConstruct, m_float4,
+                           { Emit(Op::CompositeExtract, m_float, { chosen, 0 }),
+                             Emit(Op::CompositeExtract, m_float, { chosen, 1 }),
+                             Emit(Op::CompositeExtract, m_float, { chosen, 2 }),
+                             Emit(Op::CompositeExtract, m_float, { sampled, 3 }) });
+        }
         // The fetch constant's exponent adjust scales what comes back by a
         // power of two.
         if (!scale) scale = Glsl450(Glsl::Exp2, m_float, { SignedField(TextureFetchWord(slot, 3), 13, 6) });

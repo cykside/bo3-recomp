@@ -56,6 +56,22 @@ namespace vk::bindings
     constexpr uint32_t kSamplerCount = 4096;
     // A slot's word in the record: the image's index, then the sampler's.
     constexpr uint32_t kHandleImageBits = 16;
+    // Its top bit, in a pixel's slot: what is sampled is a resolve's copy
+    // that the fetch constant asks to have linearised, and the program undoes
+    // the console's piecewise gamma itself (kPiecewiseReadBack). The
+    // sampler's index ends below it.
+    constexpr uint32_t kHandlePiecewise = 1u << 31;
+    // A surface a title draws as 8_8_8_8_GAMMA holds the console's
+    // piecewise-linear curve (the pixel shader writes it), and the title reads
+    // its copy back through a fetch that says `gamma`, which the console
+    // undoes with the same curve: what comes back is what was drawn. Read
+    // through an sRGB view instead, the dark half comes back darker -- a
+    // linear 0.01 as 0.003, 0.05 as 0.033, 0.25 as 0.21 -- at every such hop.
+    // With this on the copy is sampled as it is stored and the program undoes
+    // the curve. Off, a title reads its copies through the sRGB view: the
+    // released titles' pictures were made and checked that way, and theirs is
+    // a change to be looked at title by title.
+    constexpr bool kPiecewiseReadBack = false;
 
     // Set 2: the frame arena as an array of dwords, where the constant blocks
     // are, and what the draw's vertex fetches read: a vertex fetch constant

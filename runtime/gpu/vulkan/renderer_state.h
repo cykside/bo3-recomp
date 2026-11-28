@@ -703,6 +703,7 @@ namespace vk::renderer::detail
             uint64_t id, epoch, resolveEpoch;
             uint32_t copyScale;   // the scale of the resolve's copy bound, 0 for none
             bool valid;
+            bool piecewise;       // the program undoes the copy's gamma (bindings::kPiecewiseReadBack)
         };
         TextureSlot textureSlots[vk::textures::kSlots]{};
         // The last answers for any slot, by a hash of the fetch: 64 entries.

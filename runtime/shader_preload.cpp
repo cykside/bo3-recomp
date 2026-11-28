@@ -35,6 +35,7 @@
 
 #include <atomic>
 #include <vector>
+#include <cstdio>
 
 #ifdef T_D3D_InitPixelShader
 namespace
@@ -69,6 +70,23 @@ namespace
         std::vector<uint32_t> code(bytes / 4);
         for (size_t i = 0; i < code.size(); i++) code[i] = Word(microcode + uint32_t(i) * 4);
         vk::renderer::PrepareShader(pixel, code.data(), code.size());
+        // MW2_DUMP_SHADERS: the shaders a level loads, not only the ones a
+        // run happens to draw with (the command processor writes those).
+        if constexpr (diag::kOn)
+        {
+            static const char* dir = diag::Text("MW2_DUMP_SHADERS");
+            if (dir)
+            {
+                char path[512];
+                std::snprintf(path, sizeof path, "%s/%s_%016llx.ucode", dir, pixel ? "pixel" : "vertex",
+                              (unsigned long long)vk::renderer::ShaderHash(code.data(), code.size()));
+                if (std::FILE* f = std::fopen(path, "wb"))
+                {
+                    std::fwrite(guest::Base() + microcode, 1, bytes, f);
+                    std::fclose(f);
+                }
+            }
+        }
         static const bool traced = diag::Flag("MW2_TRACE_SHADER_LOADS");
         if (traced)
             LOGI("shaders: %s shader %s at %08X, %016llX", pixel ? "pixel" : "vertex",

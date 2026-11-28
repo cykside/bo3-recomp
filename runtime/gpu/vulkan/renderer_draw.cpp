@@ -93,8 +93,12 @@ namespace vk::renderer::detail
     {
         const uint32_t mask = vertex.textureMask | pixel.textureMask;
         scaled[0] = scaled[1] = 0;
-        const auto note = [&](uint32_t slot, uint32_t copyScale) {
+        // A bit for each slot whose copy the program linearises itself
+        // (bindings::kPiecewiseReadBack).
+        uint32_t piecewise = 0;
+        const auto note = [&](uint32_t slot, uint32_t copyScale, bool undone) {
             if (copyScale) scaled[copyScale == g.scale ? 0 : 1] |= 1u << slot;
+            if (undone) piecewise |= 1u << slot;
         };
         Stopwatch watch(g.textureNanoseconds);
         uint64_t ids[vk::textures::kSlots]{};
@@ -137,17 +141,18 @@ namespace vk::renderer::detail
             {
                 g.textureSlotsKept++;
                 ids[slot] = kept.id;
-                note(slot, kept.copyScale);
+                note(slot, kept.copyScale, kept.piecewise);
                 if constexpr (diag::kOn)
                     if (!kept.copyScale && ids[slot] && g.currentSamples > 1)
                         ids[slot] = vk::textures::NoteDrawnInWorld(ids[slot]);
                 continue;
             }
             g.textureSlotsLookedUp++;
-            const auto keep = [&](uint64_t id, uint32_t copyScale) {
+            const auto keep = [&](uint64_t id, uint32_t copyScale, bool undone) {
                 std::memcpy(kept.fetch, fetch.d, sizeof kept.fetch);
                 kept.id = id;
                 kept.copyScale = copyScale;
+                kept.piecewise = undone;
                 kept.epoch = epoch;
                 kept.resolveEpoch = g.resolveEpoch;
                 kept.valid = true;
@@ -196,25 +201,29 @@ namespace vk::renderer::detail
                 // And so is whether it is the depth's copy or the colour's
                 // (ResolveKey), and the copy's volume.
                 const bool linearise = !volume && !newest->depth && fetch.Linearises() && newest->gammaView;
+                // Sampled as stored, the curve undone by the program: the
+                // plain view, which is the entry a fetch that asks for
+                // nothing has too.
+                const bool undone = linearise && bindings::kPiecewiseReadBack;
                 const uint64_t key = ResolveKey(fetch.BaseAddress(), newest->depth) |
                                      (uint64_t(ring->newest + 1) << 32) |
-                                     (uint64_t(linearise ? 1 : 0) << 34) |
+                                     (uint64_t(linearise && !undone ? 1 : 0) << 34) |
                                      (uint64_t(volume ? 1 : 0) << 35);
                 ids[slot] = volume
                     ? vk::textures::Adopt(key, newest->volumeView, fetch, fetch.Width() * newest->scale,
                                           fetch.Height() * newest->scale, newest->volumeDepth)
-                    : vk::textures::Adopt(key, linearise ? newest->gammaView : newest->view, fetch,
+                    : vk::textures::Adopt(key, linearise && !undone ? newest->gammaView : newest->view, fetch,
                                           newest->width * newest->scale, newest->height * newest->scale);
                 if (ids[slot])
                 {
-                    note(slot, newest->scale);
-                    keep(ids[slot], newest->scale);
+                    note(slot, newest->scale, undone);
+                    keep(ids[slot], newest->scale, undone);
                     if (g.drawRecord) NoteDrawTexture(slot, fetch, ids[slot], true);
                     continue;
                 }
             }
             ids[slot] = vk::textures::Upload(fetch, nullptr);
-            keep(ids[slot], 0);
+            keep(ids[slot], 0, false);
             // MW2_MARK_EMPTY: the world pass is the multisampled one; the
             // interface and the post chain are not. A texture read from an empty
             // block matters when a draw into the world binds it.
@@ -231,11 +240,13 @@ namespace vk::renderer::detail
             const uint8_t kind = pixel.textureKinds[slot];
             if (!texels)
             {
-                record[bindings::kRecordTextures + slot] = vk::textures::Handle(ids[slot], kind);
+                record[bindings::kRecordTextures + slot] = vk::textures::Handle(ids[slot], kind) |
+                                                           (piecewise >> slot & 1 ? bindings::kHandlePiecewise : 0);
                 continue;
             }
             const float* perTexel = nullptr;
-            texel[0] = vk::textures::Handle(ids[slot], kind, &perTexel);
+            texel[0] = vk::textures::Handle(ids[slot], kind, &perTexel) |
+                       (piecewise >> slot & 1 ? bindings::kHandlePiecewise : 0);
             // The fetch constant's LOD bias, ten bits of 32nds, and its
             // exponent adjust, six bits, both signed, as the title has them
             // whether or not it names a texture.
