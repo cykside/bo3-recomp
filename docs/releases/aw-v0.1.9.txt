@@ -1,0 +1,14 @@
+Call of Duty: Advanced Warfare for Android v0.1.9
+
+A fix for multiplayer with the title update; nothing is rebuilt. Update the app and play: your game code, saves and settings are kept.
+
+New
+- Fixed: with the title update added (Add DLC), going into a multiplayer lobby showed "unknown function" and the game restarted (since v0.1.7). The Exo Zombies bots' script is now loaded in Exo Zombies only; the bots there still buy weapons.
+
+Known issues
+- Adreno 8xx hasn't been tried on a device yet.
+- Gyro aiming hasn't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Map packs are experimental.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
