@@ -1540,6 +1540,32 @@ harness), Bots 6, `MW2_NETWORK=server`:
 Not seen: a purchase from the 3D printer, a station behind a door, a door or
 the power bought by a bot (the script does none of them), bots in Local Play.
 
+**Only in Exo Zombies (C0022).** As first shipped (AW v0.1.7) the script was
+loaded by every level of the updated multiplayer, and its main() returned
+at once outside the zombies game type. That is too late: the game links a
+script as it loads (Scr_LoadScript, `82433968`), and a call into a script
+the level does not load is "unknown function" (`820950A4`, raised at
+`82433E94` with ERR_DROP); the title writes `eunknown function` as launch
+data and starts itself again, which shows the error over the menu. The
+zombies' scripts (`maps\mp\zombies\_util`, `_wall_buys`,
+`maps\mp\bots\_bots_gametype_zombies`) are loaded by Exo Zombies' levels
+alone, and the multiplayer loads a level as soon as a player goes into a
+lobby: the virtual lobby (`mp_vlobby_room`, game type `vlobby`) behind the
+menus. So the loader now asks which game type GScr_LoadGameTypeScript is
+loading (title.h: `vlobby` under the lobby's flags, else `g_gametype`) and
+loads the script in `zombies` alone (`runtime/aw_game_type.h`).
+
+On Windows (title update 17, the owner's thirteen packages, the build of
+`59be6cb` with and without the change; driven by `MW2_INPUT_LIVE`):
+
+| | Seen |
+|---|---|
+| Before, Local Play from the multiplayer's menu | `mods: the port adds script scripts/mp/aw_zombie_bots`, then `XamLoaderSetLaunchData: ... "eunknown function"` and the title started again |
+| Before, `MW2_ZOMBIE_BOTS=0` | the lobby opens |
+| Before, the script as a mod with its four calls into the zombies' scripts taken out | the lobby opens; with the three into `_bots_strategy` taken out instead, the error stays |
+| After, Local Play | `... is for zombies and is not loaded in vlobby`, the lobby opens; Start Game: Retreat, Team Deathmatch, team select (`... not loaded in war`) |
+| After, Exo Zombies, System Link, three bots | the script runs; the bots buy weapons in the first seconds as before |
+
 ## The aim after a sprint (26 November 2026)
 
 A tester's recording (a Retroid Pocket 5, the disc's multiplayer): from a

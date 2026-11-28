@@ -13,6 +13,17 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   there is nothing to read, as with `-Yes`; answers piped in are still
   read (`tests/setup_noninteractive_test.py`). `setup/setup.sh` already
   looked for a terminal.
+- **Advanced Warfare's multiplayer with the title update stopped at "unknown
+  function" (C0022).** The Exo Zombies bots' script (C0016) was loaded in
+  every game type, and it calls into the zombies' own scripts, which only
+  Exo Zombies loads; the game links a script as it loads, so the virtual
+  lobby behind the menus ended with "unknown function" and the title
+  started again showing it. The script is now loaded in the zombies game
+  type alone (`runtime/aw_game_type.h`, `tests/aw_game_type_test.cpp`). On
+  Windows with title update 17 and the owner's packs: Local Play's lobby
+  stopped at the error before, and with the change opens, a Team
+  Deathmatch on Retreat starts, and in Exo Zombies (System Link, three
+  bots) the bots still buy weapons. The runtime only: no rebuild.
 - **Characters were lit from the wrong side; the game code is rebuilt once
   on update.** The recompiler packed animated models' normals and tangents
   with two axes swapped after the games skin them on the processor (and

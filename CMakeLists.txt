@@ -55,6 +55,10 @@ if(BUILD_TESTING)
     # Which of Advanced Warfare's executables is given which of a player's
     # packages: the rules alone, on packages the test names.
     mw3_runtime_test(content_route_test)
+    # Which game type Advanced Warfare's multiplayer is loading, and that the
+    # port's Exo Zombies bots' script is loaded in that mode's matches alone
+    # (C0022).
+    mw3_runtime_test(aw_game_type_test)
     mw3_runtime_test(kernel_dpc_test runtime/kernel/dpc.cpp runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_sync_test runtime/kernel/sync.cpp runtime/kernel/objects.cpp)

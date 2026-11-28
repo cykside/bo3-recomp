@@ -178,6 +178,14 @@
 #define T_GScr_LoadGameTypeScript 824A5230
 #define T_Scr_LoadScript        82433968   // (name) -> nonzero when it is loaded
 #define T_Scr_GetFunctionHandle 82433548   // (file, the function name's number) -> handle, 0 when none
+// The game type it loads maps/mp/gametypes/<type> for: "vlobby" (8208E774)
+// while either byte at 849DAE6E is set (the virtual lobby behind the
+// multiplayer's menus, loaded on the way into Local Play's lobby), else
+// g_gametype's string: the dvar's pointer at 837B0120
+// (stored after its registration at 824D5F18), its string at +0xC.
+#define T_DATA_VirtualLobby       0x849DAE6Eu
+#define T_DATA_GGametypeDvar      0x837B0120u
+#define T_DVAR_STRING             12u
 // The two that run the game type's main (+0x34 of g_scr_data, 839AE870) and
 // its start-up callback (+0x38): each calls Scr_ExecThread(handle, the level's
 // object, 0) and frees the thread it returns.

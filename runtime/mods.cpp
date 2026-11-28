@@ -31,6 +31,7 @@
 #include "kernel/kernel.h"
 #include "mw3_dlc_maps.h"
 #if defined(AW_TITLE)
+#include "aw_game_type.h"
 #include "aw_zombie_bots.h"
 #endif
 
@@ -80,6 +81,7 @@ namespace
         fs::path path;
         std::string mod;
         std::string_view text;              // a script of the port's own (mods::Builtin), in place of a file
+        std::string_view gameType;          // the one game type the port's script is loaded in (aw_game_type.h)
     };
 
     // An asset made for the title, in guest memory. A raw file is { name,
@@ -193,7 +195,8 @@ namespace
         // The port's own script for the Exo Zombies bots, unless switched off
         // or a mod has one of that path.
         if (const std::string_view text = awzombiebots::Script(); !text.empty())
-            g_files.try_emplace(std::string(awzombiebots::kPath) + ".gsc", ModFile{ {}, "the port", text });
+            g_files.try_emplace(std::string(awzombiebots::kPath) + ".gsc",
+                                ModFile{ {}, "the port", text, awzombiebots::kGameType });
 #endif
         g_any.store(!g_files.empty(), std::memory_order_release);
     }
@@ -524,6 +527,18 @@ namespace
         return path.rfind("scripts/", 0) == 0 && path.find('/', 8) == std::string::npos;
     }
 
+#if defined(AW_TITLE)
+    // The game type whose scripts the title is loading, as
+    // GScr_LoadGameTypeScript chooses it (title.h).
+    std::string_view LoadingGameType(uint8_t* base)
+    {
+        const uint32_t dvar = PPC_LOAD_U32(T_DATA_GGametypeDvar);
+        const uint32_t text = dvar ? PPC_LOAD_U32(dvar + T_DVAR_STRING) : 0;
+        return awgametype::Loading(PPC_LOAD_U8(T_DATA_VirtualLobby) != 0, PPC_LOAD_U8(T_DATA_VirtualLobby + 1) != 0,
+                                   text ? reinterpret_cast<const char*>(base + text) : "");
+    }
+#endif
+
     // The mods' own scripts, loaded beside the game's while the title's
     // loader is open.
     void LoadEntries(PPCContext& ctx, uint8_t* base)
@@ -544,6 +559,14 @@ namespace
                      relative.c_str(), kLongestScriptName);
                 continue;
             }
+#if defined(AW_TITLE)
+            if (const std::string_view loading = LoadingGameType(base); !awgametype::Runs(file.gameType, loading))
+            {
+                LOGI("mods: %s %s is for %.*s and is not loaded in %.*s", file.mod.c_str(), name.c_str(),
+                     int(file.gameType.size()), file.gameType.data(), int(loading.size()), loading.data());
+                continue;
+            }
+#endif
             // Compiled before the title is asked for it: a script the title
             // cannot find stops the level.
             if (!ServeScript(ctx, base, name)) continue;
