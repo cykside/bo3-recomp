@@ -665,6 +665,16 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
                 key.samples < useSamples && sameRow(key) &&
                 key.scale == PassScale(r[gpu::RB_DEPTH_INFO], key.samples))
             {
+                if (key.samples == 0 && (key.pitch << key.samples) != row)
+                {
+                    static bool said = false;
+                    if (!said)
+                    {
+                        said = true;
+                        LOGI("renderer: a 4x clear of pitch %u at tile %u is drawn into the 1x surface of"
+                             " pitch %u there", surface.Pitch(), colour.BaseTile(), key.pitch);
+                    }
+                }
                 usePitch = key.pitch;
                 useSamples = key.samples;
             }
@@ -1025,7 +1035,8 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             g.currentWidth && g.currentHeight)
         {
             ndc[0] = 2.0f / float(surface.Pitch());
-            const bool rowsDoubled = clearRectangles && surface.MsaaSamples() == 2 && useSamples == 0;
+            const bool rowsDoubled = clearRectangles && surface.MsaaSamples() == 2 && useSamples == 0 &&
+                                     usePitch == surface.Pitch() * 2;
             ndc[1] = (rowsDoubled ? 4.0f : 2.0f) / float(g.currentHeight);
             ndc[2] = -1.0f;
             ndc[3] = -1.0f;
