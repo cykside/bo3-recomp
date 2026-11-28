@@ -232,6 +232,15 @@
     <string name="texture_budget">テクスチャメモリ: %1$d MB</string>
     <string name="texture_hint">テクスチャキャッシュが、しばらく描画されていないものを解放し始めるまでに保持できる量です。そのままにすると、この端末のメモリ量に応じてランタイムが値を決めます。</string>
     <string name="audio_on">サウンド</string>
+    <string name="voice_language">音声の言語</string>
+    <string name="voice_language_default">ゲームの既定（英語）</string>
+    <string name="voice_language_hint">インストールディスクから、ストーリーのムービーと戦闘中の分隊の掛け声をその言語にします。これはゲーム自体の言語設定なので、端末の言語に関係なく、ゲームのメニューもその言語になります。各レベルのテキストとミッション中の無線はゲームディスクに英語でしか入っていないため、英語のままです。</string>
+    <string name="voice_language_needs_disc">この言語の音声はインストールディスクにありますが、この端末でアプリから見つかりません。ディスクのイメージを選んでください。コピーされるのは言語フォルダーだけ（それぞれ数MB）で、再インストールは不要です。</string>
+    <string name="voice_language_choose_disc">インストールディスクを選ぶ</string>
+    <string name="voice_language_copying">%1$s から言語フォルダーをコピーしています…</string>
+    <string name="voice_language_copied">言語フォルダーをコピーしました。次回の起動からゲームはこの言語で話します。</string>
+    <string name="voice_language_copy_failed">言語フォルダーをコピーできなかったため、音声は英語のままです: %1$s</string>
+    <string name="voice_language_not_on_disc">そのディスクにはこの言語のフォルダーがありません。</string>
     <string name="touch_controls">画面上のコントロール</string>
     <string name="touch_controls_hint">「オフ」はコントローラーで遊ぶ場合用で、再びオンにするまでオフのままです。オンにするにはここか、ゲームのメニューで行います。メニューはコントローラーではSelectとStartの同時押し、タッチでは右上の「メニュー」ボタンで開きます。</string>
     <string name="use_gamepad">コントローラーを使う</string>

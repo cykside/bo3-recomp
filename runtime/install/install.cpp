@@ -709,8 +709,72 @@ namespace
         return Copy(*source, from, wanted, folder, progress, error);
     }
 
+#ifdef AW_TITLE
+    // Of the install disc, its language folders alone, those not in the game
+    // folder yet: for a game installed by copying before the installer took
+    // them (InstallLanguagesFrom).
+    bool InstallLanguages(const fs::path& from, Progress& progress, std::string& error)
+    {
+        auto source = install::Source::Open(from, error);
+        if (!source) return false;
+        const auto& deep = source->DeepFiles();
+        const bool installDisc = std::any_of(deep.begin(), deep.end(), [](const auto& file) { return IsPackage(file.name); });
+        const std::vector<Wanted> wanted = LanguageFilesOf(*source);
+        if (!installDisc || wanted.empty())
+        {
+            error = Utf8(from) + " is not the install disc of " + kTitleName + ": it has none of its language folders.";
+            return false;
+        }
+        std::error_code ec;
+        for (const Wanted& item : wanted)
+        {
+            fs::create_directories(item.to.parent_path(), ec);
+            if (ec) { error = "Cannot create " + Utf8(fs::absolute(item.to.parent_path())) + ": " + ec.message(); return false; }
+        }
+        return Copy(*source, from, wanted, g_gameFolder, progress, error);
+    }
+#endif
+
     std::mutex g_installLock;
     Progress* g_installing = nullptr;
+
+    // Runs `work` as the one install going on, `report` told its progress
+    // from a thread of this function's every quarter of a second.
+    template <class Work>
+    bool Supervised(install::Report report, void* user, std::string& error, Work&& work)
+    {
+        Progress progress;
+        {
+            std::lock_guard lock(g_installLock);
+            if (g_installing) { error = "An install is already running."; return false; }
+            g_installing = &progress;
+        }
+
+        std::atomic<bool> finished{ false };
+        std::thread reporter;
+        if (report)
+            reporter = std::thread([&] {
+                while (!finished.load(std::memory_order_acquire))
+                {
+                    {
+                        std::lock_guard lock(progress.lock);
+                        report(progress.file.c_str(), progress.done, progress.total, user);
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+                }
+                std::lock_guard lock(progress.lock);
+                report(progress.file.c_str(), progress.done, progress.total, user);
+            });
+
+        const bool ok = work(progress);
+        finished.store(true, std::memory_order_release);
+        if (reporter.joinable()) reporter.join();
+        {
+            std::lock_guard lock(g_installLock);
+            g_installing = nullptr;
+        }
+        return ok;
+    }
 #endif
 }
 
@@ -981,36 +1045,7 @@ void install::CancelInstall()
 bool install::InstallFrom(const fs::path& from, std::string& error, Report report, void* user, bool link)
 {
 #ifdef MW2_ANDROID
-    Progress progress;
-    {
-        std::lock_guard lock(g_installLock);
-        if (g_installing) { error = "An install is already running."; return false; }
-        g_installing = &progress;
-    }
-
-    std::atomic<bool> finished{ false };
-    std::thread reporter;
-    if (report)
-        reporter = std::thread([&] {
-            while (!finished.load(std::memory_order_acquire))
-            {
-                {
-                    std::lock_guard lock(progress.lock);
-                    report(progress.file.c_str(), progress.done, progress.total, user);
-                }
-                std::this_thread::sleep_for(std::chrono::milliseconds(250));
-            }
-            std::lock_guard lock(progress.lock);
-            report(progress.file.c_str(), progress.done, progress.total, user);
-        });
-
-    const bool ok = Install(from, progress, error, link);
-    finished.store(true, std::memory_order_release);
-    if (reporter.joinable()) reporter.join();
-    {
-        std::lock_guard lock(g_installLock);
-        g_installing = nullptr;
-    }
+    const bool ok = Supervised(report, user, error, [&](Progress& progress) { return Install(from, progress, error, link); });
     if (!ok && error.empty()) error = "The game could not be installed.";
     if (ok) LOGI("install: done, into %s", Utf8(fs::absolute(g_gameFolder)).c_str());
     else    LOGE("install: %s", error.c_str());
@@ -1018,6 +1053,21 @@ bool install::InstallFrom(const fs::path& from, std::string& error, Report repor
 #else
     (void)link;
     error = "Not implemented on desktop";
+    return false;
+#endif
+}
+
+bool install::InstallLanguagesFrom(const fs::path& from, std::string& error, Report report, void* user)
+{
+#if defined(MW2_ANDROID) && defined(AW_TITLE)
+    const bool ok = Supervised(report, user, error, [&](Progress& progress) { return InstallLanguages(from, progress, error); });
+    if (!ok && error.empty()) error = "The language folders could not be copied.";
+    if (ok) LOGI("install: the install disc's language folders are in %s", Utf8(fs::absolute(g_gameFolder)).c_str());
+    else    LOGE("install: %s", error.c_str());
+    return ok;
+#else
+    (void)from; (void)report; (void)user;
+    error = "This game has no language folders to copy.";
     return false;
 #endif
 }

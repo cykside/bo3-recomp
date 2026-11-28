@@ -2,12 +2,20 @@ package com.mw2.recomp
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.util.Locale
 
 /** GameLanguage.console: the phone's language as the dashboard's language and locale. */
 class GameLanguageTest {
+    @get:Rule
+    val temporary = TemporaryFolder()
+
     private fun console(tag: String) = GameLanguage.console(Locale.forLanguageTag(tag))
 
     @Test
@@ -65,5 +73,39 @@ class GameLanguageTest {
     @Test
     fun noVoiceLanguageIsEnglish() {
         for (voice in listOf("", "en-US", "ja-JP", "es", "garbage")) assertNull(voice, GameLanguage.forAw(voice))
+    }
+
+    /**
+     * A game copied in before the installer took the language folders: the
+     * chosen voice's folder is copied from the install disc, and only when it
+     * is not there; the install disc's names (docs/languages.md).
+     */
+    @Test
+    fun aVoiceLanguagesFolderMissingFromACopiedGame() {
+        val game = temporary.newFolder("game")
+        File(game, "english").mkdirs()
+        File(game, "english/eng_code_post_gfx.ff").writeText("")
+        for (voice in GameLanguage.awVoices) assertTrue(voice, GameLanguage.missingFolder(game.path, "", voice))
+
+        val names = mapOf(
+            "es-ES" to "spanish/spa", "es-419" to "spanishna/sna", "fr-FR" to "french/fra", "de-DE" to "german/deu",
+            "it-IT" to "italian/ita", "pt-BR" to "portuguese/por", "pl-PL" to "polish/pol", "ru-RU" to "russian/rus",
+        )
+        assertEquals(GameLanguage.awVoices.toSet(), names.keys)
+        for ((voice, name) in names) {
+            File(game, name).parentFile!!.mkdirs()
+            File(game, "${name}_code_post_gfx.ff").writeText("")
+            assertFalse(voice, GameLanguage.missingFolder(game.path, "", voice))
+        }
+    }
+
+    /** Nothing to copy: the game's own English, no game folder yet, or a game played from the install disc's image, which has them. */
+    @Test
+    fun noFolderToCopy() {
+        val game = temporary.newFolder("game")
+        for (voice in listOf("", "en-US", "garbage")) assertFalse(voice, GameLanguage.missingFolder(game.path, "", voice))
+        assertFalse(GameLanguage.missingFolder("", "", "es-ES"))
+        assertFalse(GameLanguage.missingFolder(game.path, "/sdcard/Download/aw-install.iso", "es-ES"))
+        assertFalse(GameLanguage.missingFolder(game.path, "content://images/aw-install.iso", "es-ES"))
     }
 }

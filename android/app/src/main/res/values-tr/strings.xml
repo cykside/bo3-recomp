@@ -232,6 +232,15 @@
     <string name="texture_budget">Doku belleği: %1$d MB</string>
     <string name="texture_hint">Doku önbelleğinin, bir süredir çizilmeyenleri bırakmaya başlamadan önce ne kadar tutabileceği. Dokunmazsan çalışma zamanı bu telefonun belleğine göre bir değer seçer.</string>
     <string name="audio_on">Ses</string>
+    <string name="voice_language">Seslendirme dili</string>
+    <string name="voice_language_default">Oyunun varsayılanı (İngilizce)</string>
+    <string name="voice_language_hint">Kurulum diskinden: hikâye filmleri ve timin çatışmadaki konuşmaları o dilde. Bu, oyunun kendi dil ayarıdır; bu yüzden telefonun dili ne olursa olsun oyunun menüleri de o dile geçer. Bölümlerin metinleri ve görevlerdeki telsiz konuşmaları oyun diskinde yalnızca İngilizce olduğu için İngilizce kalır.</string>
+    <string name="voice_language_needs_disc">Bu dilin sesleri kurulum diskinde ve uygulama bu cihazda onu bulamıyor. Diskin görüntüsünü seç: yalnızca dil klasörleri kopyalanır, her biri birkaç MB, ve hiçbir şey yeniden kurulmaz.</string>
+    <string name="voice_language_choose_disc">Kurulum diskini seç</string>
+    <string name="voice_language_copying">Dil klasörleri %1$s içinden kopyalanıyor…</string>
+    <string name="voice_language_copied">Dil klasörleri kopyalandı. Oyun bir sonraki açılışından itibaren bu dili konuşur.</string>
+    <string name="voice_language_copy_failed">Dil klasörleri kopyalanmadı, bu yüzden sesler İngilizce kalıyor: %1$s</string>
+    <string name="voice_language_not_on_disc">O diskte bu dil için bir klasör yok.</string>
     <string name="touch_controls">Ekran kontrolleri</string>
     <string name="touch_controls_hint">Kapalı, kontrolcüyle oynamak içindir ve tekrar açılana kadar kapalı kalır: burada ya da oyunun menüsünde. Menü, kontrolcüde Select ile Start\'a birlikte basınca, dokunmatikte sağ üstteki Menü düğmesiyle açılır.</string>
     <string name="use_gamepad">Fiziksel kumanda kullan</string>

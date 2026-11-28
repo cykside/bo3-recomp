@@ -232,6 +232,15 @@
     <string name="texture_budget">텍스처 메모리: %1$d MB</string>
     <string name="texture_hint">텍스처 캐시가 한동안 그려지지 않은 텍스처를 비우기 전까지 담을 수 있는 용량이에요. 그대로 두면 런타임이 이 휴대폰의 메모리 용량에 맞춰 값을 정해요.</string>
     <string name="audio_on">사운드</string>
+    <string name="voice_language">음성 언어</string>
+    <string name="voice_language_default">게임 기본값(영어)</string>
+    <string name="voice_language_hint">설치 디스크에서 스토리 영상과 전투 중 분대원의 대사를 그 언어로 바꿔요. 게임 자체의 언어 설정이라서 휴대폰 언어와 상관없이 게임 메뉴도 그 언어로 바뀌어요. 레벨의 텍스트와 임무 중 무전은 게임 디스크에 영어로만 들어 있어서 영어로 남아요.</string>
+    <string name="voice_language_needs_disc">이 언어의 음성은 설치 디스크에 있는데, 이 기기에서 앱이 찾지 못했어요. 디스크 이미지를 선택하세요. 언어 폴더만 복사되고(각각 몇 MB), 다시 설치하지 않아요.</string>
+    <string name="voice_language_choose_disc">설치 디스크 선택</string>
+    <string name="voice_language_copying">%1$s에서 언어 폴더를 복사하는 중…</string>
+    <string name="voice_language_copied">언어 폴더를 복사했어요. 다음에 시작할 때부터 게임이 이 언어로 말해요.</string>
+    <string name="voice_language_copy_failed">언어 폴더를 복사하지 못해서 음성은 영어로 남아요: %1$s</string>
+    <string name="voice_language_not_on_disc">그 디스크에는 이 언어의 폴더가 없어요.</string>
     <string name="touch_controls">화면 컨트롤</string>
     <string name="touch_controls_hint">꺼짐은 컨트롤러로 플레이할 때 쓰며, 다시 켤 때까지 꺼진 상태로 유지돼요. 여기서 켜거나 게임 메뉴에서 켤 수 있어요. 게임 메뉴는 컨트롤러에서는 Select와 Start를 함께 누르고, 터치로는 오른쪽 위 메뉴 버튼을 눌러 열어요.</string>
     <string name="use_gamepad">실제 컨트롤러 사용</string>

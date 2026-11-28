@@ -234,6 +234,13 @@ object NativeBridge {
     external fun nativeInstall(source: String, gameDir: String, link: Boolean): String?
 
     /**
+     * Blocking, as [nativeInstall]: of Advanced Warfare's install disc at
+     * [source], only the language folders [gameDir] has not yet (Settings,
+     * Voice language; GameLanguage.missingFolder).
+     */
+    external fun nativeInstallLanguages(source: String, gameDir: String): String?
+
+    /**
      * The bytes of the game folder's copies of the image's files, which a
      * game played from the image does not need; deleted with [remove].
      */

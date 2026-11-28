@@ -74,6 +74,23 @@ class SettingsActivity : AppCompatActivity() {
         prepareBuildOnline { BuildOnline.fromDiscImage(this, image) }
     }
 
+    /** Advanced Warfare's install disc, chosen to copy a voice language's folder from (copyVoiceFolders). */
+    private val voiceDisc = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val image = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || image == null) {
+            voiceNotCopied(null)
+            return@registerForActivityResult
+        }
+        DiscImage.keep(this, image)
+        copyVoiceFolders(image.toString())
+    }
+
+    /** Settings' voice languages, and the game's own among them: what a voice language whose folder could not be copied goes back to. */
+    private var voiceGroup: RadioGroup? = null
+    private var voiceDefault = View.NO_ID
+
     /**
      * The microphone, asked for when the player turns voice chat on and at
      * no other time. Refused, the switch goes back off: voice chat without a
@@ -267,9 +284,13 @@ class SettingsActivity : AppCompatActivity() {
                 button.tag = tag
                 group.addView(button)
                 if (tag == chosen) group.check(button.id)
+                if (tag.isEmpty()) voiceDefault = button.id
             }
+            voiceGroup = group
             group.setOnCheckedChangeListener { _, checked ->
-                prefs.voiceLanguage = group.findViewById<android.view.View>(checked)?.tag as? String ?: ""
+                val voice = group.findViewById<android.view.View>(checked)?.tag as? String ?: ""
+                prefs.voiceLanguage = voice
+                if (GameLanguage.missingFolder(prefs.gameDirectory, prefs.installDiscImage, voice)) findInstallDisc()
             }
         }
 
@@ -757,6 +778,89 @@ class SettingsActivity : AppCompatActivity() {
     /** The camouflage packs' own screen: which are installed, whose each is, adding one. */
     private fun showCamoPacks() {
         startActivity(Intent(this, CamoPacksActivity::class.java))
+    }
+
+    /**
+     * A voice language chosen for a game copied in without the install disc's
+     * language folders (GameLanguage.missingFolder): the install disc found
+     * where players keep their images, or else asked for, and its language
+     * folders alone copied, about 7 MB each. Nothing is reinstalled.
+     */
+    private fun findInstallDisc() {
+        kotlin.concurrent.thread(name = "voice-disc", isDaemon = true) {
+            val found = DiscImage.search(this).installs.firstOrNull()
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                if (found != null) {
+                    copyVoiceFolders(found.path)
+                    return@runOnUiThread
+                }
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.voice_language)
+                    .setMessage(R.string.voice_language_needs_disc)
+                    .setCancelable(false)
+                    .setNegativeButton(R.string.cancel) { _, _ -> voiceNotCopied(null) }
+                    .setPositiveButton(R.string.voice_language_choose_disc) { _, _ ->
+                        voiceDisc.launch(
+                            Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),
+                        )
+                    }
+                    .show()
+            }
+        }
+    }
+
+    /** Copies the language folders the game folder has not yet out of the install disc's [image] (a path or a document). */
+    private fun copyVoiceFolders(image: String) {
+        if (!NativeBridge.isLoaded()) {
+            voiceNotCopied(getString(R.string.unknown_reason))
+            return
+        }
+        val copying = AlertDialog.Builder(this)
+            .setTitle(R.string.voice_language)
+            .setMessage(getString(R.string.voice_language_copying, DiscImage.label(this, image)))
+            .setCancelable(false)
+            .show()
+        val gameDirectory = prefs.gameDirectory
+        kotlin.concurrent.thread(name = "voice-folders") {
+            val from = DiscImage.source(this, image)
+            val error = if (from == null) {
+                getString(R.string.source_unreadable, DiscImage.label(this, image))
+            } else {
+                try {
+                    NativeBridge.nativeInstallLanguages(from, gameDirectory)
+                } catch (failure: Throwable) {
+                    failure.message ?: getString(R.string.unknown_reason)
+                } finally {
+                    DiscImage.close(from)
+                }
+            }
+            runOnUiThread {
+                copying.dismiss()
+                if (isFinishing) return@runOnUiThread
+                if (error != null) voiceNotCopied(error)
+                else if (GameLanguage.missingFolder(gameDirectory, prefs.installDiscImage, prefs.voiceLanguage)) {
+                    voiceNotCopied(getString(R.string.voice_language_not_on_disc))
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle(R.string.voice_language)
+                        .setMessage(R.string.voice_language_copied)
+                        .setPositiveButton(R.string.close, null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    /** The voice language back to the game's own, its folder not copied; [why] said when there is a reason to say. */
+    private fun voiceNotCopied(why: String?) {
+        voiceGroup?.check(voiceDefault)
+        if (why == null) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.voice_language)
+            .setMessage(getString(R.string.voice_language_copy_failed, why))
+            .setPositiveButton(R.string.close, null)
+            .show()
     }
 
     /** Extra maps/weapons/modes from an extracted mod folder into game/. */

@@ -232,6 +232,15 @@
     <string name="texture_budget">Pamięć tekstur: %1$d MB</string>
     <string name="texture_hint">Ile może pomieścić pamięć podręczna tekstur, zanim zacznie zwalniać to, czego dawno nie rysowano. Domyślnie środowisko dobiera wartość na podstawie pamięci telefonu.</string>
     <string name="audio_on">Dźwięk</string>
+    <string name="voice_language">Język głosów</string>
+    <string name="voice_language_default">Domyślny gry (angielski)</string>
+    <string name="voice_language_hint">Z twojej płyty instalacyjnej: filmy fabularne i okrzyki oddziału w walce w tym języku. To ustawienie języka samej gry, więc menu gry też zmienia się na ten język, niezależnie od języka telefonu. Teksty poziomów i radio podczas misji są na płycie z grą tylko po angielsku i zostają po angielsku.</string>
+    <string name="voice_language_needs_disc">Głosy w tym języku są na płycie instalacyjnej, której aplikacja nie znajduje na tym urządzeniu. Wybierz jej obraz: kopiowane są tylko foldery językowe, po kilka MB każdy, i nic nie jest instalowane od nowa.</string>
+    <string name="voice_language_choose_disc">Wybierz płytę instalacyjną</string>
+    <string name="voice_language_copying">Kopiowanie folderów językowych z %1$s…</string>
+    <string name="voice_language_copied">Foldery językowe są skopiowane. Gra mówi w tym języku od następnego uruchomienia.</string>
+    <string name="voice_language_copy_failed">Foldery językowe nie zostały skopiowane, więc głosy zostają po angielsku: %1$s</string>
+    <string name="voice_language_not_on_disc">Ta płyta nie ma folderu dla tego języka.</string>
     <string name="touch_controls">Sterowanie dotykowe</string>
     <string name="touch_controls_hint">Wył. służy do gry na kontrolerze i pozostaje wyłączone, dopóki znów tego nie włączysz: tutaj lub w menu gry, które na kontrolerze otwierasz, wciskając razem Select i Start, a dotykiem przyciskiem Menu w prawym górnym rogu.</string>
     <string name="use_gamepad">Używaj fizycznego kontrolera</string>

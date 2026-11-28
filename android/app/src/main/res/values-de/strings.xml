@@ -232,6 +232,15 @@
     <string name="texture_budget">Texturspeicher: %1$d MB</string>
     <string name="texture_hint">Wie viel der Texturcache aufnehmen darf, bevor er freigibt, was eine Weile nicht gezeichnet wurde. Ohne Änderung wählt die Runtime einen Wert anhand des Speichers dieses Handys.</string>
     <string name="audio_on">Ton</string>
+    <string name="voice_language">Sprachausgabe</string>
+    <string name="voice_language_default">Spielstandard (Englisch)</string>
+    <string name="voice_language_hint">Von deiner Installationsdisc: die Story-Filme und die Gefechtsfunksprüche des Trupps in dieser Sprache. Es ist die Spracheinstellung des Spiels selbst, daher wechseln auch die Menüs des Spiels in diese Sprache, egal welche Sprache das Handy hat. Die Texte der Level und der Funk während der Missionen sind auf der Spieldisc nur auf Englisch und bleiben Englisch.</string>
+    <string name="voice_language_needs_disc">Die Stimmen dieser Sprache sind auf der Installationsdisc, die die App auf diesem Gerät nicht findet. Wähle ihr Image: Nur ihre Sprachordner werden kopiert, je ein paar MB, und nichts wird neu installiert.</string>
+    <string name="voice_language_choose_disc">Installationsdisc wählen</string>
+    <string name="voice_language_copying">Sprachordner werden von %1$s kopiert…</string>
+    <string name="voice_language_copied">Die Sprachordner sind kopiert. Ab dem nächsten Start spricht das Spiel diese Sprache.</string>
+    <string name="voice_language_copy_failed">Die Sprachordner wurden nicht kopiert, daher bleiben die Stimmen Englisch: %1$s</string>
+    <string name="voice_language_not_on_disc">Diese Disc hat keinen Ordner für diese Sprache.</string>
     <string name="touch_controls">Bildschirmsteuerung</string>
     <string name="touch_controls_hint">Aus ist zum Spielen mit Controller und bleibt aus, bis es wieder eingeschaltet wird: hier oder im Menü des Spiels, das sich am Controller mit Select und Start zusammen und per Touch mit der Menü-Taste oben rechts öffnet.</string>
     <string name="use_gamepad">Echten Controller verwenden</string>

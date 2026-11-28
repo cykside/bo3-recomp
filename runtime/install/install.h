@@ -99,6 +99,12 @@ namespace install
     using Report = void (*)(const char* file, uint64_t done, uint64_t total, void* user);
     bool InstallFrom(const std::filesystem::path& from, std::string& error,
                      Report report = nullptr, void* user = nullptr, bool link = false);
+    // Advanced Warfare: copies, of the install disc at `from`, the language
+    // folders the game folder has not yet (a game copied in before the
+    // installer took them, docs/languages.md), and nothing else. As
+    // InstallFrom otherwise; false for the other games.
+    bool InstallLanguagesFrom(const std::filesystem::path& from, std::string& error,
+                              Report report = nullptr, void* user = nullptr);
     // The bytes of the app's copies of the image's files, which a game
     // played from the image no longer needs: a file of the same name and
     // size as the image's, in the game folder, or beside it for a package of

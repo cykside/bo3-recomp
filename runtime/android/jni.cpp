@@ -723,6 +723,25 @@ MW2_NATIVE(jstring, nativeInstall)(JNIEnv* env, jobject, jstring source, jstring
     return FromString(env, error);
 }
 
+// Blocking, as nativeInstall: Advanced Warfare's install disc's language
+// folders that the game folder has not yet, alone (Settings, Voice language).
+MW2_NATIVE(jstring, nativeInstallLanguages)(JNIEnv* env, jobject, jstring source, jstring gameDirectory)
+{
+    const std::string from = ToString(env, source);
+    const std::string folder = ToString(env, gameDirectory);
+    if (from.empty() || folder.empty()) return FromString(env, "Nothing to install from.");
+
+    install::SetGameFolder(folder);
+    {
+        std::lock_guard lock(g_progressLock);
+        g_progressFile.clear();
+        g_progressDone = g_progressTotal = 0;
+    }
+    std::string error;
+    if (install::InstallLanguagesFrom(from, error, InstallReport, nullptr)) return nullptr;
+    return FromString(env, error);
+}
+
 // The size of the game folder's copies of the disc image's files, which a
 // game played from the image does not need; removed when asked.
 MW2_NATIVE(jlong, nativeCopiedFiles)(JNIEnv* env, jobject, jstring source, jstring gameDirectory, jboolean remove)

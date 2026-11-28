@@ -1,5 +1,6 @@
 package com.mw2.recomp
 
+import java.io.File
 import java.util.Locale
 
 /**
@@ -44,6 +45,31 @@ object GameLanguage {
      * (docs/languages.md). Each is named in its own language in Settings.
      */
     val awVoices = listOf("es-ES", "es-419", "fr-FR", "de-DE", "it-IT", "pt-BR", "pl-PL", "ru-RU")
+
+    /**
+     * The install disc's folder of each of [awVoices] and the start of its
+     * files' names: the title offers a language whose code_post_gfx is there
+     * (runtime/kernel/files.cpp, LanguageName). Spain's Spanish is told by
+     * Spain's locale, the Americas' by Mexico's.
+     */
+    private val awFolders = mapOf(
+        "es-ES" to ("spanish" to "spa"), "es-419" to ("spanishna" to "sna"), "fr-FR" to ("french" to "fra"),
+        "de-DE" to ("german" to "deu"), "it-IT" to ("italian" to "ita"), "pt-BR" to ("portuguese" to "por"),
+        "pl-PL" to ("polish" to "pol"), "ru-RU" to ("russian" to "rus"),
+    )
+
+    /**
+     * Whether the voice language [voice] needs its folder copied from the
+     * install disc into [gameDirectory] first: a game copied in by an
+     * installer older than the setting has no language folders, and the
+     * title would stay English. A game played from the install disc's image
+     * [installDisc] (Prefs.installDiscImage) reads them out of it.
+     */
+    fun missingFolder(gameDirectory: String, installDisc: String, voice: String): Boolean {
+        val (folder, prefix) = awFolders[voice] ?: return false
+        if (gameDirectory.isEmpty() || installDisc.isNotEmpty()) return false
+        return !File(File(gameDirectory, folder), "${prefix}_code_post_gfx.ff").isFile
+    }
 
     /** XC_LANGUAGE_* and XC_LOCALE_* for [locale]; English and the United States for a language the disc has not. */
     fun console(locale: Locale): Pair<Int, Int> {

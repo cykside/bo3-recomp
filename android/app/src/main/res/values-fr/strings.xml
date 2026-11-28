@@ -232,6 +232,15 @@
     <string name="texture_budget">Mémoire des textures : %1$d MB</string>
     <string name="texture_hint">La quantité que le cache de textures peut contenir avant de libérer ce qui n\'a pas été affiché depuis un moment. Par défaut, le runtime choisit une valeur selon la mémoire de ce téléphone.</string>
     <string name="audio_on">Son</string>
+    <string name="voice_language">Langue des voix</string>
+    <string name="voice_language_default">Celle du jeu (anglais)</string>
+    <string name="voice_language_hint">Depuis votre disque d\'installation : les films de l\'histoire et les échanges de l\'escouade au combat dans cette langue. C\'est le réglage de langue du jeu lui-même : les menus du jeu passent donc aussi dans cette langue, quelle que soit celle du téléphone. Les textes des niveaux et la radio pendant les missions sont sur le disque du jeu en anglais uniquement et restent en anglais.</string>
+    <string name="voice_language_needs_disc">Les voix de cette langue sont sur le disque d\'installation, que l\'application ne trouve pas sur cet appareil. Choisissez son image : seuls ses dossiers de langues sont copiés, quelques Mo chacun, et rien n\'est réinstallé.</string>
+    <string name="voice_language_choose_disc">Choisir le disque d\'installation</string>
+    <string name="voice_language_copying">Copie des dossiers de langues depuis %1$s…</string>
+    <string name="voice_language_copied">Les dossiers de langues sont copiés. Le jeu parle cette langue dès son prochain démarrage.</string>
+    <string name="voice_language_copy_failed">Les dossiers de langues n\'ont pas été copiés, les voix restent donc en anglais : %1$s</string>
+    <string name="voice_language_not_on_disc">Ce disque n\'a pas de dossier pour cette langue.</string>
     <string name="touch_controls">Commandes à l\'écran</string>
     <string name="touch_controls_hint">Désactivé sert à jouer avec une manette, et le reste jusqu\'à ce qu\'il soit réactivé : ici, ou dans le menu du jeu, qui s\'ouvre avec Select et Start ensemble sur une manette, ou avec le bouton Menu en haut à droite en tactile.</string>
     <string name="use_gamepad">Utiliser une manette physique</string>

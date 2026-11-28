@@ -232,6 +232,15 @@
     <string name="texture_budget">Memoria texture: %1$d MB</string>
     <string name="texture_hint">Quanto può contenere la cache delle texture prima di iniziare a liberare ciò che non viene disegnato da un po\'. Se non lo tocchi, il runtime sceglie un valore in base alla memoria di questo telefono.</string>
     <string name="audio_on">Audio</string>
+    <string name="voice_language">Lingua delle voci</string>
+    <string name="voice_language_default">Quella del gioco (inglese)</string>
+    <string name="voice_language_hint">Dal tuo disco di installazione: i filmati della storia e le voci della squadra in combattimento in quella lingua. È l\'impostazione della lingua del gioco stesso, quindi anche i menu del gioco passano a quella lingua, qualunque sia la lingua del telefono. I testi dei livelli e la radio durante le missioni sono sul disco di gioco solo in inglese e restano in inglese.</string>
+    <string name="voice_language_needs_disc">Le voci di questa lingua sono sul disco di installazione, che l\'app non trova su questo dispositivo. Scegli la sua immagine: vengono copiate solo le sue cartelle delle lingue, pochi MB ciascuna, e non si reinstalla nulla.</string>
+    <string name="voice_language_choose_disc">Scegli il disco di installazione</string>
+    <string name="voice_language_copying">Copia delle cartelle delle lingue da %1$s…</string>
+    <string name="voice_language_copied">Le cartelle delle lingue sono state copiate. Il gioco parla questa lingua dal prossimo avvio.</string>
+    <string name="voice_language_copy_failed">Le cartelle delle lingue non sono state copiate, quindi le voci restano in inglese: %1$s</string>
+    <string name="voice_language_not_on_disc">Quel disco non ha una cartella per questa lingua.</string>
     <string name="touch_controls">Controlli su schermo</string>
     <string name="touch_controls_hint">Disattivato serve per giocare con un controller e resta disattivato finché non lo riattivi: qui o nel menu del gioco, che si apre premendo insieme Select e Start sul controller o toccando il pulsante Menu in alto a destra.</string>
     <string name="use_gamepad">Usa un controller fisico</string>

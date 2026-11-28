@@ -234,7 +234,13 @@
     <string name="audio_on">Sonido</string>
     <string name="voice_language">Idioma de las voces</string>
     <string name="voice_language_default">El del juego (inglés)</string>
-    <string name="voice_language_hint">Desde tu disco de instalación: las películas de la historia y los menús en ese idioma. Los textos de los niveles y la radio durante las misiones están en el disco del juego solo en inglés y siguen en inglés. ¿Lo instalaste antes de esta versión? Vuelve a instalar desde el disco de instalación para tener sus carpetas de idiomas.</string>
+    <string name="voice_language_hint">Desde tu disco de instalación: las películas de la historia y las voces del escuadrón en combate en ese idioma. Es el ajuste de idioma del propio juego, así que los menús del juego también pasan a ese idioma, sea cual sea el idioma del teléfono. Los textos de los niveles y la radio durante las misiones están en el disco del juego solo en inglés y siguen en inglés.</string>
+    <string name="voice_language_needs_disc">Las voces de este idioma están en el disco de instalación, y la app no lo encuentra en este dispositivo. Elige su imagen: solo se copian sus carpetas de idiomas, unos pocos MB cada una, y no se reinstala nada.</string>
+    <string name="voice_language_choose_disc">Elegir el disco de instalación</string>
+    <string name="voice_language_copying">Copiando las carpetas de idiomas desde %1$s…</string>
+    <string name="voice_language_copied">Las carpetas de idiomas están copiadas. El juego habla este idioma desde su próximo inicio.</string>
+    <string name="voice_language_copy_failed">No se copiaron las carpetas de idiomas, así que las voces siguen en inglés: %1$s</string>
+    <string name="voice_language_not_on_disc">Ese disco no tiene carpeta para este idioma.</string>
     <string name="touch_controls">Controles en pantalla</string>
     <string name="touch_controls_hint">Desactivado sirve para jugar con mando, y sigue así hasta que lo vuelvas a activar: aquí o en el menú del juego, que se abre con Select y Start a la vez en un mando, o con el botón Menú de arriba a la derecha en táctil.</string>
     <string name="use_gamepad">Usar un mando físico</string>
