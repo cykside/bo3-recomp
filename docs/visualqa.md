@@ -446,6 +446,28 @@ then one measured (mean, the log's 1% low): Shadows of Evil 109.8 (51.6),
 The Giant 116.6 (70.7), Combine 119.0 (63.6), against 101.4, 113.7 and
 119.0 on the branch before (BO3-BRINGUP.md): the gains are kept.
 
+**A frame of the title's own that the suite's frame dumps bring out.** On
+`59be6cb` one Flip 2 run of `mw3-survival` failed `flicker` at 69.1 s: one
+frame 10.8 levels darker, blurred, the held pistol crushed to black. It is
+the title's own pass over the picture for a hurt player (pixel shader
+`470103E4DC332390`: the scene through three tone curves, tinted, darkened
+and blurred), which every run of the scenario shows for about 0.83 s after
+a hit (44 to 52 frames at 60, 77 to 103 at 120) and to the end once the player is
+down, on v0.1.14 as on `59be6cb`. In that run the title drew it for one
+frame, two frames after the game wrote frame 4080 itself (`MW2_DUMP_FRAMES`:
+a hitch of 50 to 70 ms, the title's next present late). With the frame log
+counting that shader's draws (`--frame-log 470103E4DC332390`) 26 runs on the
+two phones gave 109 runs of frames with the pass and one of a single frame:
+the Thor's frame 8164, four frames after frame 8160 was written, asked for
+once and recorded once, and one dark blurred frame in the recording (21.8
+levels). Of 46,406 draws asked for with the shader five were not recorded,
+each in the first two frames it was used in, its pipeline compiling. v0.1.14's test app with a
+frame written every 30 (`--dump-every 30`) showed the same single frame in
+two runs of three on the Flip 2 (67.7 s and 69.5 s, each within two frames
+of a written frame). Nothing of the renderer's is missing in such a frame;
+a player's app writes no frames. `D:\recomp\FlickerFix` has the runs,
+`episodes.py`, `short.py` and `oneframe.py`.
+
 ## Calibration
 
 `tools/visualqa/calibration.json` lists the labelled recordings: which

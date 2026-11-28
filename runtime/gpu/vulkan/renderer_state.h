@@ -727,6 +727,19 @@ namespace vk::renderer::detail
         // prepass: what a frame checker sees go missing), and the longest
         // any pipeline was waited for, in frames.
         uint64_t drawsAwaitingPipelines = 0, depthDrawsAwaitingPipelines = 0, longestPipelineWait = 0;
+        // MW2_FRAME_LOG_SHADERS: the pixel shaders the frame log counts the
+        // draws of, asked for and recorded, with four pixel constants of the
+        // last one asked for: MW2_FRAME_LOG_CONSTANTS's, c0 to c3 unless
+        // said (renderer_frame.cpp).
+        struct WatchedShader
+        {
+            uint64_t hash = 0, asked = 0, recorded = 0;
+            float constants[16]{};
+        };
+        static constexpr uint32_t kWatchedShaders = 4;
+        WatchedShader watchedShaders[kWatchedShaders];
+        uint32_t watchedShaderCount = 0;
+        uint32_t watchedConstants[4]{ 0, 1, 2, 3 };
         // The pipelines the consumer built itself, and how long it stood
         // still for them.
         uint64_t pipelinesAtDraw = 0, pipelineAtDrawMicroseconds = 0;

@@ -197,6 +197,12 @@ def record_on_device(scenario, name, serial, arguments):
         # Advanced Warfare's install disc's packages lie beside its executables.
         target.provision(scenario.game, image, files, packages=test_files is not None)
         switches = scenario.switches(f"{target.external(scenario.game)}/vqframes", arguments.dump_every)
+        frame_log = f"{target.external(scenario.game)}/frames.csv"
+        if arguments.frame_log is not None:
+            switches["MW2_FRAME_LOG"] = frame_log
+            if arguments.frame_log:
+                switches["MW2_FRAME_LOG_SHADERS"] = arguments.frame_log
+        switches.update(switch.split("=", 1) for switch in arguments.switch)
         clock = target.start(scenario.game, scenario.title, switches)
         try:
             # The menus before play are not recorded: three minutes of a segment are better spent on the level.
@@ -211,6 +217,8 @@ def record_on_device(scenario, name, serial, arguments):
         target.stop(scenario.game)
         log_file = target.pull_log(scenario.game, out / "game.log")
         dumps = target.pull_dumps(scenario.game, out / "frames") if arguments.dump_every else None
+        if arguments.frame_log is not None:
+            target.adb("pull", frame_log, str(out / "frames.csv"), check=True)
     finally:
         if not arguments.keep:
             target.remove(scenario.game)
@@ -396,6 +404,11 @@ def main():
         command.add_argument("--lead", type=float, default=12.0, help="seconds recorded before play")
         command.add_argument("--battery-floor", type=int, default=20)
         command.add_argument("--keep", action="store_true", help="leave the test app on the phone after the run")
+        command.add_argument("--frame-log", nargs="?", const="", metavar="HASHES",
+                             help="the renderer's line a frame (MW2_FRAME_LOG) is kept as frames.csv; with pixel "
+                                  "shader hashes, comma-separated, their draws are counted in it (MW2_FRAME_LOG_SHADERS)")
+        command.add_argument("--switch", action="append", default=[], metavar="NAME=VALUE",
+                             help="one more switch for the run (docs/switches.md)")
 
     suite = commands.add_parser("suite", help="every standard scenario, or the ones named")
     suite.add_argument("scenarios", nargs="*", help="a part of the suite; all of it when none is named")

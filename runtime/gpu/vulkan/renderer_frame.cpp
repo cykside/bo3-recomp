@@ -30,28 +30,77 @@ namespace vk::renderer::detail
         // still compiling and those of them that wrote no colour, the
         // pipelines the consumer built itself with the milliseconds they
         // took, and the times it stood still for a worker's, those that
-        // came in time and the milliseconds stood.
+        // came in time and the milliseconds stood; then the share of its
+        // width the scene is drawn at, and for each pixel shader of
+        // MW2_FRAME_LOG_SHADERS=<hash>[,<hash>...] (four at most, as the
+        // log's pipeline lines name them) the draws asked for with it and
+        // those recorded, and four of the pixel constants its last draw
+        // had (MW2_FRAME_LOG_CONSTANTS=<n>,<n>,<n>,<n>, c0 to c3 unless
+        // said): which frames the title drew an effect in, how, and
+        // whether the renderer drew it.
+        std::FILE* OpenFrameLog()
+        {
+            const char* path = env::Text("MW2_FRAME_LOG");
+            std::FILE* file = path ? std::fopen(path, "w") : nullptr;
+            if (!file) return nullptr;
+            std::fputs("frame,seconds,world,draws,recorded,skipped,awaiting,awaiting_no_colour,"
+                       "built_at_draw,built_at_draw_ms,waits,waits_met,wait_ms,scene_percent", file);
+            const char* rows = env::Text("MW2_FRAME_LOG_CONSTANTS");
+            for (uint32_t row = 0; rows && *rows && row < 4; row++)
+            {
+                char* end = nullptr;
+                const unsigned long number = std::strtoul(rows, &end, 10);
+                if (end == rows) break;
+                g.watchedConstants[row] = uint32_t(std::min(number, 255ul));
+                rows = *end == ',' ? end + 1 : end;
+            }
+            for (const char* text = env::Text("MW2_FRAME_LOG_SHADERS");
+                 text && *text && g.watchedShaderCount < State::kWatchedShaders;)
+            {
+                char* end = nullptr;
+                const uint64_t hash = std::strtoull(text, &end, 16);
+                if (end == text) break;
+                g.watchedShaders[g.watchedShaderCount++].hash = hash;
+                std::fprintf(file, ",asked_%016llX,recorded_%016llX", (unsigned long long)hash,
+                             (unsigned long long)hash);
+                for (uint32_t value = 0; value < 16; value++)
+                    std::fprintf(file, ",c%u%c_%016llX", g.watchedConstants[value / 4], "xyzw"[value % 4],
+                                 (unsigned long long)hash);
+                text = *end == ',' ? end + 1 : end;
+            }
+            std::fputc('\n', file);
+            return file;
+        }
+
+        // The file, opened at the first frame's end: the shaders it names
+        // are counted from there.
+        std::FILE* FrameLog()
+        {
+            static std::FILE* const log = OpenFrameLog();
+            return log;
+        }
+
         void LogFrame(bool world)
         {
-            static std::FILE* const log = [] {
-                const char* path = env::Text("MW2_FRAME_LOG");
-                std::FILE* file = path ? std::fopen(path, "w") : nullptr;
-                if (file)
-                    std::fputs("frame,seconds,world,draws,recorded,skipped,awaiting,awaiting_no_colour,"
-                               "built_at_draw,built_at_draw_ms,waits,waits_met,wait_ms\n", file);
-                return file;
-            }();
+            std::FILE* const log = FrameLog();
             if (!log) return;
             uint64_t skipped = 0;
             for (const auto& [why, count] : g.skipped) skipped += count;
-            std::fprintf(log, "%llu,%.4f,%d,%llu,%llu,%llu,%llu,%llu,%llu,%.1f,%llu,%llu,%.1f\n",
+            std::fprintf(log, "%llu,%.4f,%d,%llu,%llu,%llu,%llu,%llu,%llu,%.1f,%llu,%llu,%.1f,%u",
                          (unsigned long long)g.frames, double(pacing::Microseconds()) / 1e6, int(world),
                          (unsigned long long)g.draws, (unsigned long long)g.drawsRecorded,
                          (unsigned long long)skipped, (unsigned long long)g.drawsAwaitingPipelines,
                          (unsigned long long)g.depthDrawsAwaitingPipelines,
                          (unsigned long long)g.pipelinesAtDraw, double(g.pipelineAtDrawMicroseconds) / 1e3,
                          (unsigned long long)g.pipelineWaits, (unsigned long long)g.pipelineWaitsMet,
-                         double(g.pipelineWaitMicroseconds) / 1e3);
+                         double(g.pipelineWaitMicroseconds) / 1e3, SceneNow().percent);
+            for (uint32_t watched = 0; watched < g.watchedShaderCount; watched++)
+            {
+                const State::WatchedShader& shader = g.watchedShaders[watched];
+                std::fprintf(log, ",%llu,%llu", (unsigned long long)shader.asked, (unsigned long long)shader.recorded);
+                for (const float value : shader.constants) std::fprintf(log, ",%.5g", value);
+            }
+            std::fputc('\n', log);
             // A run that is stopped from outside keeps what it wrote.
             if (!(g.frames & 63)) std::fflush(log);
         }

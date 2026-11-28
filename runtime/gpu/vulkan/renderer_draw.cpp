@@ -471,6 +471,16 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     const Shader* pixel = ShaderFor(shader::Type::Pixel, call.pixelHash,
                                     call.pixelCode, call.pixelWords);
     if (!vertex || !pixel) { Skip("shader not translated"); return; }
+    for (uint32_t watched = 0; watched < g.watchedShaderCount; watched++)
+    {
+        State::WatchedShader& shader = g.watchedShaders[watched];
+        if (shader.hash != call.pixelHash) continue;
+        shader.asked++;
+        const uint32_t base = std::min(gpu::ConstantWindow{ r[gpu::SQ_PS_CONST] }.Base(), 256u);
+        for (uint32_t row = 0; row < 4; row++)
+            std::memcpy(shader.constants + row * 4,
+                        &r.values[gpu::kConstantBaseAlu + (base + g.watchedConstants[row]) * 4], 16);
+    }
 
     VkRect2D scissor{};
     ScissorOf(r, scissor);
@@ -1272,6 +1282,8 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         !colourTarget->colourDrawsThisFrame++)
         colourTarget->framesWithColour++;
     g.drawsRecorded++;
+    for (uint32_t watched = 0; watched < g.watchedShaderCount; watched++)
+        if (g.watchedShaders[watched].hash == call.pixelHash) g.watchedShaders[watched].recorded++;
     g.segmentDraws = true;
     gpu::detail::SetCurrentDrawStage("idle");
 }
