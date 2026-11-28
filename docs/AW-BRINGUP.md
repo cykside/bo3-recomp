@@ -1516,8 +1516,10 @@ nothing else. `aw_bots.cpp` gives the host's side half of the number (Bots 6
 puts three bots beside the player, the most a four-player match holds), and
 the bots join in **System Link** (Create Game, Start Game). In **Local
 Play** none join, with Bots at 3 or 6 (Windows, Outbreak: the After Action
-Report lists the player alone). **Xbox Live** stays at "Connecting to Xbox
-Live" (Windows and the Thor, the app's default network, the relay). So a
+Report lists the player alone). **Xbox Live** stayed at "Connecting to Xbox
+Live" (Windows and the Thor, the app's default network, the relay) until
+the update's playlists were answered ("Xbox Live with the title update"
+below); its Find Match has no zombies playlist. So a
 player with bots in Exo Zombies is in System Link, with the link the online
 service brings up (no `MW2_NET_LINK`).
 
@@ -1565,6 +1567,49 @@ On Windows (title update 17, the owner's thirteen packages, the build of
 | Before, the script as a mod with its four calls into the zombies' scripts taken out | the lobby opens; with the three into `_bots_strategy` taken out instead, the error stays |
 | After, Local Play | `... is for zombies and is not loaded in vlobby`, the lobby opens; Start Game: Retreat, Team Deathmatch, team select (`... not loaded in war`) |
 | After, Exo Zombies, System Link, three bots | the script runs; the bots buy weapons in the first seconds as before |
+
+### Xbox Live with the title update (28 November 2026)
+
+With the update, picking Xbox Live ended in "The Call of Duty: Advanced
+Warfare service is not available at this time" (`EXE_DEMONWARE_DISCONNECT`)
+for every player, since the map packs shipped: the disc's multiplayer had
+been the only one driven through Xbox Live. Two things were wrong in the
+stand-in for the publisher's servers (`runtime/online/demonware.cpp`), and
+both are read from the update's executable:
+
+| | the disc's multiplayer | title update 17's |
+|---|---|---|
+| The publisher's files it asks for | `playlists.aggr`, `social.cfg` | `playlists_tu20.aggr`, `social_tu20.cfg`, and nothing under the disc's names; "no such file" is asked again every few seconds and ends in the error above |
+| The aggregate's first word, its version | 1 (`8248FEB0`) | 2 (`8245D020`); with 1, "Couldn't decompress aggregate playlist file into buffer" (`82466060`) and the title starts again |
+| Its fourth word | a spare; 256 recipes follow, each a start and a length | **how many recipes follow** (`82459DC0`); the title's table holds fourteen |
+| What it does with the recipes | reads one when a playlist names it | copies them all out at once into 0x1000 bytes, from the lowest start to the highest end, the two bounds set to the end of its 0xF000 bytes and to zero beforehand |
+
+The last row is why a file with the right names and version was not enough:
+with no recipe the length of that copy is zero less the end of the buffer,
+and the copy ran over the title's data until something read it. What was
+seen was `Attempted to overrun string in call to va()` from the sound
+streams (`823BFDD0`, `stream %s %d %d`), right after the playlists
+arrived. The update's aggregate now has version 2 and one recipe of no
+bytes; the disc's is as it was. The playlists inside are the same text for
+both (`relay/playlists_aw.info`, or the relay's).
+
+Seen on Windows through the relay (`mw3.yassin.app`), two copies of each
+build, a new profile each, driven by `MW2_INPUT_LIVE`:
+
+| | Seen |
+|---|---|
+| Title update 17, Xbox Live | `playlists_tu20.aggr` and `social_tu20.cfg` answered, PLAY/XBOX LIVE opens (Find Match, Create a Class, Operator, Armory, Private Match, Store) |
+| Title update 17, Find Match | lists Team Deathmatch and Free-for-all; the first copy waits in the lobby ("Waiting for 1 more player", the map vote); the second finds it (`dw: the search found 1 sessions`); Solar, Team Deathmatch loads and both copies stand in the match |
+| The disc's multiplayer, Find Match | as before: `playlists.aggr` of the same 4,447 bytes, the second copy finds the first, Comeback, Team Deathmatch, both in the match |
+| Title update 17, Local Play | the lobby, Start Game: Retreat, Team Deathmatch, the loadout |
+| Title update 17, Exo Zombies, System Link, Bots 6 | Outbreak, round 1, the three bots buy their weapons |
+| Title update 17, Exo Zombies, Xbox Live | no longer stays at "Connecting to Xbox Live": PLAY/XBOX LIVE opens (Find Match, Private Match, Leaderboards, Story, Store). Its Find Match lists the multiplayer's two playlists, there being no zombies playlist in the list; not taken further |
+
+`tests/demonware_test.cpp` builds twice, as the disc's and as the update's
+(`demonware-aw17`): each asks for the files under its executable's names,
+gets nothing under the other's, and reads the aggregate as its title does
+(the update's: at least one recipe, at most fourteen, an extent to copy
+that is not negative).
 
 ## The aim after a sprint (26 November 2026)
 

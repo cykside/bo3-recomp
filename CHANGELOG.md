@@ -23,6 +23,23 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   there is nothing to read, as with `-Yes`; answers piped in are still
   read (`tests/setup_noninteractive_test.py`). `setup/setup.sh` already
   looked for a terminal.
+- **Advanced Warfare with the title update: Xbox Live said "The Call of
+  Duty: Advanced Warfare service is not available at this time".** The
+  updated multiplayer asks for its playlists and settings under other
+  names than the disc's (`playlists_tu20.aggr`, `social_tu20.cfg`) and
+  reads another version of the playlist file, which counts its recipes and
+  must hold at least one; the stand-in for the publisher's servers
+  answered only the disc's. Every player with the map packs was affected,
+  since they shipped. On Windows through the relay, two copies with title
+  update 17: Find Match lists the playlists, the second copy finds the
+  first's lobby, and a Team Deathmatch on Solar starts for both; the
+  disc's multiplayer does the same as before, and Local Play and Exo
+  Zombies in System Link with bots are unchanged. Exo Zombies' own Xbox
+  Live menu now opens too, but its Find Match lists the multiplayer's
+  playlists: play Exo Zombies with others through System Link. The
+  runtime only: no rebuild (`tests/demonware_test.cpp`, twice;
+  [docs/AW-BRINGUP.md](docs/AW-BRINGUP.md), "Xbox Live with the title
+  update").
 - **Advanced Warfare's multiplayer with the title update stopped at "unknown
   function" (C0022).** The Exo Zombies bots' script (C0016) was loaded in
   every game type, and it calls into the zombies' own scripts, which only
