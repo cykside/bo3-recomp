@@ -259,6 +259,9 @@
     <string name="texture_budget">Texture memory: %1$d MB</string>
     <string name="texture_hint">How much the texture cache may hold before it starts letting go of what has not been drawn for a while. Left alone, the runtime picks a figure from the memory this phone has.</string>
     <string name="audio_on">Sound</string>
+    <string name="voice_language">Voice language</string>
+    <string name="voice_language_default">Game default (English)</string>
+    <string name="voice_language_hint">From your install disc: the story films and the menus in that language. The levels\' text and the radio during missions are on the game disc in English only and stay English. Installed before this version? Install from the install disc again for its language folders.</string>
     <string name="touch_controls">On-screen controls</string>
     <string name="touch_controls_hint">Off is for playing with a controller, and stays off until it is turned on again: here, or in the game\'s menu, which Select and Start together open on a controller and the Menu button at the top right opens by touch.</string>
     <string name="use_gamepad">Use a physical controller</string>

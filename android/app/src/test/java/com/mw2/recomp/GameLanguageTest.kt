@@ -1,6 +1,8 @@
 package com.mw2.recomp
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.util.Locale
 
@@ -43,5 +45,25 @@ class GameLanguageTest {
     @Test
     fun aRussianWithoutACountryIsInTheUnitedStates() {
         assertEquals(12 to 36, console("ru"))
+    }
+
+    /** Advanced Warfare's voice language: Spain's and the Americas' Spanish by their locales. */
+    @Test
+    fun advancedWarfaresVoiceLanguages() {
+        assertEquals(5 to 31, GameLanguage.forAw("es-ES"))
+        assertEquals(5 to 22, GameLanguage.forAw("es-419"))
+        assertEquals(4 to 12, GameLanguage.forAw("fr-FR"))
+        assertEquals(3 to 13, GameLanguage.forAw("de-DE"))
+        assertEquals(6 to 19, GameLanguage.forAw("it-IT"))
+        assertEquals(9 to 4, GameLanguage.forAw("pt-BR"))
+        assertEquals(11 to 26, GameLanguage.forAw("pl-PL"))
+        assertEquals(12 to 37, GameLanguage.forAw("ru-RU"))
+        for (voice in GameLanguage.awVoices) assertNotEquals(voice, 1, GameLanguage.forAw(voice)?.first)
+    }
+
+    /** Nothing chosen, or a tag that is not one of the voices (a setting from another version), is the game's English. */
+    @Test
+    fun noVoiceLanguageIsEnglish() {
+        for (voice in listOf("", "en-US", "ja-JP", "es", "garbage")) assertNull(voice, GameLanguage.forAw(voice))
     }
 }

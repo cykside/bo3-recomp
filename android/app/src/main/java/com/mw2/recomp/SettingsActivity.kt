@@ -251,6 +251,27 @@ class SettingsActivity : AppCompatActivity() {
 
         // ---- sound ----
         switch(R.id.audio, prefs.audioEnabled) { prefs.audioEnabled = it }
+        // Advanced Warfare's voice language (GameLanguage.awVoices): the game's
+        // own first, then each language named in itself.
+        if (Title.isAw) {
+            findViewById<android.view.View>(R.id.voice_language_group).visibility = android.view.View.VISIBLE
+            val group: RadioGroup = findViewById(R.id.voice_language)
+            val choices = listOf("" to getString(R.string.voice_language_default)) +
+                GameLanguage.awVoices.map { it to GameLanguage.nativeName(it) }
+            val chosen = prefs.voiceLanguage.takeIf { it in GameLanguage.awVoices }.orEmpty()
+            choices.forEach { (tag, name) ->
+                val button = android.widget.RadioButton(this)
+                button.id = android.view.View.generateViewId()
+                button.text = name
+                button.setTextColor(0xFFE4E9EE.toInt())
+                button.tag = tag
+                group.addView(button)
+                if (tag == chosen) group.check(button.id)
+            }
+            group.setOnCheckedChangeListener { _, checked ->
+                prefs.voiceLanguage = group.findViewById<android.view.View>(checked)?.tag as? String ?: ""
+            }
+        }
 
         // ---- controls ----
         switch(R.id.touch, prefs.touchControls) { prefs.touchControls = it }

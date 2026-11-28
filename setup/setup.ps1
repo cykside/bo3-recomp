@@ -722,6 +722,11 @@ if ($Iso) { $Iso = (Resolve-Path -LiteralPath $Iso).Path }
 # there (docs/AW-BRINGUP.md).
 $InstallFolder = Join-Path $Repo 'aw\install'
 $InstallPackages = @('41560914051BF3C0', '4156091407406280')
+# Its language folders other than English's (the voice languages,
+# docs/languages.md): about 60 MB, read out of the image when it is given,
+# into the git-ignored aw\languages, and copied into the game folder.
+$LanguageFolder = Join-Path $Repo 'aw\languages'
+$Languages = @('french', 'german', 'italian', 'polish', 'portuguese', 'russian', 'spanish', 'spanishna')
 $needInstallIso = $Aw -and -not $GameOnly -and
                   @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) }).Count -gt 0
 while ($needInstallIso -and -not ($InstallIso -and (Test-Path -LiteralPath $InstallIso -PathType Leaf))) {
@@ -812,6 +817,10 @@ if ($needInstallIso) {
     Exec $Python @('tools/xdvdfs.py', $InstallIso, $InstallFolder, 'content/0000000000000000/41560914/00000002/') -Cwd $Repo -Log 'extract_install_packages.log' -Quiet
     $missing = @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) })
     if ($missing.Count) { throw "that image has no package $($missing -join ', '): is it $GameName's install disc?" }
+}
+if ($Aw -and $InstallIso) {
+    Step 'copy the install disc''s language folders from its image (read-only; about 60 MB)'
+    Exec $Python (@('tools/xdvdfs.py', $InstallIso, $LanguageFolder) + @($Languages | ForEach-Object { "$_/" })) -Cwd $Repo -Log 'extract_languages.log' -Quiet
 }
 foreach ($key in @($Keys)) {
     $t = $Titles[$key]
@@ -1193,6 +1202,10 @@ if ($ForPc) {
         Step 'copy the game files from the disc image (read-only; about 7.4 GB)'
         Exec $Python @('tools/xdvdfs.py', $Iso, $pcGame) -Cwd $Repo -Log 'extract_pc_game.log' -Quiet
     }
+    if ($Aw -and (Test-Path $LanguageFolder)) {
+        Step 'copy the install disc''s language folders into the game folder'
+        Copy-Item (Join-Path $LanguageFolder '*') $pcGame -Recurse -Force
+    } elseif ($Aw) { Note 'no -InstallIso this time: the voice languages need the install disc''s language folders (run again with -InstallIso).' }
     $fwd = { param($p) $p -replace '\\', '/' }
     foreach ($key in @($PcKeys)) {
         $t = $Titles[$key]
@@ -1345,6 +1358,17 @@ if ($ForAndroid -and $Apks.Count -and $NoInstall) {
                     $there = "$(Exec $Adb @('-s', $serial, 'shell', "stat -c %s $dlc/$($package.Name) 2>/dev/null || echo 0"))".Trim()
                     if ($there -ne "$($package.Length)") { Exec $Adb @('-s', $serial, 'push', $package.FullName, "$dlc/$($package.Name)") | Out-Null }
                 }
+            }
+            # Advanced Warfare's language folders go into the game folder,
+            # where the title looks for a voice language's (docs/languages.md).
+            if ($Aw -and -not $GameOnly -and (Test-Path $LanguageFolder)) {
+                $gameFolder = "/sdcard/Android/data/$AppPackage/files/game"
+                try {
+                    if ("$(Exec $Adb @('-s', $serial, 'shell', "if [ -d $gameFolder ]; then echo there; fi"))" -match 'there') {
+                        Step 'adb push the install disc''s language folders (60 MB) into the game folder'
+                        foreach ($language in Get-ChildItem -Directory $LanguageFolder) { Exec $Adb @('-s', $serial, 'push', $language.FullName, "$gameFolder/") | Out-Null }
+                    } else { Note 'the game files are not installed on the phone yet: run setup again afterwards for the voice languages.' }
+                } catch { Warn "could not copy the language folders: $($_.Exception.Message)" }
             }
         }
         if ($Iso -and ($PushIso -or (Ask 'Copy the disc image to the phone''s Download folder for the app''s installer (7-8 GB, several minutes)?' $false))) {

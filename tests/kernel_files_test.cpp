@@ -694,6 +694,48 @@ int main()
         assert(Slurp(imageFile) == image);
     }
 
+#ifdef AW_TITLE
+    // ---- Advanced Warfare in another language (LanguageName) -----------------
+    // The install disc's language folder has its own code_post_gfx and sound
+    // pack; a level's localised fastfile and sound packs are English's alone.
+    {
+        const fs::path english = g_discRoot / "english", spanish = g_discRoot / "spanish";
+        fs::create_directories(english);
+        fs::create_directories(spanish);
+        { std::ofstream(english / "eng_seoul.ff", std::ios::binary) << "english level"; }
+        { std::ofstream(english / "eng_soundfile1.pak", std::ios::binary) << "english chatter"; }
+        { std::ofstream(english / "eng_soundfile48.pak", std::ios::binary) << "english radio"; }
+        { std::ofstream(spanish / "spa_code_post_gfx.ff", std::ios::binary) << "spanish menus"; }
+        { std::ofstream(spanish / "spa_soundfile1.pak", std::ios::binary) << "spanish chatter"; }
+        auto contents = [](const std::string& name) {
+            Opened o = Create(name, GENERIC_READ, FILE_OPEN);
+            if (o.status != X_STATUS_SUCCESS) return std::string();
+            const Transfer t = Read(o.handle, 64, 0);
+            CloseHandle(o.handle);
+            return Bytes(t.information);
+        };
+        // The language's own files are its own.
+        assert(contents("update:\\spanish\\spa_soundfile1.pak") == "spanish chatter");
+        assert(contents("D:\\spanish\\spa_code_post_gfx.ff") == "spanish menus");
+        // What it has not, English's answers, opened and looked at alike.
+        assert(contents("update:\\spanish\\spa_seoul.ff") == "english level");
+        assert(contents("D:\\SPANISH\\SPA_SOUNDFILE48.PAK") == "english radio");
+        assert(FullAttributes("D:\\spanish\\spa_seoul.ff") == X_STATUS_SUCCESS);
+        // What English has not either is still not there.
+        assert(Open("D:\\spanish\\spa_patch_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        assert(FullAttributes("D:\\spanish\\spa_patch_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        // A language whose folder is not there is not offered: the title looks
+        // for its code_post_gfx, and nothing of it is answered.
+        assert(FullAttributes("D:\\french\\fra_code_post_gfx.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        assert(Open("D:\\french\\fra_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        // Only <folder>\<three letters>_<name> one folder down, and English's own as they are.
+        assert(Open("D:\\spanish\\seoul_load.bik") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        assert(Open("D:\\spanish\\sub\\spa_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        assert(contents("D:\\english\\eng_soundfile1.pak") == "english chatter");
+        assert(Open("D:\\english\\eng_patch_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+    }
+#endif
+
     fs::remove_all(base);
     std::puts("kernel-files-test ok");
     return 0;

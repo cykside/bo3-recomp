@@ -438,6 +438,24 @@ namespace
         return lower.size() > prefix && lower.compare(0, prefix, kPackagePath) == 0 &&
                lower.find_first_of("/\\:", prefix) == std::string::npos;
     }
+
+    // The install disc's folders of the languages other than English
+    // ("spanish/spa_soundfile1.pak"), which go into the game folder, where the
+    // title looks for a voice language's (docs/languages.md): about 7 MB each.
+    bool IsLanguageFile(const std::string& name)
+    {
+        const size_t slash = name.find('/');
+        if (slash == std::string::npos || slash == 0 || name.find_first_of("/\\:", slash + 1) != std::string::npos ||
+            name.size() == slash + 1)
+            return false;
+        std::string folder = name.substr(0, slash);
+        for (char& c : folder)
+        {
+            if (!std::isalpha(uint8_t(c))) return false;
+            c = char(std::tolower(uint8_t(c)));
+        }
+        return folder != "english" && folder != "content";
+    }
 #endif
 
     struct Progress
@@ -461,6 +479,16 @@ namespace
         const install::Source::File* file = nullptr;
         fs::path to;
     };
+
+#ifdef AW_TITLE
+    std::vector<Wanted> LanguageFilesOf(const install::Source& source)
+    {
+        std::vector<Wanted> wanted;
+        for (const auto& file : source.FolderFiles())
+            if (IsLanguageFile(file.name)) wanted.push_back({ &file, fs::path(g_gameFolder) / install::FromUtf8(file.name) });
+        return wanted;
+    }
+#endif
 
     // Whether the file is at `to` already, byte for byte.
     bool AlreadyThere(install::Source& source, const install::Source::File& file, const fs::path& to)
@@ -579,8 +607,9 @@ namespace
             if (!wanted.empty())
             {
                 // Played from the image, the packages stay in it, where the
-                // runtime reads them (kernel/content.cpp): nothing is copied,
-                // and each is only seen to be a package.
+                // runtime reads them (kernel/content.cpp), and so do the
+                // language folders (kernel/files.cpp): nothing is copied,
+                // and each package is only seen to be one.
                 if (link)
                 {
                     for (const Wanted& item : wanted)
@@ -598,6 +627,12 @@ namespace
                 std::error_code ec;
                 fs::create_directories(packages, ec);
                 if (ec) { error = "Cannot create " + Utf8(fs::absolute(packages)) + ": " + ec.message(); return false; }
+                for (const Wanted& item : LanguageFilesOf(*source))
+                {
+                    fs::create_directories(item.to.parent_path(), ec);
+                    if (ec) { error = "Cannot create " + Utf8(fs::absolute(item.to.parent_path())) + ": " + ec.message(); return false; }
+                    wanted.push_back(item);
+                }
                 return Copy(*source, from, wanted, packages, progress, error);
             }
         }
@@ -1003,8 +1038,9 @@ uint64_t install::CopiedFiles(const fs::path& from, bool remove)
     };
 #ifdef AW_TITLE
     // The install disc gave its packages, copied beside the game folder
-    // (Install), and nothing else: the files at its root have the names of
-    // some of the game disc's, whose copies are not this disc's to remove.
+    // (Install), and its language folders, copied into it, and nothing else:
+    // the files at its root have the names of some of the game disc's, whose
+    // copies are not this disc's to remove.
     const fs::path packages = fs::path(g_gameFolder).parent_path() / kPackageFolder;
     bool installDisc = false;
     for (const auto& file : source->DeepFiles())
@@ -1015,6 +1051,11 @@ uint64_t install::CopiedFiles(const fs::path& from, bool remove)
     }
     if (installDisc)
     {
+        for (const Wanted& item : LanguageFilesOf(*source))
+        {
+            count(*item.file, item.to);
+            if (remove) fs::remove(item.to.parent_path(), ec);   // only once it is empty
+        }
         if (remove) fs::remove(packages, ec);
         if (remove) LOGI("install: removed %.1f GB of copies of the install disc's packages", bytes / 1e9);
         return bytes;

@@ -101,3 +101,42 @@ frames dumped and looked at), with the disc, title update 5 and the packs:
 
 No `Com_Error` and no error line in any of the four logs. Not yet seen on a
 phone, and the zombies title (`bo3zm`) not run in another language.
+
+### Advanced Warfare's voice language
+
+What the install disc's language folders hold, read on the development PC
+(the clips decoded with ffmpeg and transcribed): each of `french`,
+`german`, `italian`, `polish`, `portuguese`, `russian`, `spanish` and
+`spanishna` has `<xxx>_code_post_gfx`, `_common`, `_ui` (the menus' text and
+the Exo challenges') and `<xxx>_soundfile1.pak`: 350 clips, about 18
+minutes, the squad's battle chatter ("¡Contacto a las ocho!") and fifteen of
+Irons's speeches. The game disc's `english/` has, besides, every level's
+`eng_<level>.ff` and `eng_soundfile2` to `63` (the levels' text and radio):
+English only. The story films (`<level>_load.bik`, in the install disc's
+packages) carry their own audio tracks: Seoul's has English, French,
+Italian, German, two Spanish, Russian and Portuguese voice tracks (tracks 2,
+8, 10, 12, 14, 16, 18, 20).
+
+The title looks for `D:\<folder>\<xxx>_code_post_gfx.ff` of every language
+at start and takes the one the console is told (`MW2_LANGUAGE`,
+`MW2_LOCALE`) when it is there. For a level it then asks for that language's
+`spanish\spa_seoul.ff`, which no disc has, and stops with
+`MENU_CONTENT_NOT_AVAILABLE`. So the runtime (`runtime/kernel/files.cpp`,
+`LanguageName`, Advanced Warfare only) answers a file of a language folder
+that is not there with English's (`english\eng_seoul.ff`,
+`eng_soundfile48.pak`), when that language's `code_post_gfx` is there; a
+title told English asks for nothing of another folder, and a language not
+installed is still not offered. Played from the images, the install disc's
+image is looked in as well (`MW2_INSTALL_DISC_IMAGE`). The app's installer
+copies the language folders into the game folder with the install disc's
+packages, setup with `-InstallIso` too. Settings has **Voice language**
+(Game default, or one of `GameLanguage.awVoices`), which sets `MW2_LANGUAGE`
+and `MW2_LOCALE` for this game.
+
+Seen on Windows (RTX 5080, the campaign, told Spanish and Spain, 5 and 31):
+the menus in Spanish (BRILLO, PAUSA, DESAFÍOS EXO), `spa_seoul.ff` and
+`spa_soundfile48.pak` answered with English's, Seoul's opening film voiced
+in Spanish ("Me había alistado seis meses antes con Will, mi mejor
+amigo..."), then the drop pod's radio and the level's text in English, no
+`Com_Error`. Not seen: the battle chatter played in a level (no fight was
+reached in the runs), the other seven languages, the multiplayer, a phone.

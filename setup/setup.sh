@@ -440,6 +440,11 @@ fi
 # they are (docs/AW-BRINGUP.md).
 INSTALL_FOLDER=$REPO/aw/install
 INSTALL_PACKAGES=(41560914051BF3C0 4156091407406280)
+# Its language folders other than English's (the voice languages,
+# docs/languages.md): about 60 MB, read out of the image when it is given,
+# into the git-ignored aw/languages, and pushed into the game folder.
+LANGUAGE_FOLDER=$REPO/aw/languages
+LANGUAGES=(french german italian polish portuguese russian spanish spanishna)
 missing_install_packages() {
     local p
     for p in "${INSTALL_PACKAGES[@]}"; do [ -n "$(find "$INSTALL_FOLDER" -type f -name "$p" 2> /dev/null)" ] || echo "$p"; done
@@ -580,6 +585,10 @@ if [ -n "$INSTALL_ISO" ] && [ -n "$(missing_install_packages)" ]; then
     (cd "$REPO" && logged extract_install_packages.log python3 tools/xdvdfs.py "$INSTALL_ISO" "$INSTALL_FOLDER" content/0000000000000000/41560914/00000002/)
     missing=$(missing_install_packages | paste -sd' ')
     [ -z "$missing" ] || die "that image has no package $missing: is it $GAME_NAME's install disc?"
+fi
+if [ -n "$INSTALL_ISO" ]; then
+    step "copy the install disc's language folders from its image (read-only; about 60 MB)"
+    (cd "$REPO" && logged extract_languages.log python3 tools/xdvdfs.py "$INSTALL_ISO" "$LANGUAGE_FOLDER" "${LANGUAGES[@]/%//}")
 fi
 
 # ---- 4. recompile ------------------------------------------------------------
@@ -935,6 +944,20 @@ else
                     break
                 fi
             done
+        fi
+        # Advanced Warfare's language folders go into the game folder, where
+        # the title looks for a voice language's (docs/languages.md).
+        if [ "$GAME" = aw ] && [ "$GAME_ONLY" = 0 ] && [ -d "$LANGUAGE_FOLDER" ]; then
+            game_folder=/sdcard/Android/data/$APP_PACKAGE/files/game
+            if [ "$("$ADB" -s "$serial" shell "if [ -d $game_folder ]; then echo there; fi" < /dev/null | tr -d '\r')" = there ]; then
+                step "adb push the install disc's language folders (60 MB) into the game folder"
+                for language in "$LANGUAGE_FOLDER"/*/; do
+                    "$ADB" -s "$serial" push "${language%/}" "$game_folder/" < /dev/null > /dev/null ||
+                        warn "could not copy $(basename "$language") to the phone."
+                done
+            else
+                note 'the game files are not installed on the phone yet: run setup again afterwards for the voice languages.'
+            fi
         fi
         if [ -n "$ISO" ] && { [ "$PUSH_ISO" = 1 ] || ask "Copy the disc image to the phone's Download folder for the app's installer (7-8 GB, several minutes)?" n; }; then
             step 'adb push the disc image to /sdcard/Download/'

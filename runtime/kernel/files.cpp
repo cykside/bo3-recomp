@@ -260,12 +260,30 @@ namespace
         // folders, and may mount.)
         static const std::vector<std::shared_ptr<ReadVolume>> packs = DownloadedContentVolumes();
 #endif
+#ifdef AW_TITLE
+        // Advanced Warfare played from its images: the install disc's
+        // language folders are read out of its image (LanguageName). Its
+        // other files are the game disc's too, which is looked in first.
+        static const std::shared_ptr<ReadVolume> installDisc = [] {
+            std::shared_ptr<ReadVolume> volume;
+            if (const char* image = env::Text("MW2_INSTALL_DISC_IMAGE"))
+            {
+                std::string error;
+                volume = ReadVolume::OpenDisc(image, error);
+                if (!volume) LOGW("language: the install disc's image %s cannot be read: %s", image, error.c_str());
+            }
+            return volume;
+        }();
+#endif
         std::lock_guard g(g_mountLock);
         auto it = g_mounts.find(device);
         if (it != g_mounts.end()) return it->second;
         Mount disc{ GameRoot(), Disc(), false };
 #ifdef COD4_TITLE
         disc.joined = packs;
+#endif
+#ifdef AW_TITLE
+        if (installDisc) disc.joined.push_back(installDisc);
 #endif
         return disc;
     }
@@ -298,6 +316,49 @@ namespace
                 if (const ReadVolume::Entry* entry = other->Find(relative)) return { other, entry };
         return {};
     }
+
+#ifdef AW_TITLE
+    // Advanced Warfare in another language (docs/languages.md). The install
+    // disc has nine languages' code_post_gfx, common, ui and soundfile1 (the
+    // menus, the squad's battle chatter, the loading screens' speeches); the
+    // game disc has every level's localised fastfile and sound packs in
+    // English alone. Told another language, the title asks for that
+    // language's: "spanish\spa_seoul.ff", "spanish\spa_soundfile48.pak". Where
+    // the language is there (its code_post_gfx is, which is what the title
+    // looks for to offer it) and such a file is not, English's answers:
+    // "english\eng_seoul.ff". The title's own choice is left alone: a
+    // language whose folder is not there is still not there, and a title
+    // told English asks for nothing in another language's folder.
+    bool Exists(const Mount& at, const std::string& relative)
+    {
+        fs::path resolved;
+        return (!at.root.empty() && ResolveInsensitive(at.root, relative, resolved)) || InVolume(at, relative);
+    }
+
+    std::string LanguageName(const Mount& at, const std::string& relative)
+    {
+        // <folder>\<three letters>_<name>, the folder not English's.
+        const size_t slash = relative.find('\\');
+        if (slash == std::string::npos || slash == 0 || relative.find('\\', slash + 1) != std::string::npos) return relative;
+        const std::string folder = Lower(relative.substr(0, slash));
+        if (folder == "english" || relative.size() < slash + 6 || relative[slash + 4] != '_') return relative;
+        for (size_t i = 0; i < slash; i++)
+            if (!std::isalpha(uint8_t(relative[i]))) return relative;
+        const std::string name = relative.substr(slash + 5);
+        if (Exists(at, relative) || !Exists(at, relative.substr(0, slash + 5) + "code_post_gfx.ff")) return relative;
+        const std::string english = "english\\eng_" + name;
+        if (!Exists(at, english)) return relative;
+        static std::mutex lock;
+        static unsigned answered = 0;
+        std::lock_guard g(lock);
+        if (answered++ == 0)
+            LOGI("language: %s has no %s; English's answers it, and every such file after it (the levels' text and "
+                 "sound packs are English's alone)", folder.c_str(), relative.c_str());
+        else if (diag::Flag("MW2_TRACE_FILES"))
+            LOGK("language: %s -> %s", relative.c_str(), english.c_str());
+        return english;
+    }
+#endif
 
     // Where a name that is not there yet would go. Only ever used under a mount,
     // so there is no case-insensitive match to make: this name is the one being
@@ -432,6 +493,9 @@ namespace
         const Mount at = DeviceOf(device);
         const bool writable = at.writable;
         const fs::path& root = at.root;
+#ifdef AW_TITLE
+        if (!writable) relative = LanguageName(at, relative);
+#endif
 
 #if defined(AW_TITLE) || defined(BO3_TITLE)
         // The root of a content package, opened as a folder to list it:
@@ -808,6 +872,9 @@ PPC_FUNC(__imp__NtQueryFullAttributesFile)
         return;
     }
     const Mount at = DeviceOf(device);
+#ifdef AW_TITLE
+    if (!at.writable) relative = LanguageName(at, relative);
+#endif
     fs::path resolved;
     const bool onHost = !relative.empty() && !at.root.empty() && ResolveInsensitive(at.root, relative, resolved);
     const ReadVolume::Entry* entry = onHost ? nullptr : InVolume(at, relative).entry;

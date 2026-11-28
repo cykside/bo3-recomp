@@ -359,6 +359,34 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/audio_on" />
+
+                <!-- Advanced Warfare only: the voice language (SettingsActivity fills the
+                     choices from GameLanguage.awVoices). -->
+                <LinearLayout
+                    android:id="@+id/voice_language_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/SettingLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/voice_language" />
+
+                    <RadioGroup
+                        android:id="@+id/voice_language"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/voice_language_hint" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- GRAPHICS, ADVANCED: each setting of a preset by itself. Shown in the Graphics

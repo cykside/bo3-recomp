@@ -1305,8 +1305,9 @@ class GameActivity : AppCompatActivity(), NativeListener {
         // Everything here is one of the runtime's own switches
         // (docs/switches.md); the app just fills them in.
         NativeBridge.nativeSetOption("MW2_FULLSCREEN", "1")
-        // The game in the phone's language where its disc has it (Black Ops III).
-        val (language, locale) = GameLanguage.forThisGame() ?: (null to null)
+        // The game in the phone's language where its disc has it (Black Ops
+        // III), or in the voice language chosen in Settings (Advanced Warfare).
+        val (language, locale) = GameLanguage.forThisGame(voice = prefs.voiceLanguage) ?: (null to null)
         NativeBridge.nativeSetOption("MW2_LANGUAGE", language?.toString().orEmpty())
         NativeBridge.nativeSetOption("MW2_LOCALE", locale?.toString().orEmpty())
         // MP refuses to start matches without a link; runtime defaults to up

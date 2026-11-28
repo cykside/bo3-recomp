@@ -232,6 +232,9 @@
     <string name="texture_budget">Memoria de texturas: %1$d MB</string>
     <string name="texture_hint">Cuánto puede guardar la caché de texturas antes de empezar a soltar lo que lleva un rato sin dibujarse. Si no lo tocas, el runtime elige una cifra según la memoria de este teléfono.</string>
     <string name="audio_on">Sonido</string>
+    <string name="voice_language">Idioma de las voces</string>
+    <string name="voice_language_default">El del juego (inglés)</string>
+    <string name="voice_language_hint">Desde tu disco de instalación: las películas de la historia y los menús en ese idioma. Los textos de los niveles y la radio durante las misiones están en el disco del juego solo en inglés y siguen en inglés. ¿Lo instalaste antes de esta versión? Vuelve a instalar desde el disco de instalación para tener sus carpetas de idiomas.</string>
     <string name="touch_controls">Controles en pantalla</string>
     <string name="touch_controls_hint">Desactivado sirve para jugar con mando, y sigue así hasta que lo vuelvas a activar: aquí o en el menú del juego, que se abre con Select y Start a la vez en un mando, o con el botón Menú de arriba a la derecha en táctil.</string>
     <string name="use_gamepad">Usar un mando físico</string>

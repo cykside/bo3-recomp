@@ -384,6 +384,14 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_AUDIO, true)
         set(value) = store.edit().putBoolean(KEY_AUDIO, value).apply()
 
+    /**
+     * Advanced Warfare's voice language, a language tag of GameLanguage.awVoices,
+     * or empty for the game's own (English).
+     */
+    var voiceLanguage: String
+        get() = store.getString(KEY_VOICE_LANGUAGE, "").orEmpty()
+        set(value) = store.edit().putString(KEY_VOICE_LANGUAGE, value).apply()
+
     // ---- controls ---------------------------------------------------------
 
     /** The on-screen pad. Off is for playing with a physical controller. */
@@ -983,6 +991,7 @@ class Prefs(context: Context) {
         private const val KEY_CAP_FOLLOWS_SCREEN = "fpsCapFollowsScreen"
         private const val KEY_FOV = "fov"
         private const val KEY_AUDIO = "audio"
+        private const val KEY_VOICE_LANGUAGE = "voiceLanguage"
         private const val KEY_TOUCH = "touchControls"
         private const val KEY_GAMEPAD = "gamepad"
         private const val KEY_VIBRATION = "vibration"

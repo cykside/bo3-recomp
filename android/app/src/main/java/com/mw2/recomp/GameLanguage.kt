@@ -3,14 +3,22 @@ package com.mw2.recomp
 import java.util.Locale
 
 /**
- * The language the game is told the console is set to, from the phone's
+ * The language the game is told the console is set to
  * (runtime/kernel/misc.cpp, kernel::ConsoleLanguage; docs/languages.md).
  *
- * Only Black Ops III's disc, title update and packs hold the text and voices
- * of several languages, and the title picks one by the dashboard's language
+ * Black Ops III's disc, title update and packs hold the text and voices of
+ * several languages, and the title picks one by the dashboard's language
  * and, for Spanish, its locale: English, French, German, Italian, Spanish of
- * Spain or of the Americas, Brazilian Portuguese, Polish and Russian. The
- * other four games' discs are of one language each, so they are told
+ * Spain or of the Americas, Brazilian Portuguese, Polish and Russian. It
+ * follows the phone's language.
+ *
+ * Advanced Warfare's discs have its story films, menus and squad chatter in
+ * those languages and the levels' text and radio in English alone: the
+ * player chooses a voice language in Settings (Prefs.voiceLanguage), and the
+ * runtime answers what that language has not with English's
+ * (runtime/kernel/files.cpp, LanguageName). Unchosen it is English.
+ *
+ * The other games' discs are of one language each, so they are told
  * English, as before, whatever the phone says.
  */
 object GameLanguage {
@@ -30,6 +38,13 @@ object GameLanguage {
     private const val UNITED_STATES = 36
     private const val MEXICO = 22
 
+    /**
+     * Advanced Warfare's voice languages, as language tags: the install disc's
+     * language folders whose story films were heard in that language
+     * (docs/languages.md). Each is named in its own language in Settings.
+     */
+    val awVoices = listOf("es-ES", "es-419", "fr-FR", "de-DE", "it-IT", "pt-BR", "pl-PL", "ru-RU")
+
     /** XC_LANGUAGE_* and XC_LOCALE_* for [locale]; English and the United States for a language the disc has not. */
     fun console(locale: Locale): Pair<Int, Int> {
         val language = languages[locale.language] ?: return ENGLISH to UNITED_STATES
@@ -41,6 +56,26 @@ object GameLanguage {
         return language to (place ?: if (locale.language == "es" && country != "ES") MEXICO else UNITED_STATES)
     }
 
-    /** What the runtime is told for this app's game, or null to leave it English. */
-    fun forThisGame(locale: Locale = Locale.getDefault()): Pair<Int, Int>? = if (Title.isBo3) console(locale) else null
+    /**
+     * What the runtime is told for this app's game, or null to leave it English:
+     * the phone's language for Black Ops III, the chosen [voice] (a tag of
+     * [awVoices]; anything else is the game's own) for Advanced Warfare.
+     */
+    fun forThisGame(locale: Locale = Locale.getDefault(), voice: String = ""): Pair<Int, Int>? = when {
+        Title.isBo3 -> console(locale)
+        Title.isAw -> forAw(voice)
+        else -> null
+    }
+
+    /** Advanced Warfare's console language and locale for the voice language [voice], or null for English. */
+    fun forAw(voice: String): Pair<Int, Int>? =
+        if (voice in awVoices) console(Locale.forLanguageTag(voice)) else null
+
+    /** [voice]'s name in its own language, as Settings lists it. */
+    fun nativeName(voice: String): String {
+        val locale = Locale.forLanguageTag(voice)
+        val name = locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+        val place = if (locale.country.isEmpty()) "" else locale.getDisplayCountry(locale)
+        return if (place.isEmpty()) name else "$name ($place)"
+    }
 }
