@@ -89,6 +89,14 @@ namespace
         Result b = Allocate(0, 0x2001, MEM_COMMIT | MEM_RESERVE);
         assert(b.status == X_STATUS_SUCCESS && b.size == 0x3000);
         assert(b.base >= a.base + a.size || b.base + b.size <= a.base);   // never overlap
+#ifdef BO3_TITLE
+        // Black Ops III's are at multiples of 64 KB, as the console makes them:
+        // its console library's heap writes past a reservation's end otherwise.
+        assert(a.base % 0x10000 == 0 && b.base % 0x10000 == 0);
+#else
+        // The other titles' are packed at 4 KB, as they were tested.
+        assert(b.base == a.base + a.size);
+#endif
 
         // A commit onto an existing reservation succeeds where it is.
         Result c = Allocate(b.base, 0x1800, MEM_COMMIT);

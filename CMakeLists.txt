@@ -48,6 +48,15 @@ if(BUILD_TESTING)
     # The kernel's hash functions against digests worked out elsewhere.
     mw3_runtime_test(sha_test runtime/kernel/sha.cpp)
     mw3_runtime_test(kernel_memory_test runtime/kernel/memory.cpp)
+    # Again as Black Ops III compiles it: its reservations at 64 KB.
+    add_executable(kernel_memory_bo3_test tests/kernel_memory_test.cpp runtime/kernel/memory.cpp)
+    target_include_directories(kernel_memory_bo3_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
+    target_compile_definitions(kernel_memory_bo3_test PRIVATE MW3_TITLE=1 BO3_TITLE=1)
+    if(Threads_FOUND)
+        target_link_libraries(kernel_memory_bo3_test PRIVATE Threads::Threads)
+    endif()
+    add_test(NAME kernel_memory_bo3_test COMMAND kernel_memory_bo3_test)
+    set_tests_properties(kernel_memory_bo3_test PROPERTIES TIMEOUT 60)
     mw3_runtime_test(kernel_threads_test runtime/kernel/threads.cpp runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_objects_test runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_files_test runtime/kernel/files.cpp runtime/kernel/volume.cpp runtime/kernel/objects.cpp

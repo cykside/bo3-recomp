@@ -891,6 +891,45 @@ multiplayer's mp_spire at 115 to 120, The Giant at about 114, Shadows of Evil at
 about 100), or spend about two days on the workers' maths for an unknown
 gain in Shadows of Evil.
 
+## Reservations at 64 KB (28 November 2026)
+
+Black Ops III wrote past the end of what it reserved: two bytes, 2 and 3
+past the 704 KB reservation the console library's heap is made in
+(sub_826DEE20, from 826DF16C in the zombies, 826EC7B4 in the multiplayer;
+the writer sub_826DEAB8), into the lowest bytes of whatever lay behind it --
+in Shadows of Evil the "Stream" thread's stack block, which that thread
+reaches only with its stack full. The heap counts its blocks from 64 KB
+boundaries; the console reserves at multiples of 64 KB when a reservation
+asks for large pages (0x20000000), as all of this title's do, and the
+kernel here reserved at multiples of 4 KB. `NtAllocateVirtualMemory` now
+reserves at 64 KB for this title (`runtime/kernel/memory.cpp`;
+`kernel_memory_bo3_test` checks it, and `kernel_memory_test` that the other
+titles' reservations are still packed at 4 KB).
+
+`MW2_RESERVE_GUARD` on Windows, the game from the disc's files with the
+title update and the packs, the same input each pair (`=4096` is the old
+4 KB reservation, `=1` the new):
+
+| Run | 4 KB | 64 KB |
+|---|---|---|
+| Shadows of Evil, 360 s, round 1 to `Game Over` and the report | 2 bytes, 2 to 3 past the 704 KB reservation | nothing past any reservation |
+| The Giant, 400 s, its film skipped, round 1 to `Game Over` | the same 2 bytes | nothing |
+| Combine, TDM with 3 bots a side, 300 s of the match | the same 2 bytes | nothing |
+
+No commit ran past its reservation in any of the six.
+
+**Every title?** The kernel's rule is the same for all of them: a
+reservation that asks for large pages is placed and sized at 64 KB, one
+that does not at 4 KB (so Xenia's `NtAllocateVirtualMemory` models it,
+`xboxkrnl_memory.cc`). The guard's logs of Modern Warfare 3 (`london`) and
+Advanced Warfare (`seoul`) show that theirs ask for large pages too
+(types 60002000 and 20002000; Advanced Warfare's include 4 KB ones, which
+the console would make 64 KB), and neither wrote past one at 4 KB in
+200 s. So 64 KB for the large-page ones in every title is the accurate
+answer, but the other titles show no fault that it fixes, their layouts
+would move, and each would want its own guard and phone runs; it is not
+changed here.
+
 ## Open
 
 - The zombies once ended in `Could not load default asset '' for asset type

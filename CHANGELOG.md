@@ -5,6 +5,16 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 ## [Unreleased]
 
 ### Fixed
+- **Black Ops III no longer writes past the end of a reservation.** Its
+  console library's heap counts its blocks from 64 KB boundaries and wrote
+  two bytes past its 704 KB reservation, into whatever lay behind it (in
+  Shadows of Evil a thread's stack block). The console reserves at
+  multiples of 64 KB when a reservation asks for large pages, as all of
+  this title's do, and so does the kernel now for this title; the other
+  titles keep 4 KB. `MW2_RESERVE_GUARD` sees nothing written past any
+  reservation in Shadows of Evil, The Giant or a match on Combine, where
+  it saw the two bytes in each before (`kernel_memory_bo3_test`;
+  [docs/BO3-BRINGUP.md](docs/BO3-BRINGUP.md)).
 - **`setup\setup.cmd` with nobody at the keyboard no longer stops at its
   first question.** Started without `-Yes` from a scheduled task, another
   program or `powershell -NonInteractive`, the script took the run for an

@@ -114,7 +114,26 @@ PPC_FUNC(__imp__NtAllocateVirtualMemory)
         return;
     }
 
+    // The console makes a reservation that asks for large pages (0x20000000,
+    // which every one of Black Ops III's does) at a multiple of 64 KB, and
+    // Black Ops III counts on it: the console library's heap (in the zombies
+    // sub_826DEAB8, made by sub_826DEE20 with a 704 KB reservation from
+    // 826DF16C; from 826EC7B4 in the multiplayer) counts its blocks from 64 KB
+    // boundaries, and with the reservation at a multiple of 4 KB only it
+    // wrote two bytes 2 and 3 past the reservation's end -- in Shadows of
+    // Evil the lowest bytes of the "Stream" thread's stack block, which that
+    // thread reaches only with its stack full (MW2_RESERVE_GUARD; with the
+    // page behind the reservation read-only the first write faulted at its
+    // end + 2). It does so in Shadows of Evil, The Giant and a match on
+    // Combine; at 64 KB the guard sees nothing written past any reservation
+    // in any of them (docs/BO3-BRINGUP.md).
+    // So this is the kernel's answer made the console's, not a way round the
+    // title. The other titles keep the 4 KB they were tested with.
+#ifdef BO3_TITLE
+    constexpr uint32_t kGranularity = 0x10000;
+#else
     constexpr uint32_t kGranularity = 0x1000;
+#endif
     // MW2_RESERVE_GUARD=4096 guards and reserves at 4 KB whatever the title.
     const bool guarded = Guarding();
     const uint32_t granularity = guarded && diag::Number("MW2_RESERVE_GUARD") == 0x1000 ? 0x1000 : kGranularity;
