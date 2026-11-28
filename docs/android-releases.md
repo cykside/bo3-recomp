@@ -139,7 +139,12 @@ Gates 5 and 6 are tried by hand or by an agent, through the devices' lock,
 and written into the report `device-template` prints: for each game and
 device `campaign`, `multiplayer`, `visual`, `turnip` and `fps`, and for each
 game `update`, each with `pass` and the folder or file of its evidence.
-`publish` refuses a report with anything not passed or without evidence.
+`publish` refuses a report with anything not passed or without evidence,
+with one exception, written out: a check that failed (`"pass": false`, its
+own run as `evidence`) and has a `known` entry with the `reason`, the
+game's `published` tag it was reproduced on and the `evidence` of that.
+It is printed as accepted as pre-existing; the published tag has to be the
+game's published release, and every path has to exist.
 
 **What stands in for the draft's APK on the devices.** A draft's APK has the
 published app's package name and key, so installing it would replace the

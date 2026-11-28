@@ -160,6 +160,20 @@ BOT_SECONDS = 300  # for one game's cases
 DISCORD_NAMES = {"mw3": "MW3", "mw2": "MW2", "cod4": "CoD4", "aw": "AW"}
 
 
+def known_preexisting(check, published):
+    """A device check that failed and is accepted all the same, because it is shown to happen on the published release
+    too: its own run's evidence, and a 'known' entry with the reason, the published tag it was reproduced on (the
+    game's published release) and the evidence of that. Anything less is not accepted. Returns the entry, or None."""
+    known = check.get("known")
+    if check.get("pass") is not False or not isinstance(known, dict):
+        return None
+    if not Path(check.get("evidence", "") or "?").exists() or not Path(known.get("evidence", "") or "?").exists():
+        return None
+    if not str(known.get("reason", "")).strip() or not published or known.get("published") != published:
+        return None
+    return known
+
+
 class Refused(Exception):
     """A gate that did not pass."""
 
@@ -778,7 +792,11 @@ class Release:
             for device in DEVICES:
                 for check in DEVICE_CHECKS:
                     one = entry.get("devices", {}).get(device, {}).get(check, {})
-                    if one.get("pass") is not True or not Path(one.get("evidence", "") or "?").exists():
+                    known = known_preexisting(one, self.state.get("published", {}).get(game))
+                    if known:
+                        print(f"gates 5 and 6: {game}, {device}, {check}: not passed, accepted as pre-existing: "
+                              f"{known['reason']} ({known['evidence']})")
+                    elif one.get("pass") is not True or not Path(one.get("evidence", "") or "?").exists():
                         problems.append(f"{game}, {device}, {check}: not passed, or no evidence")
             for found in self.update_problems(game, entry.get("update", {}), gates):
                 problems.append(f"{game}: the update from {self.state['published'][game]}: {found}")

@@ -1,0 +1,17 @@
+Call of Duty: Advanced Warfare for Android v0.1.8
+
+The game code is built again once after this update: characters were lit from the wrong side, and fixing that changes the game code. The app rebuilds it by itself after updating (a few minutes; it downloads build tools 3 first). Your saves and settings are kept.
+
+New
+- Characters are lit from the correct side (before, a character facing a light could have the back lit).
+- Dynamic resolution only lowers the picture when the GPU is really busy, and steps back up sooner.
+- README: badges and a table of supported devices.
+- PC: the game no longer runs at half speed on Windows 11 when its window is covered.
+
+Known issues
+- Adreno 8xx hasn't been tried on a device yet.
+- Gyro aiming hasn't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Map packs are experimental.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
