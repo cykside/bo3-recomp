@@ -918,6 +918,15 @@ title update and the packs, the same input each pair (`=4096` is the old
 
 No commit ran past its reservation in any of the six.
 
+**The Thor at 120** (debug apps `com.bo3.recomp.hg` built from this
+checkout with and without the change -- they differ only in `libbo3.so`
+and `libbo3zm.so` -- one game package, game library `-O3`, no profile;
+Shadows of Evil, 165 s with the 120 runs' input, a warm run thrown away, then
+without, with, with, without): without 105.1 (1% low 44.3) and 105.8
+(57.5); with 107.5 (60.3) and 103.7 (47.1). The same within the spread
+of the plain build's runs; the frame log's averages 104.1 and 104.4
+without, 105.4 and 102.5 with.
+
 **Every title?** The kernel's rule is the same for all of them: a
 reservation that asks for large pages is placed and sized at 64 KB, one
 that does not at 4 KB (so Xenia's `NtAllocateVirtualMemory` models it,
