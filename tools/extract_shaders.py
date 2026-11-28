@@ -28,9 +28,8 @@ version of this tool, which took the first window of `header[+0x08]` bytes
 after the header that decoded, wrote out blobs that ran a tenth of their own
 length: 48,340 of the 48,736 it found in Modern Warfare 2's fastfiles.
 
-Black Ops' fastfiles are encrypted and Modern Warfare 3's stream is not zlib
-at the place this looks; for those, MW2_DUMP_SHADERS writes what a run draws
-with.
+Modern Warfare 3's stream is not zlib at the place this looks; for it,
+MW2_DUMP_SHADERS writes what a run draws with.
 
 Usage: extract_shaders.py <outdir> [fastfile ...]     (default: mw2/game/*.ff)
 """

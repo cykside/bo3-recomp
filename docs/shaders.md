@@ -47,21 +47,30 @@ program as
 `tools/extract_shaders.py` recovers the programs offline from the fastfiles,
 for testing the translator against the whole corpus without running the game.
 
-- A fastfile is `IWffu100` followed by one zlib stream.
-- Compiled shaders sit in Microsoft's shader containers, tagged `0x102A1100`
-  (pixel) and `0x102A1101` (vertex). The constant table inside confirms which.
+- A fastfile is `IWffu100` or `IWff0100`, a table of pictures and one zlib
+  stream (in 2 MB blocks behind `IWffs100` when the file is signed).
+- Compiled shaders sit in Microsoft's shader headers, tagged `0x102A1100`
+  (pixel) and `0x102A1101` (vertex), inside the D3D shader object.
 - The zone is packed without alignment, so tags must be searched at every byte
   offset, not every dword.
-- The container holds the constant table, debug record and name, not the
-  program. D3D9's shader constructor `sub_820B8B90` copies `container[+0x04]`
-  bytes of container, then `container[+0x08]` bytes of microcode from past the
-  container. The microcode is stored raw.
-- Between container and program lies the rest of the IW4 asset (pointer
-  placeholders, the name string), of variable length. The extractor searches
-  forward for a blob of exactly the declared length that decodes as a program
-  *and* whose every full vertex fetch names a defined vertex format. All three
-  conditions are required: control flow alone decodes from arbitrary data,
-  since every 4-bit control-flow opcode is defined.
+- The header holds the constant table, debug record and name, not the
+  program, which is `header[+0x08]` bytes. The microcode is a part of the
+  program: the header's seventh word is the offset of a table whose first
+  two words are where in the program it starts and how many bytes it is
+  (`runtime/shader_preload.cpp`, `launcher/zone/shaders.cpp`).
+- Modern Warfare 2 streams the program before its object: it ends 40 bytes
+  before a pixel shader's header and 872 before a vertex shader's. The
+  extractor looks there first, then nearby on both sides, and takes a window
+  only when the table's bytes there are a whole program: control flow that
+  ends, allocates, and runs every instruction after it. Decoding alone
+  proves nothing (every 4-bit control-flow opcode is defined, zeroes are
+  `nop`s): the first version took the first window after the header that
+  decoded, and 48,340 of the 48,736 "shaders" it found in Modern Warfare 2
+  ran a tenth of their length. Now every header yields its program: 85,969
+  in Modern Warfare 2 (14,637 distinct) and 18,153 in Call of Duty 4
+  (2,391). Vertex shaders come out as the zone holds them, before the title
+  binds their fetches ("vertex format 0").
+- Modern Warfare 3's stream is not zlib there: use `MW2_DUMP_SHADERS`.
 
 The `*packed` suffix in a container's debug name (`trivial_vertcol_simple.hlsl*packed`)
 is part of the shader's name, not a storage format.

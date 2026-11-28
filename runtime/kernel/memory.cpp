@@ -115,8 +115,7 @@ PPC_FUNC(__imp__NtAllocateVirtualMemory)
     }
 
     constexpr uint32_t kGranularity = 0x1000;
-    // MW2_RESERVE_GUARD=4096 guards and reserves at 4 KB whatever the title:
-    // Black Ops' fault can be shown again with it.
+    // MW2_RESERVE_GUARD=4096 guards and reserves at 4 KB whatever the title.
     const bool guarded = Guarding();
     const uint32_t granularity = guarded && diag::Number("MW2_RESERVE_GUARD") == 0x1000 ? 0x1000 : kGranularity;
     uint32_t addr = kernel::AllocateGuest(guarded ? size + kGuardBytes : size, granularity);
