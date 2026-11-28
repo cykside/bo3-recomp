@@ -650,9 +650,19 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     {
         const uint32_t row = surface.Pitch() << surface.MsaaSamples();
         const uint32_t format = uint32_t(ColourFormatFor(colour.Format()));
+        // A surface with one sample a pixel is described at 4x too, at half
+        // its pitch: 4x doubles the columns as well as the rows. A title's
+        // split screen clears the surface its half-size effects are drawn
+        // into so (pitch 560 at 1x, 280 at 4x); left to an image of its
+        // own, the clear never reached the surface, and each view was what
+        // the effects of every frame so far had added up to: white.
+        const auto sameRow = [&](const TargetKey& key) {
+            return (key.pitch << key.samples) == row ||
+                   (key.samples == 0 && surface.MsaaSamples() == 2 && key.pitch == surface.Pitch() * 2);
+        };
         for (const auto& [key, target] : g.targets)
             if (!key.depth && key.baseTile == colour.BaseTile() && key.format == format &&
-                key.samples < useSamples && (key.pitch << key.samples) == row &&
+                key.samples < useSamples && sameRow(key) &&
                 key.scale == PassScale(r[gpu::RB_DEPTH_INFO], key.samples))
             {
                 usePitch = key.pitch;
@@ -1007,14 +1017,16 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     // this draw may have been redirected to, so the wide half of a clear pair --
     // half the pitch at twice the sample count -- still lands over the EDRAM it
     // names. y and the viewport share the target's height, which makes y an
-    // identity.
+    // identity, but for a rectangle of a 4x surface drawn into the 1x one of
+    // the same row (above): its rows are two of that surface's each.
     {
         float ndc[4] = { 1.0f, 1.0f, 0.0f, 0.0f };
         if (!viewportControl.XScale() && !viewportControl.YScale() &&
             g.currentWidth && g.currentHeight)
         {
             ndc[0] = 2.0f / float(surface.Pitch());
-            ndc[1] = 2.0f / float(g.currentHeight);
+            const bool rowsDoubled = clearRectangles && surface.MsaaSamples() == 2 && useSamples == 0;
+            ndc[1] = (rowsDoubled ? 4.0f : 2.0f) / float(g.currentHeight);
             ndc[2] = -1.0f;
             ndc[3] = -1.0f;
             viewport.x = 0.0f;

@@ -112,6 +112,8 @@ namespace
     std::atomic<uint32_t> g_batchReadIndex{ 0 };
     std::atomic<uint32_t> g_batchWptr{ 0 };
     std::atomic<int64_t> g_batchStartTimeNs{ 0 };
+    // The title is in its own wait for an occlusion query's count (gpu::AwaitOcclusionQuery).
+    std::atomic<bool> g_queryAwaited{ false };
 
     // The ring consumer.
     void Worker()
@@ -181,6 +183,9 @@ namespace
                 idleLaps = 0;
                 continue;
             }
+            // A title that waits for a count before it writes anything more
+            // would wait for good: the count's draws go out with the frame.
+            if (g_queryAwaited.load(std::memory_order_relaxed)) vk::renderer::SubmitAwaitedQueries();
             if (++idleLaps == 10) vk::renderer::Idle();
             std::this_thread::sleep_for(std::chrono::microseconds(100));
         }
@@ -391,6 +396,8 @@ void gpu::Shutdown()
 }
 
 bool gpu::Consuming() { return g.running.load(std::memory_order_relaxed) && g.ring.mask; }
+
+void gpu::AwaitOcclusionQuery(bool waiting) { g_queryAwaited.store(waiting, std::memory_order_relaxed); }
 
 void gpu::SetRingBuffer(uint32_t basePhysical, uint32_t sizeLog2)
 {

@@ -124,5 +124,11 @@ namespace vk::renderer
     // thread is made now rather than left to gather (recorder.h).
     void Idle();
 
+    // The ring consumer has nothing to read and the title waits for an
+    // occlusion query's count without writing more (gpu::AwaitOcclusionQuery):
+    // a bracket still in the command buffer being recorded is submitted now,
+    // in the middle of the frame, since the frame's end would never come.
+    void SubmitAwaitedQueries();
+
     void Report();
 }

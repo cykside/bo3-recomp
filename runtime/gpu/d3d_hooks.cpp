@@ -302,6 +302,19 @@ GUEST_HOOK(T_D3D_ArenaWait)
     g_arenaWaitActive.store(false, std::memory_order_release);
 }
 
+#ifdef T_D3D_QueryWait
+// The title's wait for an occlusion query's count, made in the middle of a
+// frame with nothing more written to the ring: the count's draws would go
+// out with the frame's submission, which then never comes. The consumer is
+// told, and submits them when the ring runs dry (gpu::AwaitOcclusionQuery).
+GUEST_HOOK(T_D3D_QueryWait)
+{
+    gpu::AwaitOcclusionQuery(true);
+    GUEST_ORIG(T_D3D_QueryWait)(ctx, base);
+    gpu::AwaitOcclusionQuery(false);
+}
+#endif
+
 #if MW2_DIAGNOSTICS && defined(T_D3D_ReplayRecording)
 namespace
 {

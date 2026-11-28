@@ -43,6 +43,10 @@ namespace gpu
     void ForceArenaProgress(uint32_t sequence, uint32_t position);
 #endif
     bool CheckArenaWaitDeadlock(uint64_t maxWaitUs, uint32_t& outSeq, uint32_t& outPos);
+    // The title's back end is in its wait for an occlusion query's count, in
+    // which it writes nothing more to the ring (T_D3D_QueryWait): while it
+    // is, a ring run dry submits the draws the count is of.
+    void AwaitOcclusionQuery(bool waiting);
 
     // The display's 256-entry colour table, as the scanout hardware holds it:
     // ten bits per channel, blue in the low bits. False until the title has

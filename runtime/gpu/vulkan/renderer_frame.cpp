@@ -776,4 +776,16 @@ void vk::renderer::CollectOcclusionQueries(void (*deliver)(uint32_t tag, uint64_
     g.pendingQueries.erase(g.pendingQueries.begin(), g.pendingQueries.begin() + done);
 }
 
+void vk::renderer::SubmitAwaitedQueries()
+{
+    if (!g.device || !g.recording) return;
+    for (const State::PendingQuery& query : g.pendingQueries)
+        if (!query.read && query.serial > g.submissionSerial)
+        {
+            EndPass();
+            if (Submit()) BeginFrame();
+            return;
+        }
+}
+
 #endif  // MW2_HAVE_VULKAN
