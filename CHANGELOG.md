@@ -5,6 +5,14 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 ## [Unreleased]
 
 ### Fixed
+- **`setup\setup.cmd` with nobody at the keyboard no longer stops at its
+  first question.** Started without `-Yes` from a scheduled task, another
+  program or `powershell -NonInteractive`, the script took the run for an
+  interactive one and ended in "You cannot call a method on a null-valued
+  expression" (every game). Its questions now take their defaults when
+  there is nothing to read, as with `-Yes`; answers piped in are still
+  read (`tests/setup_noninteractive_test.py`). `setup/setup.sh` already
+  looked for a terminal.
 - **Characters were lit from the wrong side; the game code is rebuilt once
   on update.** The recompiler packed animated models' normals and tangents
   with two axes swapped after the games skin them on the processor (and

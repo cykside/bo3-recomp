@@ -253,11 +253,26 @@ function Step($text) { Write-Host ("[{0:hh\:mm\:ss}] {1}" -f $Clock.Elapsed, $te
 function Note($text) { Write-Host "    $text" }
 function Warn($text) { Write-Host "    warning: $text" -ForegroundColor Yellow }
 
+# A typed answer, trimmed. With nobody to type one (the input is closed or
+# empty: a scheduled task, another program's pipe, PowerShell started
+# -NonInteractive) Read-Host gives nothing or throws; the answer is then the
+# empty one and every later question takes its default, as with -Yes.
+function Read-Answer([string]$prompt) {
+    $line = $null
+    try { $line = Read-Host $prompt } catch { }
+    if ($null -eq $line) {
+        $script:Interactive = $false
+        Note 'no keyboard to answer with: the defaults are taken, as with -Yes'
+        return ''
+    }
+    return ([string]$line).Trim()
+}
+
 function Ask([string]$question, [bool]$default) {
     if (-not $Interactive) { return $default }
     $hint = if ($default) { '[Y/n]' } else { '[y/N]' }
     while ($true) {
-        $answer = (Read-Host "$question $hint").Trim().ToLowerInvariant()
+        $answer = (Read-Answer "$question $hint").ToLowerInvariant()
         if ($answer -eq '') { return $default }
         if ($answer -in 'y', 'yes') { return $true }
         if ($answer -in 'n', 'no') { return $false }
@@ -267,7 +282,7 @@ function Ask([string]$question, [bool]$default) {
 function Choose([string]$question, [string[]]$options, [string]$default) {
     if (-not $Interactive) { return $default }
     while ($true) {
-        $answer = (Read-Host "$question ($($options -join '/'), default $default)").Trim().ToLowerInvariant()
+        $answer = (Read-Answer "$question ($($options -join '/'), default $default)").ToLowerInvariant()
         if ($answer -eq '') { return $default }
         if ($answer -in $options) { return $answer }
     }
@@ -698,7 +713,7 @@ $needIso = ($ForPc -and -not (Test-Path (Join-Path $PcFolder 'game\default.xex')
 while ($needIso -and -not ($Iso -and (Test-Path -LiteralPath $Iso -PathType Leaf))) {
     if ($Iso) { Warn "no file at $Iso" }
     if (-not $Interactive) { throw 'Give the disc image with -Iso <path>.' }
-    $Iso = (Read-Host "Path to your $GameName disc image (.iso; you can drag the file into this window)").Trim().Trim('"')
+    $Iso = (Read-Answer "Path to your $GameName disc image (.iso; you can drag the file into this window)").Trim('"')
 }
 if ($Iso) { $Iso = (Resolve-Path -LiteralPath $Iso).Path }
 # Advanced Warfare's install disc holds two content packages, which a console
@@ -712,7 +727,7 @@ $needInstallIso = $Aw -and -not $GameOnly -and
 while ($needInstallIso -and -not ($InstallIso -and (Test-Path -LiteralPath $InstallIso -PathType Leaf))) {
     if ($InstallIso) { Warn "no file at $InstallIso" }
     if (-not $Interactive) { throw 'Give the install disc''s image with -InstallIso <path>.' }
-    $InstallIso = (Read-Host "Path to the image of $GameName's install disc (.iso)").Trim().Trim('"')
+    $InstallIso = (Read-Answer "Path to the image of $GameName's install disc (.iso)").Trim('"')
 }
 if ($InstallIso) { $InstallIso = (Resolve-Path -LiteralPath $InstallIso).Path }
 # A player's own downloadable content (docs/dlc.md): the packages are read
@@ -1225,7 +1240,7 @@ if ($ForPc) {
         if ($computer.Length -gt 10) { $computer = $computer.Substring(0, 10) }
         $own = ("$computer " + $guid.Substring([Math]::Max(0, $guid.Length - 4)).ToUpper()).Trim()
         if (-not $own) { $own = 'Player' }
-        $name = if ($Interactive) { (Read-Host "Your player name online (15 characters at most; empty for `"$own`")").Trim() } else { '' }
+        $name = if ($Interactive) { Read-Answer "Your player name online (15 characters at most; empty for `"$own`")" } else { '' }
         if (-not $name) { $name = $own }
         if ($name.Length -gt 15) { $name = $name.Substring(0, 15) }
         $online = "MW2_NETWORK=server`nMW2_SERVER=$DefaultRelay`nMW2_NAME=$name`nMW2_FULLSCREEN=0`n"
