@@ -1119,6 +1119,10 @@ void install::StartNextTitle()
     if (!g_playerStart)
     {
         LOGW("the title asked for %s: start that build yourself, a development run does not", g_nextTitle.c_str());
+#ifdef MW2_USE_SDL
+        // What it left for the other executable, to hand to that run by hand.
+        if (const std::string hex = LaunchDataHex(); !hex.empty()) LOGI("its launch data: %s=%s", kLaunchDataVariable, hex.c_str());
+#endif
         return;
     }
 #ifdef MW2_USE_SDL

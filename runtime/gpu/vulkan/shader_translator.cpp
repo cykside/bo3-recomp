@@ -42,6 +42,7 @@ namespace
     constexpr uint32_t kScopeSubgroup = 3;
     constexpr uint32_t kImageOperandBias = 0x1;
     constexpr uint32_t kImageOperandLod = 0x2;
+    constexpr uint32_t kImageOperandGrad = 0x4;
 
     // Xenos temporaries are vec4, and so is everything the ALU produces, so the
     // translator works almost entirely in one type.
@@ -75,6 +76,7 @@ namespace
         void TranslateTextureFetch(const Fetch& op);
         void TranslateGetGradients(const Fetch& op);
         void TranslateSetLod(const Fetch& op);
+        void TranslateSetGradients(const Fetch& op, uint32_t which);
         Id TextureFetchWord(uint32_t slot, uint32_t word);
         Id SignedField(Id word, uint32_t offset, uint32_t count);
         Id CubeDirection(Id sc, Id tc, Id face);
@@ -266,6 +268,10 @@ namespace
         Id m_addressRegister = 0;     // aL, the loop address register
         Id m_a0 = 0;                  // a0, set by the maxa family
         Id m_lod = 0;                 // the level of detail setTexLOD wrote
+        // What setGradientH and setGradientV wrote, three floats each. Only a
+        // program that has one of the two has the variables.
+        Id m_gradients[2] = { 0, 0 };
+        bool m_haveGradients = false;
         Id m_killed = 0;              // pointer to a Function bool
         bool m_haveKill = false;
         Id m_loopDepth = 0, m_loopIterators = 0, m_loopIds = 0;
@@ -479,6 +485,8 @@ namespace
                         if (m_textureDimensions[slot] != FetchDimension::D3)
                             m_textureDimensions[slot] = f.Dimension();
                     }
+                    else if (f.Opcode() == FetchOpcode::SetGradientsH || f.Opcode() == FetchOpcode::SetGradientsV)
+                        m_haveGradients = true;
                     else if (f.Opcode() == FetchOpcode::VertexFetch)
                     {
                         m_result.vertexFetchMask |= 1u << f.ConstantIndex();
@@ -1983,6 +1991,24 @@ namespace
         WriteFetchResult(op, components, 4);
     }
 
+    // setGradientH, setGradientV: how fast a later fetch's coordinates change
+    // across the screen and down it, stated by the program instead of taken
+    // from its neighbours. Kept as the level of detail is.
+    void Translator::TranslateSetGradients(const Fetch& op, uint32_t which)
+    {
+        const Id float3 = m_module.Float3();
+        const Id source = LoadTemp(op.SourceRegister());
+        const uint32_t swizzle = op.TextureSourceSwizzle();
+        Id value = Emit(Op::CompositeConstruct, float3,
+                        { Component(source, swizzle & 3), Component(source, (swizzle >> 2) & 3),
+                          Component(source, (swizzle >> 4) & 3) });
+        if (m_condition)
+            value = Emit(Op::Select, float3,
+                         { Emit(Op::CompositeConstruct, m_module.Vector(m_bool, 3), { m_condition, m_condition, m_condition }),
+                           value, Emit(Op::Load, float3, { m_gradients[which] }) });
+        Module::Emit(m_module.Code(), Op::Store, { m_gradients[which], value });
+    }
+
     // The level of detail a later fetch uses instead of, or on top of, the one
     // the derivatives give it. It outlives the instruction, so it lives in a
     // variable, and its write is suppressed by the predicate like any other.
@@ -2251,11 +2277,39 @@ namespace
             lod = Emit(Op::FAdd, m_float, { Emit(Op::Load, m_float, { m_lod }), lod });
         if (op.LodBias())
             lod = Emit(Op::FAdd, m_float, { lod, m_module.ConstantF(float(op.LodBias()) / 16.0f) });
-        Id sampled = computed
-            ? Emit(Op::ImageSampleImplicitLod, m_float4,
-                   { sampler, coordinates, kImageOperandBias, lod })
-            : Emit(Op::ImageSampleExplicitLod, m_float4,
-                   { sampler, coordinates, kImageOperandLod, lod });
+        Id sampled;
+        if (op.UseRegisterGradients() && m_haveGradients)
+        {
+            // The gradients the program set, in the coordinates' units (texels
+            // where those are texels), and the bias as the factor it is on
+            // them: a level is a doubling.
+            const Id factor = Glsl450(Glsl::Exp2, m_float, { lod });
+            const bool three = m_result.textureKinds[slot] == 2 || dimension == FetchDimension::Cube || axes == 3;
+            Id gradients[2];
+            for (uint32_t which = 0; which < 2; which++)
+            {
+                const Id stored = Emit(Op::Load, m_module.Float3(), { m_gradients[which] });
+                Id g[3];
+                for (uint32_t i = 0; i < 3; i++)
+                {
+                    g[i] = Component(stored, i);
+                    if (op.CoordinatesUnnormalised() && i < axes)
+                        g[i] = texels ? Emit(Op::FMul, m_float, { g[i], perTexel[i] })
+                                      : Emit(Op::FDiv, m_float, { g[i], Component(size, i) });
+                    g[i] = Emit(Op::FMul, m_float, { g[i], factor });
+                }
+                gradients[which] = three ? Emit(Op::CompositeConstruct, m_module.Float3(), { g[0], g[1], g[2] })
+                                         : Emit(Op::CompositeConstruct, m_module.Float2(), { g[0], g[1] });
+            }
+            sampled = Emit(Op::ImageSampleExplicitLod, m_float4,
+                           { sampler, coordinates, kImageOperandGrad, gradients[0], gradients[1] });
+        }
+        else
+            sampled = computed
+                ? Emit(Op::ImageSampleImplicitLod, m_float4,
+                       { sampler, coordinates, kImageOperandBias, lod })
+                : Emit(Op::ImageSampleExplicitLod, m_float4,
+                       { sampler, coordinates, kImageOperandLod, lod });
 
         // The fetch constant's exponent adjust scales what comes back by a
         // power of two.
@@ -2280,6 +2334,8 @@ namespace
         case FetchOpcode::GetComputedLod: TranslateTextureFetch(op); break;
         case FetchOpcode::GetGradients: TranslateGetGradients(op); break;
         case FetchOpcode::SetLod:       TranslateSetLod(op); break;
+        case FetchOpcode::SetGradientsH: TranslateSetGradients(op, 0); break;
+        case FetchOpcode::SetGradientsV: TranslateSetGradients(op, 1); break;
         case FetchOpcode::GetBorderColourFrac:
         {
             // How much of the sample fell outside the texture. No sampler here has a
@@ -2411,6 +2467,19 @@ namespace
                      { floatPointer, m_lod, uint32_t(StorageClass::Function),
                        m_module.ConstantF(0.0f) });
         Module::EmitString(m_module.Debug(), Op::Name, { m_lod }, "lod");
+        if (m_haveGradients)
+        {
+            const Id float3 = m_module.Float3();
+            const Id pointer3 = m_module.Pointer(StorageClass::Function, float3);
+            for (uint32_t which = 0; which < 2; which++)
+            {
+                m_gradients[which] = m_module.Allocate();
+                Module::Emit(m_module.Code(), Op::Variable,
+                             { pointer3, m_gradients[which], uint32_t(StorageClass::Function),
+                               m_module.ConstantNull(float3) });
+                Module::EmitString(m_module.Debug(), Op::Name, { m_gradients[which] }, which ? "gradientV" : "gradientH");
+            }
+        }
 
         Id boolPointer2 = m_module.Pointer(StorageClass::Function, m_bool);
         m_killed = m_module.Allocate();

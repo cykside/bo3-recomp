@@ -7,6 +7,8 @@
 #include "../log.h"
 #include "../crash.h"
 #include "../install/install.h"
+#include "../diagnostics.h"
+#include "../platform.h"
 
 #include <algorithm>
 #include <cctype>
@@ -214,7 +216,14 @@ PPC_FUNC(__imp__XamLoaderSetLaunchData)
     while (at < 16 && at < ctx.r4.u32 && !(data[at] >= 32 && data[at] < 127)) at++;
     for (uint32_t i = at; i < ctx.r4.u32 && i < at + 240 && data[i]; i++)
         text += (data[i] >= 32 && data[i] < 127) ? char(data[i]) : '?';
-    if (!text.empty()) LOGW("XamLoaderSetLaunchData: %u bytes, text \"%s\"", ctx.r4.u32, text.c_str());
+    if (!text.empty())
+    {
+        LOGW("XamLoaderSetLaunchData: %u bytes, text \"%s\"", ctx.r4.u32, text.c_str());
+        // An error that ends the title by starting it again is raised
+        // outside Com_Error: where it came from is said here.
+        static const bool stack = diag::Flag("MW2_TRACE_ERRORS");
+        if (stack) platform::PrintBacktrace("the call stack that left this text");
+    }
     ctx.r3.u64 = X_ERROR_SUCCESS;
 }
 
