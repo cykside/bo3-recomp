@@ -88,7 +88,10 @@ namespace vk::renderer::detail
     // `scaled` gets a bit for each slot bound to a resolve's copy, whose image
     // is a whole number of times the size the title gave it: [0] for the
     // frame's scale, [1] for the shadow maps' where it differs.
-    void TexturesFor(const gpu::RegisterFile& r, const shader::Translation& vertex,
+    //
+    // `fetches` is the texture fetch window, six dwords a slot: the register
+    // file's, or the one a stand-in was last drawn with (State::Drawn).
+    void TexturesFor(const uint32_t* fetches, const shader::Translation& vertex,
                      const shader::Translation& pixel, uint32_t* record, uint32_t (&scaled)[2])
     {
         const uint32_t mask = vertex.textureMask | pixel.textureMask;
@@ -108,7 +111,7 @@ namespace vk::renderer::detail
             const uint32_t slot = uint32_t(std::countr_zero(bits));
             gpu::TextureFetch fetch;
             for (uint32_t i = 0; i < 6; i++)
-                fetch.d[i] = r[gpu::kConstantBaseFetch + slot * 6 + i];
+                fetch.d[i] = fetches[slot * 6 + i];
             if (!fetch.IsTexture() || (!fetch.BaseAddress() && !fetch.MipAddress())) continue;
 
             // The same six dwords as the last draw that bound this slot, with
@@ -250,8 +253,8 @@ namespace vk::renderer::detail
             // The fetch constant's LOD bias, ten bits of 32nds, and its
             // exponent adjust, six bits, both signed, as the title has them
             // whether or not it names a texture.
-            const int32_t bias = int32_t(r[gpu::kConstantBaseFetch + slot * 6 + 4] << 10) >> 22;
-            const int32_t exponent = int32_t(r[gpu::kConstantBaseFetch + slot * 6 + 3] << 13) >> 26;
+            const int32_t bias = int32_t(fetches[slot * 6 + 4] << 10) >> 22;
+            const int32_t exponent = int32_t(fetches[slot * 6 + 3] << 13) >> 26;
             texel[1] = std::bit_cast<uint32_t>(float(bias) * (1.0f / 32.0f)) |
                        uint32_t(exponent + int32_t(bindings::kTexelExponentBias));
             // The size the title gave the texture: a resolve's copy is its
@@ -468,25 +471,19 @@ namespace vk::renderer::detail
 
     // Why the shaders an object was drawn with, `beforeVertex` and
     // `beforePixel`, cannot be drawn in place of this draw's, or null when
-    // they can. Its constants and fetch window are written again for them,
-    // so what they read of those is theirs. They sample only slots this
-    // draw's shaders sample, of the same kinds; fetch the vertices as this
-    // draw's vertex shader does, from the same slots with the same strides
-    // (the object's own buffers, read as before); and decide the same
-    // pixels and targets.
+    // they can. They read the vertex constants and fetch window written
+    // again for them, and the pixel constants, booleans, loop counts and
+    // texture fetch constants of the object's last draw (State::Drawn), so
+    // any slots they sample are theirs, those this draw's shaders do not
+    // sample too (the held weapon's old pair samples one more as its
+    // lighting changes). They fetch the vertices as this draw's vertex
+    // shader does, from the same slots with the same strides (the object's
+    // own buffers, read as before), and decide the same pixels and targets.
     const char* NoStandIn(const shader::Translation& beforeVertex, const shader::Translation& beforePixel,
                           const shader::Translation& vertex, const shader::Translation& pixel)
     {
-        for (const auto& [before, now] : { std::pair{ &beforeVertex, &vertex }, std::pair{ &beforePixel, &pixel } })
-        {
-            if (before->textureMask & ~now->textureMask) return "they sample a slot this draw does not";
-            for (uint32_t bits = before->textureMask; bits; bits &= bits - 1)
-            {
-                const uint32_t slot = uint32_t(std::countr_zero(bits));
-                if (before->textureKinds[slot] != now->textureKinds[slot]) return "a slot is of another kind";
-            }
-            if (before->writesMemory || now->writesMemory) return "one of them writes memory";
-        }
+        if (beforeVertex.writesMemory || beforePixel.writesMemory || vertex.writesMemory || pixel.writesMemory)
+            return "one of them writes memory";
         if (!std::equal(std::begin(beforeVertex.vertexFetchSubs), std::end(beforeVertex.vertexFetchSubs),
                         std::begin(vertex.vertexFetchSubs)) ||
             !std::equal(std::begin(beforeVertex.vertexFetchTexels), std::end(beforeVertex.vertexFetchTexels),
@@ -1002,12 +999,18 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     // and pixel shader for all its parts at once as its lighting changes,
     // seven pipelines on Advanced Warfare's Solar, and was gone for the
     // frames they took; waited for one by one they were 30 to 90 ms each.
-    // The stand-in samples this draw's textures and reads the constants as
-    // they are now (NoStandIn), so what is drawn is the object in its own
-    // place and material, by the arithmetic of its last frame. Objects of
-    // the scene only, depth tested and indexed: the indices are what tell
-    // one object from another, where the screen's passes and the interface
-    // share theirs.
+    // The stand-in samples this draw's textures and fetches its vertices
+    // (NoStandIn), with the vertex constants as they are now -- the object
+    // in its own place -- and the pixel constants, booleans, loop counts and
+    // textures it was last drawn with (State::Drawn): its material and
+    // lighting by the arithmetic of its last frame. Objects of the scene
+    // only, depth tested and indexed: the indices are what tell one object
+    // from another, where the screen's passes and the interface share theirs.
+    //
+    // The texture fetch window the draw samples through: the register
+    // file's, or for a stand-in the slots its object sampled as they were.
+    const uint32_t* fetches = &r.values[gpu::kConstantBaseFetch];
+    uint32_t keptFetches[32 * 6];
     if (AsyncPipelines() && !noColour && !(vertex->library && pixel->library))
     {
         State::Drawn* drawn = nullptr;
@@ -1032,8 +1035,10 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         const char* const noStandIn =
             !onScreen      ? ""
             : !StandIns() ? "MW2_STAND_IN=0"
-                          : NoStandIn(drawn->vertex->translation, drawn->pixel->translation,
-                                      vertex->translation, pixel->translation);
+            : drawn->textureMask == UINT32_MAX
+                ? "they sample more slots than are kept"
+                : NoStandIn(drawn->vertex->translation, drawn->pixel->translation, vertex->translation,
+                            pixel->translation);
         const bool standIn = !noStandIn;
         bool compiling = false;
         {
@@ -1050,10 +1055,31 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             vertex = drawn->vertex;
             pixel = drawn->pixel;
             built = drawn->pipeline;
+            // The slots it sampled as they were then, the others as now.
+            std::memcpy(keptFetches, fetches, sizeof keptFetches);
+            uint32_t kept = 0;
+            for (uint32_t bits = drawn->textureMask; bits; bits &= bits - 1)
+                std::memcpy(&keptFetches[std::countr_zero(bits) * 6], drawn->fetches[kept++], 6 * 4);
+            fetches = keptFetches;
             {
                 Stopwatch watch(g.constantsNanoseconds);
                 constants = WriteConstants(r, vertex->translation, pixel->translation, lowestVertex,
                                            highestVertex, rectangles);
+                // Its own frame's slot is not begun again yet: copied from
+                // there into this one's, and from this copy the next frame.
+                if (constants.ok && drawn->slotBegin + kFrameSlots > g.slotBegins)
+                {
+                    const auto copy = [](uint32_t from, uint32_t bytes) {
+                        const uint32_t at = Allocate(bytes, kArenaConstants);
+                        if (at != UINT32_MAX) std::memcpy(ArenaAt(at), g.arenaMapped + from, bytes);
+                        return at;
+                    };
+                    if (drawn->pixelBytes) constants.pixelFloats = copy(drawn->pixelFloats, drawn->pixelBytes);
+                    constants.booleans = copy(drawn->booleans, 8 * 4);
+                    constants.loops = copy(drawn->loops, 32 * 4);
+                    constants.ok = constants.pixelFloats != UINT32_MAX && constants.booleans != UINT32_MAX &&
+                                   constants.loops != UINT32_MAX;
+                }
             }
             if (!constants.ok) { full = true; return; }
             g.drawsAsBefore++;
@@ -1066,7 +1092,21 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             Skip("pipeline compiling in the background");
             return;
         }
-        if (drawn && built) *drawn = { drawnId, g.frames, vertex, pixel, built };
+        // The pixel constants' whole window, as a uniform block reads it: a
+        // slot's share ends 4 KB short of its memory (renderer.cpp).
+        if (drawn && built)
+        {
+            *drawn = { drawnId, g.frames, vertex, pixel, built, g.slotBegins,
+                       g.arenaBase + constants.pixelFloats,
+                       pixel->translation.constantsRead || pixel->translation.addressedConstants
+                           ? bindings::kFloatConstants * 16 : 0,
+                       g.arenaBase + constants.booleans, g.arenaBase + constants.loops };
+            const uint32_t sampled = vertex->translation.textureMask | pixel->translation.textureMask;
+            drawn->textureMask = std::popcount(sampled) <= int(State::kDrawnTextures) ? sampled : UINT32_MAX;
+            uint32_t kept = 0;
+            for (uint32_t bits = drawn->textureMask == UINT32_MAX ? 0 : sampled; bits; bits &= bits - 1)
+                std::memcpy(drawn->fetches[kept++], &fetches[std::countr_zero(bits) * 6], 6 * 4);
+        }
     }
     else
     {
@@ -1099,7 +1139,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     std::memset(values, 0, recordWords * 4);
     uint32_t scaledSlots[2]{};
     gpu::detail::SetCurrentDrawStage("Draw_TexturesFor");
-    TexturesFor(r, vertex->translation, pixel->translation, values, scaledSlots);
+    TexturesFor(fetches, vertex->translation, pixel->translation, values, scaledSlots);
 
     VkViewport viewport{};
     ViewportOf(r, scissor, viewport);

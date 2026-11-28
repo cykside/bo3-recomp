@@ -238,6 +238,7 @@ namespace vk::renderer::detail
         // it. With three of them and a wait at the present, that is normally
         // already true and this costs nothing.
         g.slot = (g.slot + 1) % kFrameSlots;
+        g.slotBegins++;
         State::Slot& slot = g.slots[g.slot];
         if (!WaitForSlot(slot, "a frame slot's fence")) return false;
         NoteCompleted();

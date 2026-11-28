@@ -388,6 +388,10 @@ namespace vk::renderer::detail
         };
         Slot slots[kFrameSlots];
         uint32_t slot = kFrameSlots - 1;   // BeginFrame moves on before it records
+        // How many times BeginFrame has moved on to a slot: what a slot's
+        // arena held is there until it is begun again, kFrameSlots later
+        // (State::Drawn).
+        uint64_t slotBegins = 0;
         // The current segment's command buffer. Commands go into it through
         // Record, never directly: the recorder thread owns it (recorder.h).
         VkCommandBuffer command = VK_NULL_HANDLE;
@@ -571,12 +575,29 @@ namespace vk::renderer::detail
         // the one the hash's top bits name, and a new one takes the place
         // among them drawn longest ago, so the two thousand objects of a
         // frame do not push out the last frame's before their draws come.
+        //
+        // With the shaders go the pixel constants, booleans and loop counts
+        // the object was drawn with: where they lie in the arena (from its
+        // start, not a slot's), and the frame slot begun then
+        // (`slotBegins`), so a stand-in reads them while that slot is not
+        // yet written again; and the texture fetch constants of the slots
+        // its shaders sampled, `kDrawnTextures` at most (a pair that samples
+        // more is not kept for a stand-in: `textureMask` all ones; eight
+        // were too few for parts of the held weapon on Solar). The
+        // title sets a new pair's constants and textures, laid out for it:
+        // read by the old pair, the held weapon came out black, and with
+        // the old constants but the slots as they are now, a shining cyan.
+        static constexpr uint32_t kDrawnTextures = 16;
         struct Drawn
         {
             uint64_t id = 0, frame = 0;
             const Shader* vertex = nullptr;
             const Shader* pixel = nullptr;
             VkPipeline pipeline = VK_NULL_HANDLE;
+            uint64_t slotBegin = 0;
+            uint32_t pixelFloats = 0, pixelBytes = 0, booleans = 0, loops = 0;
+            uint32_t textureMask = 0;
+            uint32_t fetches[kDrawnTextures][6]{};   // the slots of textureMask, lowest first
         };
         static constexpr uint32_t kDrawnBits = 14, kDrawnPlaces = 8;
         Drawn drawn[1u << kDrawnBits];

@@ -1248,16 +1248,26 @@ indices, targets, blend and mask -- the indices tell one object from
 another, where the screen's passes and the interface share theirs. A draw
 of an object drawn the frame before whose pipeline is still compiling is
 drawn with the shaders and pipeline it had, until its own is built, and
-does not wait. Its constants and fetch window are written again for them,
-and it samples its own textures, so what is drawn is the object in its own
-place and material by the arithmetic of a frame before. `NoStandIn` says
-when the old pair cannot stand in, and the draw is skipped as before: they
-sample a slot the new pair does not or of another kind, fetch the vertices
-from other slots or with other strides, or differ in killing pixels, writing
-the depth or the targets written. The log says the first time each
+does not wait. Its vertex constants and fetch window are written again for
+them, so the object is in its own place this frame. Its pixel constants,
+booleans and loop counts are those it was last drawn with, copied from
+that frame's slot of the arena (not yet written again: three slots), and
+so are the texture fetch constants of every slot the old pair samples
+(kept with the object, sixteen slots at most), a slot the new pair does not
+sample too: the title sets the new pair's constants and textures, laid out
+for the new pair. Read by the old pair, they drew the held weapon black for
+a few frames; with the old constants but the slots as the new pair has
+them, a shining cyan. Its material and lighting are those of its last frame.
+`NoStandIn` says when the old pair cannot stand in, and the draw is skipped
+as before: they fetch the vertices from other slots or with other strides,
+write memory, sample more slots than are kept, or differ in killing pixels,
+writing the depth or the targets written. The log says the first time each
 pipeline is found missing for an object on screen and what was done, and
 its last line counts the draws made so and those of objects on screen
-skipped all the same; `MW2_STAND_IN=0` is the old way.
+skipped all the same; `MW2_STAND_IN=0` is the old way. On the Thor, five
+fresh `aw-shadows` runs: no part of the weapon skipped and none black or
+cyan in the frame strips around each change, at 117.8 to 118.4 frames a
+second (v0.1.15: 117.6) in the four without the window's 250 ms stalls.
 
 The consumer builds none of the others itself. It did once a draw had been
 skipped for 20 frames, one pipeline a frame, behind a single worker

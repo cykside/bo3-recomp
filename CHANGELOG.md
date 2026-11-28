@@ -15,6 +15,27 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   reservation in Shadows of Evil, The Giant or a match on Combine, where
   it saw the two bytes in each before (`kernel_memory_bo3_test`;
   [docs/BO3-BRINGUP.md](docs/BO3-BRINGUP.md)).
+- **The held weapon no longer vanishes for a few frames on a first visit
+  while its new shaders compile.** As its lighting changes (Advanced
+  Warfare's Solar, walking into the shade) every part of the weapon and
+  arms takes a new vertex and pixel shader at once, seven pipelines, more
+  than the compile workers, so their draws were skipped for one to five
+  frames. Under "Compile shaders in the background" an object drawn the
+  frame before is now drawn with the shaders, pipeline, pixel constants and
+  textures it had until its own pipeline is built, with no wait
+  (`State::drawn`, `NoStandIn`; `MW2_STAND_IN=0` is the old way). With
+  the new shaders' pixel constants and textures the old pair drew the
+  weapon black, then cyan, so it reads those of its last frame (sixteen
+  texture slots kept per object; with eight, a part that sampled more was
+  still skipped once in three runs). On an AYN Thor, fresh installs,
+  `aw-shadows`, five runs: no weapon part skipped, no black or cyan frame
+  in the frame strips, 117.8–118.4 frames a second (v0.1.15: 117.6), the
+  longest frame 77–111 ms (102), but for the suite's run, failed on pacing
+  by four 250 ms waits for the window to take a frame (none in any other
+  run; the rerun passed). The visualqa suite passes otherwise on both
+  phones; the Flip 2's longest frames over v0.1.15 (`cod4-campaign`) are
+  the title presenting late with the renderer idle, 76–79 ms on repeats
+  ([docs/rendering.md](docs/rendering.md#pipelines)).
 - **`setup\setup.cmd` with nobody at the keyboard no longer stops at its
   first question.** Started without `-Yes` from a scheduled task, another
   program or `powershell -NonInteractive`, the script took the run for an
