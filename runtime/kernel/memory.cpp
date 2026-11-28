@@ -36,7 +36,8 @@ PPC_FUNC(__imp__NtAllocateVirtualMemory)
         return;
     }
 
-    uint32_t addr = kernel::AllocateGuest(size, 0x1000);
+    constexpr uint32_t kGranularity = 0x1000;
+    uint32_t addr = kernel::AllocateGuest(size, kGranularity);
     if (!addr) { LOGW("NtAllocateVirtualMemory: out of guest heap (%u bytes)", size); ctx.r3.u64 = X_STATUS_NO_MEMORY; return; }
 
     *basePtr = addr;
