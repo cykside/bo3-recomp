@@ -100,6 +100,19 @@ class DriverCatalogTest {
     }
 
     @Test
+    fun anAdreno825KeepsItsOwnDriverV0800_75OutOfModernWarfare3() {
+        // Case C0019: a Xiaomi 25097RP43G (SM8735P) crashed in libllvm-qgl.so from vkCreateGraphicsPipelines in MW3
+        // on its own V@0800.75.1.
+        val adreno825 = "Adreno (TM) 825 (Qualcomm), OpenGL ES 3.2 V@0800.75.1 (GIT@7cd9369a93, I3835602fb2, 1779786584) (Date:05/26/26); Vulkan 1.3.0 declared"
+        val mw3 = ids(adreno825, 37, "mw3")
+        assertTrue(mw3.isNotEmpty())
+        assertFalse("system" in mw3)
+        // The same phone in another game, and another version of that driver in MW3, keep the phone's own as the last resort.
+        assertEquals("system", ids(adreno825, 37, "aw").last())
+        assertEquals("system", ids(adreno825.replace("V@0800.75.1", "V@0842.6"), 37, "mw3").last())
+    }
+
+    @Test
     fun aChipThatIsNoAdrenoKeepsItsOwnDriver() {
         assertEquals(listOf("system"), ids("Mali-G715 (ARM), OpenGL ES 3.2 v1.r44p0", 34, "mw3"))
         assertEquals(listOf("system"), ids("ANGLE (Samsung Xclipse 940) on Vulkan 1.3.279", 34, "mw3"))

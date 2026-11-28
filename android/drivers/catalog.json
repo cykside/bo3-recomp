@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 2026112803,
+  "version": 2026112804,
   "about": "Graphics drivers the apps may fetch (docs/android.md, The driver catalog). Checked by tools/driver_catalog.py verify. Proprietary drivers are linked to, never carried or chosen automatically.",
   "drivers": [
     {
@@ -412,6 +412,19 @@
           "driver": "V@0800.71",
           "result": "broken",
           "source": "a player's log (Xiaomi 24129PN74G, SM8750, AW 0.1.5): SIGSEGV in libllvm-qgl.so from vkCreateGraphicsPipelines"
+        },
+        {
+          "gpus": [
+            {
+              "vendor": "adreno",
+              "from": 825,
+              "to": 825
+            }
+          ],
+          "game": "mw3",
+          "driver": "V@0800.75",
+          "result": "broken",
+          "source": "a player's log (Xiaomi 25097RP43G, SM8735P, MW3 0.1.13, V@0800.75.1): SIGSEGV in libllvm-qgl.so from vkCreateGraphicsPipelines"
         },
         {
           "gpus": [
