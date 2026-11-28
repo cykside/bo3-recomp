@@ -138,5 +138,24 @@ the menus in Spanish (BRILLO, PAUSA, DESAFÍOS EXO), `spa_seoul.ff` and
 `spa_soundfile48.pak` answered with English's, Seoul's opening film voiced
 in Spanish ("Me había alistado seis meses antes con Will, mi mejor
 amigo..."), then the drop pod's radio and the level's text in English, no
-`Com_Error`. Not seen: the battle chatter played in a level (no fight was
-reached in the runs), the other seven languages, the multiplayer, a phone.
+`Com_Error`. Again on 28 November with `seoul_truck_push` (Seoul's streets,
+the film skipped with A): the pause menu and the save-device dialog in
+Spanish, `spa_soundfile48.pak` answered with English's, the objective and
+hints in English; `spa_soundfile1.pak` was never asked for in about 25
+minutes of Seoul, so the battle chatter played in a level is still not
+seen. Told French, German, Italian, Portuguese, Polish and Russian (and
+Spanish with Mexico's locale, 5 and 22), the title opened Seoul's film and
+`<xxx>_seoul.ff` was answered with English's, no `Com_Error`; with 5 and 22
+it reads `spanish\`, not `spanishna\`.
+
+The multiplayer looks for `<xxx>_code_post_gfx_mp.ff`, which the install
+disc's folders have not (title update 17 has a `_patch_` of it alone).
+Answered with English's, the disc's multiplayer told Spanish stopped at a
+dirty disc; `LanguageName` takes a language as there for the multiplayer
+only when its `code_post_gfx_mp` is (`kernel_files_awmp_test`), so it stays
+English. A game copied in before the installer took the language folders
+needs no reinstall: choosing a voice language whose folder is missing
+(`GameLanguage.missingFolder`) copies the install disc's language folders
+alone (`install::InstallLanguagesFrom`), the disc found where images are
+kept or asked for. Not seen yet: Exo Zombies and a match told Spanish, a
+phone.

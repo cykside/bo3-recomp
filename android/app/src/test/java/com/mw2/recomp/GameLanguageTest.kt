@@ -88,7 +88,7 @@ class GameLanguageTest {
         for (voice in GameLanguage.awVoices) assertTrue(voice, GameLanguage.missingFolder(game.path, "", voice))
 
         val names = mapOf(
-            "es-ES" to "spanish/spa", "es-419" to "spanishna/sna", "fr-FR" to "french/fra", "de-DE" to "german/deu",
+            "es-ES" to "spanish/spa", "es-419" to "spanish/spa", "fr-FR" to "french/fra", "de-DE" to "german/deu",
             "it-IT" to "italian/ita", "pt-BR" to "portuguese/por", "pl-PL" to "polish/pol", "ru-RU" to "russian/rus",
         )
         assertEquals(GameLanguage.awVoices.toSet(), names.keys)

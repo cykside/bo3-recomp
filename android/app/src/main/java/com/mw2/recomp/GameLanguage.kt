@@ -49,11 +49,12 @@ object GameLanguage {
     /**
      * The install disc's folder of each of [awVoices] and the start of its
      * files' names: the title offers a language whose code_post_gfx is there
-     * (runtime/kernel/files.cpp, LanguageName). Spain's Spanish is told by
-     * Spain's locale, the Americas' by Mexico's.
+     * (runtime/kernel/files.cpp, LanguageName). Told Spanish with Mexico's
+     * locale (es-419) the title still reads `spanish\` and not `spanishna\`
+     * (seen on Windows, docs/languages.md).
      */
     private val awFolders = mapOf(
-        "es-ES" to ("spanish" to "spa"), "es-419" to ("spanishna" to "sna"), "fr-FR" to ("french" to "fra"),
+        "es-ES" to ("spanish" to "spa"), "es-419" to ("spanish" to "spa"), "fr-FR" to ("french" to "fra"),
         "de-DE" to ("german" to "deu"), "it-IT" to ("italian" to "ita"), "pt-BR" to ("portuguese" to "por"),
         "pl-PL" to ("polish" to "pol"), "ru-RU" to ("russian" to "rus"),
     )
