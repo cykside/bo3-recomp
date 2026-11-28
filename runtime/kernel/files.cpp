@@ -325,10 +325,14 @@ namespace
     // English alone. Told another language, the title asks for that
     // language's: "spanish\spa_seoul.ff", "spanish\spa_soundfile48.pak". Where
     // the language is there (its code_post_gfx is, which is what the title
-    // looks for to offer it) and such a file is not, English's answers:
-    // "english\eng_seoul.ff". The title's own choice is left alone: a
-    // language whose folder is not there is still not there, and a title
-    // told English asks for nothing in another language's folder.
+    // looks for to offer it: the multiplayer's code_post_gfx_mp) and such a
+    // file is not, English's answers: "english\eng_seoul.ff". The title's own
+    // choice is left alone: a language whose folder is not there is still
+    // not there, and a title told English asks for nothing in another
+    // language's folder. The install disc's folders have no code_post_gfx_mp,
+    // so the multiplayer told Spanish stays English, as without this
+    // (answered, the multiplayer took English's code_post_gfx_mp for
+    // Spanish's and stopped at a dirty disc).
     bool Exists(const Mount& at, const std::string& relative)
     {
         fs::path resolved;
@@ -345,7 +349,12 @@ namespace
         for (size_t i = 0; i < slash; i++)
             if (!std::isalpha(uint8_t(relative[i]))) return relative;
         const std::string name = relative.substr(slash + 5);
-        if (Exists(at, relative) || !Exists(at, relative.substr(0, slash + 5) + "code_post_gfx.ff")) return relative;
+#ifdef AW_TITLE_MP
+        constexpr const char* kMarker = "code_post_gfx_mp.ff";
+#else
+        constexpr const char* kMarker = "code_post_gfx.ff";
+#endif
+        if (Exists(at, relative) || !Exists(at, relative.substr(0, slash + 5) + kMarker)) return relative;
         const std::string english = "english\\eng_" + name;
         if (!Exists(at, english)) return relative;
         static std::mutex lock;

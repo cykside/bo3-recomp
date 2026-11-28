@@ -61,17 +61,21 @@ if(BUILD_TESTING)
     mw3_runtime_test(kernel_objects_test runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_files_test runtime/kernel/files.cpp runtime/kernel/volume.cpp runtime/kernel/objects.cpp
                      runtime/kernel/durable.cpp runtime/install/crypto.cpp launcher/disc.cpp)
-    # The same as Advanced Warfare's runtime has it: with its language folders
-    # (runtime/kernel/files.cpp, LanguageName).
-    add_executable(kernel_files_aw_test tests/kernel_files_test.cpp runtime/kernel/files.cpp runtime/kernel/volume.cpp
-                   runtime/kernel/objects.cpp runtime/kernel/durable.cpp runtime/install/crypto.cpp launcher/disc.cpp)
-    target_include_directories(kernel_files_aw_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
-    target_compile_definitions(kernel_files_aw_test PRIVATE AW_TITLE=1)
-    if(Threads_FOUND)
-        target_link_libraries(kernel_files_aw_test PRIVATE Threads::Threads)
-    endif()
-    add_test(NAME kernel_files_aw_test COMMAND kernel_files_aw_test)
-    set_tests_properties(kernel_files_aw_test PROPERTIES TIMEOUT 60)
+    # The same as Advanced Warfare's runtimes have it: with its language
+    # folders (runtime/kernel/files.cpp, LanguageName), the campaign's and
+    # the multiplayer's.
+    foreach(awTest aw awmp)
+        add_executable(kernel_files_${awTest}_test tests/kernel_files_test.cpp runtime/kernel/files.cpp runtime/kernel/volume.cpp
+                       runtime/kernel/objects.cpp runtime/kernel/durable.cpp runtime/install/crypto.cpp launcher/disc.cpp)
+        target_include_directories(kernel_files_${awTest}_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
+        target_compile_definitions(kernel_files_${awTest}_test PRIVATE AW_TITLE=1)
+        if(Threads_FOUND)
+            target_link_libraries(kernel_files_${awTest}_test PRIVATE Threads::Threads)
+        endif()
+        add_test(NAME kernel_files_${awTest}_test COMMAND kernel_files_${awTest}_test)
+        set_tests_properties(kernel_files_${awTest}_test PROPERTIES TIMEOUT 60)
+    endforeach()
+    target_compile_definitions(kernel_files_awmp_test PRIVATE AW_TITLE_MP=1)
     # Which of Advanced Warfare's executables is given which of a player's
     # packages: the rules alone, on packages the test names.
     mw3_runtime_test(content_route_test)

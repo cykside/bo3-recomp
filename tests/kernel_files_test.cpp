@@ -717,6 +717,20 @@ int main()
         // The language's own files are its own.
         assert(contents("update:\\spanish\\spa_soundfile1.pak") == "spanish chatter");
         assert(contents("D:\\spanish\\spa_code_post_gfx.ff") == "spanish menus");
+#ifdef AW_TITLE_MP
+        // The multiplayer looks for code_post_gfx_mp, which the install
+        // disc's folders have not: the language is not there for it, and
+        // nothing of it is answered (English's code_post_gfx_mp taken for
+        // Spanish's was a dirty disc).
+        { std::ofstream(english / "eng_code_post_gfx_mp.ff", std::ios::binary) << "english mp menus"; }
+        assert(FullAttributes("D:\\spanish\\spa_code_post_gfx_mp.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        assert(Open("D:\\spanish\\spa_code_post_gfx_mp.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        assert(Open("D:\\spanish\\spa_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        // With its own code_post_gfx_mp (a title update's folder), it is answered.
+        { std::ofstream(spanish / "spa_code_post_gfx_mp.ff", std::ios::binary) << "spanish mp menus"; }
+        assert(contents("D:\\spanish\\spa_code_post_gfx_mp.ff") == "spanish mp menus");
+        assert(contents("update:\\spanish\\spa_seoul.ff") == "english level");
+#else
         // What it has not, English's answers, opened and looked at alike.
         assert(contents("update:\\spanish\\spa_seoul.ff") == "english level");
         assert(contents("D:\\SPANISH\\SPA_SOUNDFILE48.PAK") == "english radio");
@@ -733,6 +747,7 @@ int main()
         assert(Open("D:\\spanish\\sub\\spa_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
         assert(contents("D:\\english\\eng_soundfile1.pak") == "english chatter");
         assert(Open("D:\\english\\eng_patch_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+#endif
     }
 #endif
 
