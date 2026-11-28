@@ -466,7 +466,8 @@ namespace
                     // below: often the only read of that interpolator.
                     if (m_type == shader::Type::Pixel && f.SourceRegister() < kInterpolatorCount)
                         m_result.interpolatorMask |= 1u << f.SourceRegister();
-                    if (f.Opcode() == FetchOpcode::TextureFetch || f.Opcode() == FetchOpcode::GetWeights)
+                    if (f.Opcode() == FetchOpcode::TextureFetch || f.Opcode() == FetchOpcode::GetWeights
+                        || f.Opcode() == FetchOpcode::GetComputedLod)
                     {
                         const uint32_t slot = f.ConstantIndex() & 31;
                         m_result.textureMask |= 1u << slot;
@@ -2219,6 +2220,24 @@ namespace
         else
             coordinates = Emit(Op::CompositeConstruct, m_module.Float2(), { c[0], c[1] });
 
+        if (op.Opcode() == FetchOpcode::GetComputedLod)
+        {
+            // getCompTexLOD: the level of detail the derivatives of these
+            // coordinates pick in this texture, before the sampler's clamp,
+            // in x. A vertex shader has no derivatives: level 0.
+            const Id zero = m_module.ConstantF(0.0f);
+            Id level = zero;
+            if (m_type == shader::Type::Pixel)
+            {
+                m_module.RequireCapability(kCapabilityImageQuery);
+                level = Emit(Op::CompositeExtract, m_float,
+                             { Emit(Op::ImageQueryLod, m_module.Float2(), { sampler, coordinates }), 1u });
+            }
+            Id components[4] = { level, zero, zero, zero };
+            WriteFetchResult(op, components, 4);
+            return;
+        }
+
         // The level of detail: the derivatives, the register setTexLOD wrote, or
         // both, moved by the fetch constant's bias (in 32nds) and the
         // instruction's (in 16ths). Implicit LOD needs derivatives, which only a
@@ -2257,7 +2276,8 @@ namespace
         {
         case FetchOpcode::VertexFetch:  TranslateVertexFetch(op); break;
         case FetchOpcode::TextureFetch:
-        case FetchOpcode::GetWeights:   TranslateTextureFetch(op); break;
+        case FetchOpcode::GetWeights:
+        case FetchOpcode::GetComputedLod: TranslateTextureFetch(op); break;
         case FetchOpcode::GetGradients: TranslateGetGradients(op); break;
         case FetchOpcode::SetLod:       TranslateSetLod(op); break;
         case FetchOpcode::GetBorderColourFrac:

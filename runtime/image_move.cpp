@@ -201,6 +201,7 @@ GUEST_HOOK(T_Image_FlushMove)
 
 #endif
 
+
 bool imagepool::CopiesWaiting() { return g_pendingCount.load(std::memory_order_relaxed) != 0; }
 
 void imagepool::AtDraw(uint32_t streamConstant, uint64_t vertexShader)

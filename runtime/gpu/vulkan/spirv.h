@@ -34,7 +34,7 @@ namespace spirv
         CompositeInsert = 82, Transpose = 84, SampledImage = 86,
         ImageSampleImplicitLod = 87, ImageSampleExplicitLod = 88,
         ImageFetch = 95, ImageRead = 98, ImageWrite = 99,
-        Image = 100, ImageQuerySizeLod = 103,
+        Image = 100, ImageQuerySizeLod = 103, ImageQueryLod = 105,
         DPdx = 207, DPdy = 208,
         ConvertFToU = 109, ConvertFToS = 110, ConvertSToF = 111,
         ConvertUToF = 112, Bitcast = 124, SNegate = 126, FNegate = 127,
