@@ -3,7 +3,13 @@
 #include "kernel.h"
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <thread>
+#include <vector>
+#include "../diagnostics.h"
 #include "../guest_memory.h"
 #include "../guest.h"
 #include "../log.h"
@@ -13,6 +19,77 @@ namespace
     constexpr uint32_t X_MEM_COMMIT  = 0x00001000;
     constexpr uint32_t X_MEM_RESERVE = 0x00002000;
     constexpr uint32_t X_MEM_RELEASE = 0x00008000;
+
+    // MW2_RESERVE_GUARD=1: does the title write past the end of what it
+    // reserved? Every reservation gets 64 KB behind it filled with a pattern,
+    // and the pattern is read again twice a second and at every later call:
+    // the first bytes changed are logged with the reservation, who made it
+    // (the link register) and how far past its end the writes reach. So is a
+    // commit that runs past its reservation's end. The title's layout differs
+    // from a run without the switch by those 64 KB each, which is the point:
+    // what would have landed in the next allocation lands in the pattern.
+    constexpr uint32_t kGuardBytes = 0x10000;
+    constexpr uint8_t kGuardPattern = 0xC5;
+    struct Reservation { uint32_t address, size, caller; bool reported; };
+    std::mutex g_guardLock;
+    std::vector<Reservation> g_reservations;
+
+    bool Guarding()
+    {
+        static const bool on = diag::Flag("MW2_RESERVE_GUARD");
+        return on;
+    }
+
+    void CheckGuards()
+    {
+        std::lock_guard lock(g_guardLock);
+        for (Reservation& r : g_reservations)
+        {
+            if (r.reported) continue;
+            const uint8_t* guard = GuestPtr<uint8_t>(r.address + r.size);
+            uint32_t first = kGuardBytes, last = 0, changed = 0;
+            for (uint32_t i = 0; i < kGuardBytes; i++)
+                if (guard[i] != kGuardPattern) { if (first == kGuardBytes) first = i; last = i; changed++; }
+            if (!changed) continue;
+            r.reported = true;
+            LOGE("reserve-guard: %u bytes written past the end of the reservation %08X + %u (reserved from %08X): "
+                 "from %u to %u bytes past it, the first eight %02X %02X %02X %02X %02X %02X %02X %02X",
+                 changed, r.address, r.size, r.caller, first, last,
+                 guard[first], guard[first + 1], guard[first + 2], guard[first + 3],
+                 guard[first + 4], guard[first + 5], guard[first + 6], guard[first + 7]);
+        }
+    }
+
+    void GuardReservation(uint32_t address, uint32_t size, uint32_t type, uint32_t caller)
+    {
+        std::memset(GuestPtr<uint8_t>(address + size), kGuardPattern, kGuardBytes);
+        LOGW("reserve-guard: reservation %08X + %u (type %08X) from %08X%s", address, size, type, caller,
+             (address + size) & 0xFFFF ? ", its end not on 64 KB" : "");
+        {
+            std::lock_guard lock(g_guardLock);
+            g_reservations.push_back({ address, size, caller, false });
+        }
+        static std::once_flag started;
+        std::call_once(started, [] {
+            std::thread([] { for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(500)); CheckGuards(); } }).detach();
+        });
+    }
+
+    // A commit that reaches past the end of the reservation it starts in.
+    void GuardCommit(uint32_t address, uint32_t size, uint32_t caller)
+    {
+        std::lock_guard lock(g_guardLock);
+        for (const Reservation& r : g_reservations)
+            if (address >= r.address && address <= r.address + r.size && address + size > r.address + r.size)
+                LOGE("reserve-guard: commit %08X + %u from %08X runs %u bytes past the end of the reservation %08X + %u",
+                     address, size, caller, address + size - (r.address + r.size), r.address, r.size);
+    }
+
+    void GuardRelease(uint32_t address)
+    {
+        std::lock_guard lock(g_guardLock);
+        std::erase_if(g_reservations, [address](const Reservation& r) { return r.address == address; });
+    }
 }
 
 PPC_FUNC(__imp__NtAllocateVirtualMemory)
@@ -31,14 +108,20 @@ PPC_FUNC(__imp__NtAllocateVirtualMemory)
     // A commit onto an existing reservation just succeeds in place.
     if (wanted && (type & X_MEM_COMMIT) && !(type & X_MEM_RESERVE))
     {
+        if (Guarding()) { CheckGuards(); GuardCommit(wanted, size, uint32_t(ctx.lr)); }
         *sizePtr = size;
         ctx.r3.u64 = X_STATUS_SUCCESS;
         return;
     }
 
     constexpr uint32_t kGranularity = 0x1000;
-    uint32_t addr = kernel::AllocateGuest(size, kGranularity);
+    // MW2_RESERVE_GUARD=4096 guards and reserves at 4 KB whatever the title:
+    // Black Ops' fault can be shown again with it.
+    const bool guarded = Guarding();
+    const uint32_t granularity = guarded && diag::Number("MW2_RESERVE_GUARD") == 0x1000 ? 0x1000 : kGranularity;
+    uint32_t addr = kernel::AllocateGuest(guarded ? size + kGuardBytes : size, granularity);
     if (!addr) { LOGW("NtAllocateVirtualMemory: out of guest heap (%u bytes)", size); ctx.r3.u64 = X_STATUS_NO_MEMORY; return; }
+    if (guarded) { CheckGuards(); GuardReservation(addr, size, type, uint32_t(ctx.lr)); }
 
     *basePtr = addr;
     *sizePtr = size;
@@ -53,6 +136,7 @@ PPC_FUNC(__imp__NtFreeVirtualMemory)
     if (!basePtr) { ctx.r3.u64 = X_STATUS_INVALID_PARAMETER; return; }
     auto* sizePtr = GuestPtr<be32>(ctx.r4.u32);
     if (!(ctx.r5.u32 & X_MEM_RELEASE)) { ctx.r3.u64 = X_STATUS_SUCCESS; return; }
+    if (Guarding()) { CheckGuards(); GuardRelease(*basePtr); }
     ctx.r3.u64 = kernel::FreeGuest(*basePtr) ? X_STATUS_SUCCESS : X_STATUS_INVALID_PARAMETER;
 }
 

@@ -156,6 +156,7 @@ walking to it.
 | `MW2_TRACE_XMA=1` | every XMA decoder kick with its buffers, and FFmpeg's log |
 | `MW2_DUMP=<hex>[:words][,...]` | blocks of guest memory to print when the watchdog fires (16 words by default) |
 | `MW2_WATCH=<hex>[:bytes]` | a write watchpoint (Linux): the page is made read-only, and every guest write into the range is reported with its call stack and thread, up to `MW2_WATCH_REPORTS` (20); the command processor's writes there are reported too. It logs when it gives up on a busy page |
+| `MW2_RESERVE_GUARD=1` | does the title write past the end of what it reserved (`NtAllocateVirtualMemory`)? Every reservation gets 64 KB behind it filled with a pattern, read again twice a second and at every later call: `reserve-guard:` logs each reservation with its caller, the first bytes written past one's end, and every commit that runs past the end of the reservation it starts in. `=4096` also reserves at multiples of 4 KB whatever the title |
 
 ## The command stream
 

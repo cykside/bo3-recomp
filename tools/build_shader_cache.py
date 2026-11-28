@@ -9,7 +9,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from extract_shaders import zone, containers, program_for, SEARCH_LIMIT, MAGIC
+from extract_shaders import zone, containers, microcode_for, MAGIC
 
 CACHE_MAGIC = 0x32574D53    # 'SMW2'
 CACHE_VERSION = 3
@@ -44,8 +44,7 @@ def main():
             continue
         recovered = 0
         for k, (pos, tag, size, length) in enumerate(conts):
-            nxt = conts[k + 1][0] if k + 1 < len(conts) else len(raw)
-            code = program_for(raw, pos + size, length, min(nxt, pos + size + SEARCH_LIMIT))
+            code = microcode_for(raw, conts, k)
             if not code:
                 continue
             is_pixel = 1 if MAGIC[tag] == "pixel" else 0
