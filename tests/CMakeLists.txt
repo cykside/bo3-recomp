@@ -126,9 +126,12 @@ add_test(NAME selftest-shaders COMMAND selftest-shaders-test)
 # The numbers the shader translator emits for a gamma target's colour and for
 # a resolve's copy read back through a fetch that says `gamma`
 # (runtime/gpu/vulkan/pwl_gamma.h): against Xenia's, that what is drawn is
-# what is read, and how far an sRGB view is from it. And which titles read
-# their copies back that way (bindings::kPiecewiseReadBack): one that is not
-# as listed here does not compile.
+# what is read, and how far an sRGB view is from it. Which titles read their
+# copies back that way (bindings::kPiecewiseReadBack): one that is not as
+# listed here does not compile. And what the translator emits after a fetch,
+# run on a pixel shader written for it (pwl_readback_shader_test.cpp): with
+# the handle's bit clear the texel is the sampler's bit for bit, with it set
+# the colour is the curve's and the alpha untouched.
 add_executable(pwl-gamma-test
     "${CMAKE_CURRENT_SOURCE_DIR}/pwl_gamma_test.cpp")
 target_include_directories(pwl-gamma-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
@@ -143,6 +146,12 @@ pwl_readback_title(mw3 1 PWL_AS_MW3=1)
 pwl_readback_title(cod4 0 PWL_AS_COD4=1)
 pwl_readback_title(aw 0 PWL_AS_AW=1)
 pwl_readback_title(bo3 0 PWL_AS_BO3=1)
+add_executable(pwl-readback-shader-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/pwl_readback_shader_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(pwl-readback-shader-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME pwl-readback-shader COMMAND pwl-readback-shader-test)
 
 # ---- what a device sustains ------------------------------------------------
 # The rule that holds a run to the frame rate its device keeps and gives it
@@ -225,6 +234,7 @@ if(WIN32)
     target_link_options(picture-probe-test PRIVATE -static)
     target_link_options(selftest-shaders-test PRIVATE -static)
     target_link_options(pwl-gamma-test PRIVATE -static)
+    target_link_options(pwl-readback-shader-test PRIVATE -static)
     target_link_options(adaptive-test PRIVATE -static)
     target_link_options(demonware-test PRIVATE -static)
     target_link_options(demonware-aw17-test PRIVATE -static)

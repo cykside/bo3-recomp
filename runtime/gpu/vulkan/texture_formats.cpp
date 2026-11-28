@@ -96,9 +96,11 @@ uint32_t vk::formats::ComposeSwizzle(uint32_t guest, uint32_t hostFormat)
 
 int vk::formats::SrgbFormatFor(int format)
 {
-    // Xenos gamma is a piecewise curve rather than sRGB exactly, but the two
-    // agree to within a code value over the range that matters, and a view in
-    // the sRGB format costs nothing where a shader would cost a fetch.
+    // Xenos gamma is a piecewise curve rather than sRGB: the two agree
+    // within a seventh in the bright half and not in the dark one
+    // (pwl_gamma.h). A view in the sRGB format costs nothing where a shader
+    // would cost a fetch, and a title's own textures are read through one;
+    // a resolve's copy is where bindings::kPiecewiseReadBack is off.
     switch (format)
     {
     case VK_FORMAT_R8G8B8A8_UNORM:       return VK_FORMAT_R8G8B8A8_SRGB;

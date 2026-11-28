@@ -82,6 +82,17 @@ namespace vk::bindings
 #else
     constexpr bool kPiecewiseReadBack = true;
 #endif
+    // Which slot's handle has kHandlePiecewise: what is bound is a resolve's
+    // colour copy that has an sRGB twin (an 8-bit one; not its depth, not
+    // its volume) and the fetch constant's signs say `gamma`. Every other
+    // fetch -- a texture of the title's, a copy fetched as it is stored, a
+    // float or 2_10_10_10 copy -- has the bit clear, and the program's
+    // texel is then the sampler's, bit for bit
+    // (tests/pwl_readback_shader_test.cpp).
+    constexpr bool PiecewiseReadBack(bool on, bool gammaSigns, bool srgbTwin, bool depth, bool volume)
+    {
+        return on && gammaSigns && srgbTwin && !depth && !volume;
+    }
 
     // Set 2: the frame arena as an array of dwords, where the constant blocks
     // are, and what the draw's vertex fetches read: a vertex fetch constant

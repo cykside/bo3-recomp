@@ -207,7 +207,9 @@ namespace vk::renderer::detail
                 // Sampled as stored, the curve undone by the program: the
                 // plain view, which is the entry a fetch that asks for
                 // nothing has too.
-                const bool undone = linearise && bindings::kPiecewiseReadBack;
+                const bool undone = bindings::PiecewiseReadBack(bindings::kPiecewiseReadBack, fetch.Linearises(),
+                                                                newest->gammaView != VK_NULL_HANDLE, newest->depth,
+                                                                volume);
                 const uint64_t key = ResolveKey(fetch.BaseAddress(), newest->depth) |
                                      (uint64_t(ring->newest + 1) << 32) |
                                      (uint64_t(linearise && !undone ? 1 : 0) << 34) |
