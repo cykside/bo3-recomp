@@ -564,7 +564,7 @@
     <string name="build_jobs_memory">同時コンパイル数：%1$d（メモリ不足のため削減）、バッテリー %2$.0f °C</string>
     <string name="build_jobs_heat">同時コンパイル数：%1$d（端末が高温のため削減）、バッテリー %2$.0f °C</string>
     <string name="build_done">ゲームコードのビルドが完了しました。</string>
-    <string name="build_done_explained">ゲームコードのビルドが完了しました。ランチャーからゲームを起動できます。\n\n容量を節約するため、Androidの設定で「CoD recompilation build tools」をアンインストールできます。このツールは4つの移植版すべてで共有されているため、どれもビルド中でないときに行ってください。ゲームアプリ、ゲームコード、ディスクイメージは残してください。今後のアップデートで再ビルドが必要な場合は、アプリがツールを再ダウンロードし、Androidがインストールを求めます。</string>
+    <string name="build_done_explained">ゲームコードのビルドが完了しました。ランチャーからゲームを起動できます。\n\n容量を節約するため、Androidの設定で「CoD recompilation build tools」をアンインストールできます。このツールはすべての移植版で共有されているため、どれもビルド中でないときに行ってください。ゲームアプリ、ゲームコード、ディスクイメージは残してください。今後のアップデートで再ビルドが必要な場合は、アプリがツールを再ダウンロードし、Androidがインストールを求めます。</string>
     <string name="build_failed">ゲームコードのビルドが停止しました</string>
     <string name="build_failed_where">完了した分は保持され、「ビルド」はそこから続行します。レポートは%1$sにあります。</string>
     <string name="build_toolchain_missing">ツールチェーンパッケージがインストールされていません。</string>
@@ -675,8 +675,8 @@
     <string name="setup_dlc_skip">DLCなしで続ける</string>
     <string name="setup_dlc_add">DLCを追加する</string>
     <string name="setup_done_heading">プレイの準備ができました</string>
-    <string name="setup_done_sentence">キャンペーンとマルチプレイヤーをインストールしました。.isoファイルは今の場所に置いたままにしてください。ゲームはそこから起動します。\n\nAndroidの設定で「CoD recompilation build tools」をアンインストールして容量を節約できます。4つのポートすべてで共有しているため、どれもビルド中でないときに行ってください。アップデートで再ビルドが必要な場合は、アプリがツールを再ダウンロードし、Androidがインストールを求めます。ゲームアプリとゲームコードは残してください。</string>
-    <string name="setup_done_sentence_two">キャンペーンとマルチプレイヤーをインストールしました。2つの.isoファイルは今の場所に置いたままにしてください。ゲームはそこから起動します。\n\nAndroidの設定で「CoD recompilation build tools」をアンインストールして容量を節約できます。4つのポートすべてで共有しているため、どれもビルド中でないときに行ってください。アップデートで再ビルドが必要な場合は、アプリがツールを再ダウンロードし、Androidがインストールを求めます。ゲームアプリとゲームコードは残してください。</string>
+    <string name="setup_done_sentence">ゲームをインストールしました。.isoファイルは今の場所に置いたままにしてください。ゲームはそこから起動します。\n\nAndroidの設定で「CoD recompilation build tools」をアンインストールして容量を節約できます。すべてのポートで共有しているため、どれもビルド中でないときに行ってください。アップデートで再ビルドが必要な場合は、アプリがツールを再ダウンロードし、Androidがインストールを求めます。ゲームアプリとゲームコードは残してください。</string>
+    <string name="setup_done_sentence_two">ゲームをインストールしました。2つの.isoファイルは今の場所に置いたままにしてください。ゲームはそこから起動します。\n\nAndroidの設定で「CoD recompilation build tools」をアンインストールして容量を節約できます。すべてのポートで共有しているため、どれもビルド中でないときに行ってください。アップデートで再ビルドが必要な場合は、アプリがツールを再ダウンロードし、Androidがインストールを求めます。ゲームアプリとゲームコードは残してください。</string>
     <string name="setup_play">プレイ</string>
     <string name="setup_to_main">メイン画面に戻る</string>
     <string name="game_help_title">プレイの前に</string>

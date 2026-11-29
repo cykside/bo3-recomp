@@ -564,7 +564,7 @@
     <string name="build_jobs_memory">동시 컴파일러: %1$d (메모리 부족으로 줄임), 배터리 %2$.0f °C</string>
     <string name="build_jobs_heat">동시 컴파일러: %1$d (기기 발열로 줄임), 배터리 %2$.0f °C</string>
     <string name="build_done">게임 코드 빌드가 끝났어요.</string>
-    <string name="build_done_explained">게임 코드 빌드가 끝나 준비됐어요. 이제 런처에서 게임을 시작할 수 있어요.\n\n공간을 절약하려면 Android 설정에서 \"CoD recompilation build tools\"를 제거해도 돼요. 이 도구는 네 가지 포트가 함께 사용하니 빌드 중인 포트가 없을 때 제거해 주세요. 게임 앱, 게임 코드, 디스크 이미지는 지우지 마세요. 나중에 업데이트로 다시 빌드해야 하면 앱이 도구를 다시 다운로드하고 Android에서 설치를 요청해요.</string>
+    <string name="build_done_explained">게임 코드 빌드가 끝나 준비됐어요. 이제 런처에서 게임을 시작할 수 있어요.\n\n공간을 절약하려면 Android 설정에서 \"CoD recompilation build tools\"를 제거해도 돼요. 이 도구는 모든 포트가 함께 사용하니 빌드 중인 포트가 없을 때 제거해 주세요. 게임 앱, 게임 코드, 디스크 이미지는 지우지 마세요. 나중에 업데이트로 다시 빌드해야 하면 앱이 도구를 다시 다운로드하고 Android에서 설치를 요청해요.</string>
     <string name="build_failed">게임 코드 빌드가 중단되었어요</string>
     <string name="build_failed_where">완료된 작업은 유지되고, 빌드는 거기서부터 이어져요. 보고서는 %1$s에 있어요.</string>
     <string name="build_toolchain_missing">툴체인 패키지가 설치되어 있지 않아요.</string>
@@ -675,8 +675,8 @@
     <string name="setup_dlc_skip">DLC 없이 계속</string>
     <string name="setup_dlc_add">내 DLC 추가</string>
     <string name="setup_done_heading">플레이 준비 완료</string>
-    <string name="setup_done_sentence">캠페인과 멀티플레이가 설치됐어요. .iso 파일은 지금 위치에 그대로 두세요. 게임이 이 파일로 실행돼요.\n\n이제 Android 설정에서 \"CoD recompilation build tools\"를 제거해 공간을 확보할 수 있어요. 이 도구는 네 가지 포트가 함께 쓰므로, 빌드 중인 포트가 없을 때 제거하세요. 업데이트로 다시 빌드해야 하면 앱이 도구를 다시 다운로드하고 Android에서 설치를 요청해요. 게임 앱과 게임 코드는 그대로 두세요.</string>
-    <string name="setup_done_sentence_two">캠페인과 멀티플레이가 설치됐어요. .iso 파일 두 개는 지금 위치에 그대로 두세요. 게임이 이 파일들로 실행돼요.\n\n이제 Android 설정에서 \"CoD recompilation build tools\"를 제거해 공간을 확보할 수 있어요. 이 도구는 네 가지 포트가 함께 쓰므로, 빌드 중인 포트가 없을 때 제거하세요. 업데이트로 다시 빌드해야 하면 앱이 도구를 다시 다운로드하고 Android에서 설치를 요청해요. 게임 앱과 게임 코드는 그대로 두세요.</string>
+    <string name="setup_done_sentence">게임이 설치됐어요. .iso 파일은 지금 위치에 그대로 두세요. 게임이 이 파일로 실행돼요.\n\n이제 Android 설정에서 \"CoD recompilation build tools\"를 제거해 공간을 확보할 수 있어요. 이 도구는 모든 포트가 함께 쓰므로, 빌드 중인 포트가 없을 때 제거하세요. 업데이트로 다시 빌드해야 하면 앱이 도구를 다시 다운로드하고 Android에서 설치를 요청해요. 게임 앱과 게임 코드는 그대로 두세요.</string>
+    <string name="setup_done_sentence_two">게임이 설치됐어요. .iso 파일 두 개는 지금 위치에 그대로 두세요. 게임이 이 파일들로 실행돼요.\n\n이제 Android 설정에서 \"CoD recompilation build tools\"를 제거해 공간을 확보할 수 있어요. 이 도구는 모든 포트가 함께 쓰므로, 빌드 중인 포트가 없을 때 제거하세요. 업데이트로 다시 빌드해야 하면 앱이 도구를 다시 다운로드하고 Android에서 설치를 요청해요. 게임 앱과 게임 코드는 그대로 두세요.</string>
     <string name="setup_play">플레이</string>
     <string name="setup_to_main">메인 화면으로 돌아가기</string>
     <string name="game_help_title">플레이하기 전에</string>

@@ -617,7 +617,7 @@
     <string name="build_jobs_memory">Compilers at once: %1$d (fewer: memory is short); battery %2$.0f °C</string>
     <string name="build_jobs_heat">Compilers at once: %1$d (fewer: the device is hot); battery %2$.0f °C</string>
     <string name="build_done">The game code is built.</string>
-    <string name="build_done_explained">The game code is built and ready: the game starts from the launcher.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. The tools are shared by all four ports: wait until none is building. Keep the game app, game code and disc images. If a later update needs a rebuild, the app downloads the tools again and Android asks you to install them.</string>
+    <string name="build_done_explained">The game code is built and ready: the game starts from the launcher.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. The tools are shared by all the ports: wait until none is building. Keep the game app, game code and disc images. If a later update needs a rebuild, the app downloads the tools again and Android asks you to install them.</string>
     <string name="build_failed">The build of the game code stopped</string>
     <string name="build_failed_where">What was done is kept, and Build carries on from it. A report is in %1$s.</string>
     <string name="build_toolchain_missing">The toolchain package is not installed.</string>
@@ -738,8 +738,8 @@
     <string name="setup_dlc_skip">CONTINUE WITHOUT DLC</string>
     <string name="setup_dlc_add">Add my DLC</string>
     <string name="setup_done_heading">Ready to play</string>
-    <string name="setup_done_sentence">The campaign and the multiplayer are installed. Keep your .iso file where it is: the game plays from it.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. They are shared by all four ports: wait until none is building. If an update needs a rebuild, the app downloads the tools again and Android asks you to install them. Keep the game app and game code.</string>
-    <string name="setup_done_sentence_two">The campaign and the multiplayer are installed. Keep your two .iso files where they are: the game plays from them.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. They are shared by all four ports: wait until none is building. If an update needs a rebuild, the app downloads the tools again and Android asks you to install them. Keep the game app and game code.</string>
+    <string name="setup_done_sentence">The game is installed. Keep your .iso file where it is: the game plays from it.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. They are shared by all the ports: wait until none is building. If an update needs a rebuild, the app downloads the tools again and Android asks you to install them. Keep the game app and game code.</string>
+    <string name="setup_done_sentence_two">The game is installed. Keep your two .iso files where they are: the game plays from them.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. They are shared by all the ports: wait until none is building. If an update needs a rebuild, the app downloads the tools again and Android asks you to install them. Keep the game app and game code.</string>
     <string name="setup_play">PLAY</string>
     <string name="setup_to_main">Back to the main screen</string>
 

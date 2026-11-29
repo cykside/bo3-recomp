@@ -565,7 +565,7 @@
     <string name="build_jobs_memory">Aynı anda çalışan derleyici: %1$d (bellek yetersiz olduğu için azaltıldı); pil %2$.0f °C</string>
     <string name="build_jobs_heat">Aynı anda çalışan derleyici: %1$d (cihaz ısındığı için azaltıldı); pil %2$.0f °C</string>
     <string name="build_done">Oyun kodu derlendi.</string>
-    <string name="build_done_explained">Oyun kodu derlendi ve hazır: oyun başlatıcıdan açılır.\n\nArtık yer açmak için Android Ayarlar\'dan \"CoD recompilation build tools\" uygulamasını kaldırabilirsin. Araçlar dört portun hepsi tarafından ortak kullanılıyor: hiçbiri derleme yapmıyorken kaldır. Oyun uygulamasını, oyun kodunu ve disk kalıplarını sakla. İleride bir güncelleme yeniden derleme gerektirirse uygulama araçları tekrar indirir ve Android senden onları yüklemeni ister.</string>
+    <string name="build_done_explained">Oyun kodu derlendi ve hazır: oyun başlatıcıdan açılır.\n\nArtık yer açmak için Android Ayarlar\'dan \"CoD recompilation build tools\" uygulamasını kaldırabilirsin. Araçlar tüm portlar tarafından ortak kullanılıyor: hiçbiri derleme yapmıyorken kaldır. Oyun uygulamasını, oyun kodunu ve disk kalıplarını sakla. İleride bir güncelleme yeniden derleme gerektirirse uygulama araçları tekrar indirir ve Android senden onları yüklemeni ister.</string>
     <string name="build_failed">Oyun kodunun derlenmesi durdu</string>
     <string name="build_failed_where">Yapılanlar korunuyor; Derle oradan devam eder. Rapor şurada: %1$s.</string>
     <string name="build_toolchain_missing">Araç zinciri paketi yüklü değil.</string>
@@ -676,8 +676,8 @@
     <string name="setup_dlc_skip">DLC OLMADAN DEVAM ET</string>
     <string name="setup_dlc_add">DLC\'lerimi ekle</string>
     <string name="setup_done_heading">Oynamaya hazır</string>
-    <string name="setup_done_sentence">Senaryo ve çok oyunculu yüklendi. .iso dosyanı olduğu yerde tut: oyun ondan çalışır.\n\nArtık yer açmak için Android Ayarlar\'ından \"CoD recompilation build tools\" uygulamasını kaldırabilirsin. Dört portun hepsi bunları ortak kullanır: hiçbiri derleme yapmıyorken kaldır. Bir güncelleme yeniden derleme gerektirirse uygulama araçları tekrar indirir ve Android senden yüklemeni ister. Oyun uygulamasını ve oyun kodunu sakla.</string>
-    <string name="setup_done_sentence_two">Senaryo ve çok oyunculu yüklendi. İki .iso dosyanı olduğu yerde tut: oyun onlardan çalışır.\n\nArtık yer açmak için Android Ayarlar\'ından \"CoD recompilation build tools\" uygulamasını kaldırabilirsin. Dört portun hepsi bunları ortak kullanır: hiçbiri derleme yapmıyorken kaldır. Bir güncelleme yeniden derleme gerektirirse uygulama araçları tekrar indirir ve Android senden yüklemeni ister. Oyun uygulamasını ve oyun kodunu sakla.</string>
+    <string name="setup_done_sentence">Oyun yüklendi. .iso dosyanı olduğu yerde tut: oyun ondan çalışır.\n\nArtık yer açmak için Android Ayarlar\'ından \"CoD recompilation build tools\" uygulamasını kaldırabilirsin. Tüm portlar bunları ortak kullanır: hiçbiri derleme yapmıyorken kaldır. Bir güncelleme yeniden derleme gerektirirse uygulama araçları tekrar indirir ve Android senden yüklemeni ister. Oyun uygulamasını ve oyun kodunu sakla.</string>
+    <string name="setup_done_sentence_two">Oyun yüklendi. İki .iso dosyanı olduğu yerde tut: oyun onlardan çalışır.\n\nArtık yer açmak için Android Ayarlar\'ından \"CoD recompilation build tools\" uygulamasını kaldırabilirsin. Tüm portlar bunları ortak kullanır: hiçbiri derleme yapmıyorken kaldır. Bir güncelleme yeniden derleme gerektirirse uygulama araçları tekrar indirir ve Android senden yüklemeni ister. Oyun uygulamasını ve oyun kodunu sakla.</string>
     <string name="setup_play">OYNA</string>
     <string name="setup_to_main">Ana ekrana dön</string>
     <string name="game_help_title">Oynamadan önce</string>

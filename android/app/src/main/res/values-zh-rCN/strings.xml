@@ -564,7 +564,7 @@
     <string name="build_jobs_memory">同时运行的编译器：%1$d（已减少：内存不足）；电池 %2$.0f °C</string>
     <string name="build_jobs_heat">同时运行的编译器：%1$d（已减少：设备过热）；电池 %2$.0f °C</string>
     <string name="build_done">游戏代码已构建完成。</string>
-    <string name="build_done_explained">游戏代码已构建完成：可从启动器启动游戏。\n\n现在你可以在 Android 设置中卸载“CoD recompilation build tools”以节省空间。这些工具由全部四个移植版共用：请等到没有任何移植版在构建时再卸载。请保留游戏应用、游戏代码和光盘镜像。如果以后的更新需要重新构建，应用会重新下载这些工具，Android 会请你安装。</string>
+    <string name="build_done_explained">游戏代码已构建完成：可从启动器启动游戏。\n\n现在你可以在 Android 设置中卸载“CoD recompilation build tools”以节省空间。这些工具由所有移植版共用：请等到没有任何移植版在构建时再卸载。请保留游戏应用、游戏代码和光盘镜像。如果以后的更新需要重新构建，应用会重新下载这些工具，Android 会请你安装。</string>
     <string name="build_failed">游戏代码构建已停止</string>
     <string name="build_failed_where">已完成的部分会保留，“构建”会从此处继续。报告位于 %1$s。</string>
     <string name="build_toolchain_missing">未安装工具链包。</string>
@@ -675,8 +675,8 @@
     <string name="setup_dlc_skip">不添加 DLC，继续</string>
     <string name="setup_dlc_add">添加我的 DLC</string>
     <string name="setup_done_heading">准备就绪</string>
-    <string name="setup_done_sentence">战役和多人游戏已安装。请将 .iso 文件保留在原位置：游戏需要从中运行。\n\n现在你可以在 Android 设置中卸载“CoD recompilation build tools”以节省空间。这些工具由四个移植版共用：请等到没有任何移植版正在构建时再卸载。如果更新需要重新构建，应用会重新下载这些工具，Android 会请你安装。请保留游戏应用和游戏代码。</string>
-    <string name="setup_done_sentence_two">战役和多人游戏已安装。请将两个 .iso 文件保留在原位置：游戏需要从中运行。\n\n现在你可以在 Android 设置中卸载“CoD recompilation build tools”以节省空间。这些工具由四个移植版共用：请等到没有任何移植版正在构建时再卸载。如果更新需要重新构建，应用会重新下载这些工具，Android 会请你安装。请保留游戏应用和游戏代码。</string>
+    <string name="setup_done_sentence">游戏已安装。请将 .iso 文件保留在原位置：游戏需要从中运行。\n\n现在你可以在 Android 设置中卸载“CoD recompilation build tools”以节省空间。这些工具由所有移植版共用：请等到没有任何移植版正在构建时再卸载。如果更新需要重新构建，应用会重新下载这些工具，Android 会请你安装。请保留游戏应用和游戏代码。</string>
+    <string name="setup_done_sentence_two">游戏已安装。请将两个 .iso 文件保留在原位置：游戏需要从中运行。\n\n现在你可以在 Android 设置中卸载“CoD recompilation build tools”以节省空间。这些工具由所有移植版共用：请等到没有任何移植版正在构建时再卸载。如果更新需要重新构建，应用会重新下载这些工具，Android 会请你安装。请保留游戏应用和游戏代码。</string>
     <string name="setup_play">开始游戏</string>
     <string name="setup_to_main">返回主界面</string>
     <string name="game_help_title">开始游戏前</string>

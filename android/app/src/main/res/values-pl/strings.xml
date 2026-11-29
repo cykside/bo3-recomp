@@ -567,7 +567,7 @@
     <string name="build_jobs_memory">Kompilatory naraz: %1$d (mniej: brakuje pamięci); bateria %2$.0f °C</string>
     <string name="build_jobs_heat">Kompilatory naraz: %1$d (mniej: urządzenie jest gorące); bateria %2$.0f °C</string>
     <string name="build_done">Kod gry został zbudowany.</string>
-    <string name="build_done_explained">Kod gry jest zbudowany i gotowy: grę uruchomisz z launchera.\n\nMożesz teraz odinstalować \"CoD recompilation build tools\" w Ustawieniach Androida, by zwolnić miejsce. Narzędzia są wspólne dla wszystkich czterech portów: poczekaj, aż żaden nie będzie budowany. Zachowaj aplikację gry, kod gry i obrazy płyt. Jeśli późniejsza aktualizacja będzie wymagać ponownego budowania, aplikacja znów pobierze narzędzia, a Android poprosi o ich instalację.</string>
+    <string name="build_done_explained">Kod gry jest zbudowany i gotowy: grę uruchomisz z launchera.\n\nMożesz teraz odinstalować \"CoD recompilation build tools\" w Ustawieniach Androida, by zwolnić miejsce. Narzędzia są wspólne dla wszystkich portów: poczekaj, aż żaden nie będzie budowany. Zachowaj aplikację gry, kod gry i obrazy płyt. Jeśli późniejsza aktualizacja będzie wymagać ponownego budowania, aplikacja znów pobierze narzędzia, a Android poprosi o ich instalację.</string>
     <string name="build_failed">Budowanie kodu gry zostało przerwane</string>
     <string name="build_failed_where">To, co zrobiono, zostaje zachowane, a Zbuduj będzie od tego kontynuować. Raport jest w %1$s.</string>
     <string name="build_toolchain_missing">Pakiet narzędzi nie jest zainstalowany.</string>
@@ -678,8 +678,8 @@
     <string name="setup_dlc_skip">KONTYNUUJ BEZ DLC</string>
     <string name="setup_dlc_add">Dodaj moje DLC</string>
     <string name="setup_done_heading">Gotowe do gry</string>
-    <string name="setup_done_sentence">Kampania i tryb wieloosobowy są zainstalowane. Zostaw plik .iso tam, gdzie jest: gra uruchamia się z niego.\n\nMożesz teraz odinstalować \"CoD recompilation build tools\" w Ustawieniach Androida, aby zwolnić miejsce. Są wspólne dla wszystkich czterech portów: poczekaj, aż żaden nie będzie się budował. Jeśli aktualizacja wymaga ponownego zbudowania, aplikacja pobierze narzędzia ponownie, a Android poprosi o ich instalację. Zachowaj aplikację gry i kod gry.</string>
-    <string name="setup_done_sentence_two">Kampania i tryb wieloosobowy są zainstalowane. Zostaw oba pliki .iso tam, gdzie są: gra uruchamia się z nich.\n\nMożesz teraz odinstalować \"CoD recompilation build tools\" w Ustawieniach Androida, aby zwolnić miejsce. Są wspólne dla wszystkich czterech portów: poczekaj, aż żaden nie będzie się budował. Jeśli aktualizacja wymaga ponownego zbudowania, aplikacja pobierze narzędzia ponownie, a Android poprosi o ich instalację. Zachowaj aplikację gry i kod gry.</string>
+    <string name="setup_done_sentence">Gra jest zainstalowana. Zostaw plik .iso tam, gdzie jest: gra uruchamia się z niego.\n\nMożesz teraz odinstalować \"CoD recompilation build tools\" w Ustawieniach Androida, aby zwolnić miejsce. Są wspólne dla wszystkich portów: poczekaj, aż żaden nie będzie się budował. Jeśli aktualizacja wymaga ponownego zbudowania, aplikacja pobierze narzędzia ponownie, a Android poprosi o ich instalację. Zachowaj aplikację gry i kod gry.</string>
+    <string name="setup_done_sentence_two">Gra jest zainstalowana. Zostaw oba pliki .iso tam, gdzie są: gra uruchamia się z nich.\n\nMożesz teraz odinstalować \"CoD recompilation build tools\" w Ustawieniach Androida, aby zwolnić miejsce. Są wspólne dla wszystkich portów: poczekaj, aż żaden nie będzie się budował. Jeśli aktualizacja wymaga ponownego zbudowania, aplikacja pobierze narzędzia ponownie, a Android poprosi o ich instalację. Zachowaj aplikację gry i kod gry.</string>
     <string name="setup_play">GRAJ</string>
     <string name="setup_to_main">Wróć do ekranu głównego</string>
     <string name="game_help_title">Zanim zagrasz</string>

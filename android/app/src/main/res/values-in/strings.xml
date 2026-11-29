@@ -564,7 +564,7 @@
     <string name="build_jobs_memory">Compiler sekaligus: %1$d (dikurangi: memori kurang); baterai %2$.0f °C</string>
     <string name="build_jobs_heat">Compiler sekaligus: %1$d (dikurangi: perangkat panas); baterai %2$.0f °C</string>
     <string name="build_done">Kode game selesai di-build.</string>
-    <string name="build_done_explained">Kode game sudah di-build dan siap: game dimulai dari launcher.\n\nSekarang Anda bisa mencopot \"CoD recompilation build tools\" di Pengaturan Android untuk menghemat ruang. Alat ini dipakai bersama oleh keempat port: tunggu sampai tidak ada yang sedang build. Simpan aplikasi game, kode game, dan image disk. Jika pembaruan nanti perlu build ulang, aplikasi akan mengunduh alatnya lagi dan Android akan meminta Anda memasangnya.</string>
+    <string name="build_done_explained">Kode game sudah di-build dan siap: game dimulai dari launcher.\n\nSekarang Anda bisa mencopot \"CoD recompilation build tools\" di Pengaturan Android untuk menghemat ruang. Alat ini dipakai bersama oleh semua port: tunggu sampai tidak ada yang sedang build. Simpan aplikasi game, kode game, dan image disk. Jika pembaruan nanti perlu build ulang, aplikasi akan mengunduh alatnya lagi dan Android akan meminta Anda memasangnya.</string>
     <string name="build_failed">Build kode game berhenti</string>
     <string name="build_failed_where">Bagian yang sudah selesai tetap disimpan, dan Build akan melanjutkan dari situ. Laporan ada di %1$s.</string>
     <string name="build_toolchain_missing">Paket toolchain belum terpasang.</string>
@@ -675,8 +675,8 @@
     <string name="setup_dlc_skip">LANJUTKAN TANPA DLC</string>
     <string name="setup_dlc_add">Tambahkan DLC saya</string>
     <string name="setup_done_heading">Siap dimainkan</string>
-    <string name="setup_done_sentence">Kampanye dan multiplayer sudah terpasang. Biarkan file .iso Anda di tempatnya: game dijalankan dari file itu.\n\nSekarang Anda bisa mencopot \"CoD recompilation build tools\" di Pengaturan Android untuk menghemat ruang. Alat ini dipakai bersama oleh keempat port: tunggu sampai tidak ada yang sedang build. Jika pembaruan perlu build ulang, aplikasi akan mengunduh alat itu lagi dan Android meminta Anda memasangnya. Jangan hapus aplikasi game dan kode game.</string>
-    <string name="setup_done_sentence_two">Kampanye dan multiplayer sudah terpasang. Biarkan kedua file .iso Anda di tempatnya: game dijalankan dari file itu.\n\nSekarang Anda bisa mencopot \"CoD recompilation build tools\" di Pengaturan Android untuk menghemat ruang. Alat ini dipakai bersama oleh keempat port: tunggu sampai tidak ada yang sedang build. Jika pembaruan perlu build ulang, aplikasi akan mengunduh alat itu lagi dan Android meminta Anda memasangnya. Jangan hapus aplikasi game dan kode game.</string>
+    <string name="setup_done_sentence">Game sudah terpasang. Biarkan file .iso Anda di tempatnya: game dijalankan dari file itu.\n\nSekarang Anda bisa mencopot \"CoD recompilation build tools\" di Pengaturan Android untuk menghemat ruang. Alat ini dipakai bersama oleh semua port: tunggu sampai tidak ada yang sedang build. Jika pembaruan perlu build ulang, aplikasi akan mengunduh alat itu lagi dan Android meminta Anda memasangnya. Jangan hapus aplikasi game dan kode game.</string>
+    <string name="setup_done_sentence_two">Game sudah terpasang. Biarkan kedua file .iso Anda di tempatnya: game dijalankan dari file itu.\n\nSekarang Anda bisa mencopot \"CoD recompilation build tools\" di Pengaturan Android untuk menghemat ruang. Alat ini dipakai bersama oleh semua port: tunggu sampai tidak ada yang sedang build. Jika pembaruan perlu build ulang, aplikasi akan mengunduh alat itu lagi dan Android meminta Anda memasangnya. Jangan hapus aplikasi game dan kode game.</string>
     <string name="setup_play">MAIN</string>
     <string name="setup_to_main">Kembali ke layar utama</string>
     <string name="game_help_title">Sebelum bermain</string>
