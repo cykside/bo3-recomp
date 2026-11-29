@@ -33,8 +33,19 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   by four 250 ms waits for the window to take a frame (none in any other
   run; the rerun passed). The visualqa suite passes otherwise on both
   phones; the Flip 2's longest frames over v0.1.15 (`cod4-campaign`) are
-  the title presenting late with the renderer idle, 76–79 ms on repeats
-  ([docs/rendering.md](docs/rendering.md#pipelines)).
+  the title presenting late with the renderer idle, 76–79 ms on repeats.
+  What each object was drawn with is written one draw after the other, a
+  frame's, and read only by a draw whose pipeline is compiling
+  (`DrawnBefore`): kept in one table that every draw looked up and
+  rewrote, it cost Modern Warfare 2 and 3 a frame a second and more on
+  the AYN Thor, whose renderer thread is busy all the time
+  (`mw2-campaign`, 5,500 draws a frame in play). On the Thor, v0.1.15
+  against this, four runs each in turn: `mw2-campaign` 115.2–115.6 frames
+  a second against 114.5–115.0 (114.4 and 114.7 with the table),
+  `mw3-campaign` 116.2–116.5 against 115.9–116.1 (114.9 twice with the
+  table); with nothing kept at all `mw2-campaign` ran 115.1 and 115.5
+  between two runs of this at 115.1 and 115.0. The Flip 2 holds 60 in
+  both ([docs/rendering.md](docs/rendering.md#pipelines)).
 - **Modern Warfare 2 and 3: the glow has its soft edge.** The glow is the
   bright parts of the scene at a quarter size, blurred twice by a pixel
   shader that reads the copy before it through a fetch that linearises.
