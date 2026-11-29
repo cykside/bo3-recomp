@@ -144,13 +144,29 @@ More on the files and what the app checks: [docs/dlc.md](docs/dlc.md).
 | Device | Tested? | What to expect in Black Ops III |
 |---|---|---|
 | AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 120 Hz) | **yes, every release** | 106 to 111 FPS (Shadows of Evil 105.7, The Giant 107.0, multiplayer on Combine 110.6) |
-| Retroid Pocket Flip 2 (Snapdragon 865, Adreno 650, 60 Hz) | **yes, every release** | 59 to 60 FPS (Shadows of Evil 59.4) |
+| Retroid Pocket Flip 2 (Snapdragon 865, Adreno 650, 60 Hz) | **yes, every release** | 59 to 60 FPS (Shadows of Evil 59.7, The Giant 59.4, multiplayer on Combine 60.3) |
 | Any other Snapdragon (Adreno 6xx, 7xx, 8xx) | no | Unknown. Tell us with a performance report |
 | Mali, Xclipse, PowerVR | no | Unknown |
 
 ## What works
 
-WHAT_WORKS
+Measured on 27 and 28 November 2026 on an AYN Thor (Snapdragon 8 Gen 2,
+120 Hz) and a Retroid Pocket Flip 2 (Snapdragon 865, 60 Hz) with the app's
+defaults; frames a second of play, from the game's log. The zombies were
+played by a test drive to round 1, not by a person. Other hardware is
+untested.
+
+| | | Measured |
+|---|---|---|
+| Setting up with no PC, from a fresh install | ✅ | Flip 2: the disc on the SD card, the `4156091D` folder copied in 93 s, the game built in 14 min 0 s. Thor: the game built in 7.8 min |
+| Zombies: Shadows of Evil | ✅ | 59.7 FPS on the Flip 2, 105.7 on the Thor |
+| Zombies: The Giant (your map pack) | ✅ | 59.4 FPS on the Flip 2, 107.0 on the Thor |
+| Zombies: Der Eisendrache (Awakening) | ⚠️ | to `Game Over` in round 1: 57.6 FPS on the Flip 2, 102.7 on the Thor (an older build, 27 November) |
+| Multiplayer: Team Deathmatch on Combine, local match | ✅ | 60.3 FPS on the Flip 2, 110.6 on the Thor |
+| Multiplayer: the other maps and modes | ⚠️ | on Windows all 16 maps and every mode the 360 has load and play; on the phones only Combine, Spire and Rise were played (Rise: 57.1 on the Flip 2, 110.9 on the Thor, 27 November) |
+| Freerun | ✅ | all four courses on the Flip 2, 56.8 to 57.3 FPS; the first on the Thor, 110.5 (27 November) |
+| Looking by touch | ✅ | both phones: a 2 cm swipe turned the view 26 degrees of the 26 asked, slow or as a flick |
+| Two players, LAN or the project's server | ⚠️ | two copies on Windows joined one match on Combine, directly and through the server; not tried on phones. No Play Online playlist exists |
 
 ## Known limits
 
@@ -159,7 +175,8 @@ This is a first release. What has **not** been shown:
 - **The Thor does not hold 120**: about 106 to 111 frames a second in what
   was measured; the Flip 2 holds its 60.
 - **The zombies were played to round 1 and 2 by a test drive**, not through
-  by a person; Der Eisendrache was never started on a device.
+  by a person; on the phones Shadows of Evil, The Giant and Der Eisendrache
+  only to round 1.
 - **A thin streak from a zombie's head** shows for one frame now and then in
   Shadows of Evil (one to nine frames in a match of 4,000 on the Flip 2).
 - **Online play is the project's own server or your own network**, not Xbox
