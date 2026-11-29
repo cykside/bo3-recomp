@@ -122,6 +122,28 @@ add_executable(selftest-shaders-test
 target_include_directories(selftest-shaders-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME selftest-shaders COMMAND selftest-shaders-test)
 
+# ---- the console's gamma curve ----------------------------------------------
+# The numbers the shader translator emits for a gamma target's colour and for
+# a resolve's copy read back through a fetch that says `gamma`
+# (runtime/gpu/vulkan/pwl_gamma.h): against Xenia's, that what is drawn is
+# what is read, and how far an sRGB view is from it. And which titles read
+# their copies back that way (bindings::kPiecewiseReadBack): one that is not
+# as listed here does not compile.
+add_executable(pwl-gamma-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/pwl_gamma_test.cpp")
+target_include_directories(pwl-gamma-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME pwl-gamma COMMAND pwl-gamma-test)
+function(pwl_readback_title name expected)
+    add_library(pwl-readback-${name} OBJECT "${CMAKE_CURRENT_SOURCE_DIR}/pwl_readback_titles.cpp")
+    target_include_directories(pwl-readback-${name} PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+    target_compile_definitions(pwl-readback-${name} PRIVATE PWL_EXPECT_READBACK=${expected} ${ARGN})
+endfunction()
+pwl_readback_title(mw2 1)
+pwl_readback_title(mw3 1 PWL_AS_MW3=1)
+pwl_readback_title(cod4 0 PWL_AS_COD4=1)
+pwl_readback_title(aw 0 PWL_AS_AW=1)
+pwl_readback_title(bo3 0 PWL_AS_BO3=1)
+
 # ---- what a device sustains ------------------------------------------------
 # The rule that holds a run to the frame rate its device keeps and gives it
 # the sun's shadows when its frames have room for them (runtime/adaptive.h):
@@ -202,6 +224,7 @@ if(WIN32)
     target_link_options(version-test PRIVATE -static)
     target_link_options(picture-probe-test PRIVATE -static)
     target_link_options(selftest-shaders-test PRIVATE -static)
+    target_link_options(pwl-gamma-test PRIVATE -static)
     target_link_options(adaptive-test PRIVATE -static)
     target_link_options(demonware-test PRIVATE -static)
     target_link_options(demonware-aw17-test PRIVATE -static)

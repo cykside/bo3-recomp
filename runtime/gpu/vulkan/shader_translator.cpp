@@ -1,5 +1,6 @@
 #include "shader_translator.h"
 #include "bindings.h"
+#include "pwl_gamma.h"
 #include "spirv.h"
 #include "xenos_ucode.h"
 
@@ -14,6 +15,7 @@
 using namespace spirv;
 using namespace xenos;
 namespace bindings = vk::bindings;
+namespace pwl = vk::pwl;
 
 namespace
 {
@@ -2316,9 +2318,10 @@ namespace
 
         // A resolve's copy the fetch asks to have linearised, sampled as it
         // is stored (bindings::kPiecewiseReadBack): the inverse of the curve
-        // a pixel shader's colour goes through into a gamma target, below.
-        // Of 255: below 64 as it is, then to 96 doubled from 32, to 192 four
-        // times from 64, above eight times from 128, all over 1023.
+        // a pixel shader's colour goes through into a gamma target, below
+        // (pwl::Linear). The filter has run by then, over stored values
+        // where the console's runs over linear ones; within a piece of the
+        // curve the two are the same.
         if (bindings::kPiecewiseReadBack && m_type == shader::Type::Pixel)
         {
             Id float3 = m_module.Float3();
@@ -2335,13 +2338,16 @@ namespace
             auto atLeast = [&](float edge) {
                 return Emit(Op::FOrdGreaterThanEqual, bool3, { stored, splat(edge) });
             };
-            Id high = atLeast(192.0f), mid = atLeast(96.0f), low = atLeast(64.0f);
+            const pwl::Piece* const pieces = pwl::kPieces;
+            const auto scaleAt = [&](const pwl::Piece& piece) { return splat(piece.slope / pwl::kLinearSteps); };
+            const auto offsetAt = [&](const pwl::Piece& piece) { return splat(pwl::Offset(piece)); };
+            Id high = atLeast(pieces[3].stored), mid = atLeast(pieces[2].stored), low = atLeast(pieces[1].stored);
             Id scaleOf = Emit(Op::Select, float3,
-                              { mid, Emit(Op::Select, float3, { high, splat(8.0f / 1023.0f), splat(4.0f / 1023.0f) }),
-                                Emit(Op::Select, float3, { low, splat(2.0f / 1023.0f), splat(1.0f / 1023.0f) }) });
+                              { mid, Emit(Op::Select, float3, { high, scaleAt(pieces[3]), scaleAt(pieces[2]) }),
+                                Emit(Op::Select, float3, { low, scaleAt(pieces[1]), scaleAt(pieces[0]) }) });
             Id offsetOf = Emit(Op::Select, float3,
-                               { mid, Emit(Op::Select, float3, { high, splat(128.0f), splat(64.0f) }),
-                                 Emit(Op::Select, float3, { low, splat(32.0f), splat(0.0f) }) });
+                               { mid, Emit(Op::Select, float3, { high, offsetAt(pieces[3]), offsetAt(pieces[2]) }),
+                                 Emit(Op::Select, float3, { low, offsetAt(pieces[1]), offsetAt(pieces[0]) }) });
             Id linear = Emit(Op::FMul, float3, { Emit(Op::FSub, float3, { stored, offsetOf }), scaleOf });
             Id wanted3 = Emit(Op::CompositeConstruct, bool3, { wanted, wanted, wanted });
             Id chosen = Emit(Op::Select, float3, { wanted3, linear, rgb });
@@ -3235,9 +3241,9 @@ namespace
         // 230 thousand into a plain 8_8_8_8. Storing the linear value instead
         // left the whole world both too dark and too saturated, which is what a
         // missing gamma encode looks like from the outside. Follows Xenia's
-        // SpirvShaderTranslator::LinearToPWLGamma (BSD-3). Alpha is not
-        // converted, and neither is anything drawn into a target that is not
-        // the gamma form.
+        // SpirvShaderTranslator::LinearToPWLGamma (BSD-3), the numbers
+        // pwl_gamma.h's (pwl::Stored). Alpha is not converted, and neither is
+        // anything drawn into a target that is not the gamma form.
         if (m_type == shader::Type::Pixel)
         {
             Id uint32 = m_module.Int(false);
@@ -3261,17 +3267,18 @@ namespace
                 auto atLeast = [&](float edge) {
                     return Emit(Op::FOrdGreaterThanEqual, bool3, { linear, splat(edge) });
                 };
-                Id high  = atLeast(512.0f / 1023.0f);
-                Id mid   = atLeast(128.0f / 1023.0f);
-                Id low   = atLeast(64.0f / 1023.0f);
-                Id scaleHigh  = Emit(Op::Select, float3, { high, splat(1023.0f / 8.0f),
-                                                                 splat(1023.0f / 4.0f) });
-                Id offsetHigh = Emit(Op::Select, float3, { high, splat(128.0f / 255.0f),
-                                                                 splat(64.0f / 255.0f) });
-                Id scaleLow   = Emit(Op::Select, float3, { low, splat(1023.0f / 2.0f),
-                                                                splat(1023.0f) });
-                Id offsetLow  = Emit(Op::Select, float3, { low, splat(32.0f / 255.0f),
-                                                                splat(0.0f) });
+                const pwl::Piece* const pieces = pwl::kPieces;
+                const auto scaleAt = [&](const pwl::Piece& piece) { return splat(pwl::kLinearSteps / piece.slope); };
+                const auto offsetAt = [&](const pwl::Piece& piece) {
+                    return splat(pwl::Offset(piece) / pwl::kStoredSteps);
+                };
+                Id high  = atLeast(pieces[3].linear / pwl::kLinearSteps);
+                Id mid   = atLeast(pieces[2].linear / pwl::kLinearSteps);
+                Id low   = atLeast(pieces[1].linear / pwl::kLinearSteps);
+                Id scaleHigh  = Emit(Op::Select, float3, { high, scaleAt(pieces[3]), scaleAt(pieces[2]) });
+                Id offsetHigh = Emit(Op::Select, float3, { high, offsetAt(pieces[3]), offsetAt(pieces[2]) });
+                Id scaleLow   = Emit(Op::Select, float3, { low, scaleAt(pieces[1]), scaleAt(pieces[0]) });
+                Id offsetLow  = Emit(Op::Select, float3, { low, offsetAt(pieces[1]), offsetAt(pieces[0]) });
                 Id scaleOf    = Emit(Op::Select, float3, { mid, scaleHigh, scaleLow });
                 Id offsetOf   = Emit(Op::Select, float3, { mid, offsetHigh, offsetLow });
                 Id stepped = Glsl450(Glsl::Trunc, float3,

@@ -468,8 +468,30 @@ A resolve does not end the submission unless the slot's arena share is half used
   shader does the same (Xenia's `LinearToPWLGamma`) when the flag in the
   draw's record is set.
 - **Linearise on read.** A fetch whose component signs say `gamma` samples
-  through an sRGB view or format, which matches the Xenos curve to within a
-  code value.
+  a texture of the title's through an sRGB format, and a resolve's copy
+  through an sRGB view, or, where `bindings::kPiecewiseReadBack` is on, as it
+  is stored with the pixel shader undoing the console's curve (the handle's
+  top bit in the draw's record asks for it). The curve is not sRGB
+  (`runtime/gpu/vulkan/pwl_gamma.h`, `ctest`'s `pwl-gamma`): the bright half
+  agrees within a seventh, the dark half comes back from an sRGB view at a
+  third to four fifths of what was drawn (stored 10 of 255 is linear 0.0098
+  on the console and 0.0030 as sRGB), at every hop of a chain of copies.
+  Xenia undoes the console's curve for every fetch that says `gamma`
+  (`PWLGammaToLinear`).
+- **Which titles.** Modern Warfare 2 and 3 blur their glow through such
+  copies: the bright parts of the scene at a quarter of its size (256x150),
+  blurred across and then down by a 14- or 16-tap pixel shader that reads
+  the copy before it through a `gamma` fetch. Those copies are nearly all
+  dark (in Modern Warfare 2's `roadkill`, 97% of the first is black and half
+  of the rest is below 64 of 255; of the blurred one, four fifths), so the
+  sRGB view returned 0.93 and 0.82 of the light the two passes were to
+  read and a third of the glow's soft edge. With the console's curve the
+  glow around a sunlit wall is up to 8 of 255 brighter and 7% of the frame
+  is brighter by 1 or more; nothing else in the frame changes. Call of
+  Duty 4 and Advanced Warfare bind no such copy in a campaign level and are
+  left on the sRGB view. The undoing runs after the sampler's filter, as
+  Xenia's does, where the console's runs before it; the two differ only
+  where a filtered texel straddles two pieces of the curve.
 - Both are required. With only one, the post chain compounds the encoding.
 - **Display colour table.** The title writes `DC_LUT_30_COLOR` 256 times from
   `DC_LUT_RW_INDEX` 0, which auto-increments, with channels selected by

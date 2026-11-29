@@ -36,6 +36,20 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   phones; the Flip 2's longest frames over v0.1.15 (`cod4-campaign`) are
   the title presenting late with the renderer idle, 76–79 ms on repeats
   ([docs/rendering.md](docs/rendering.md#pipelines)).
+- **Modern Warfare 2 and 3: the glow has its soft edge.** The glow is the
+  bright parts of the scene at a quarter size, blurred twice by a pixel
+  shader that reads the copy before it through a fetch that linearises.
+  The console undoes its own piecewise gamma curve there; the sRGB view
+  that stood in for it returned the dark values, which are most of a
+  glow, at a third to four fifths (0.93 and 0.82 of the light of the two
+  copies measured in `roadkill`). These two titles now sample the copy as
+  it is stored and undo the console's curve in the shader
+  (`bindings::kPiecewiseReadBack`): the glow round a
+  sunlit wall is up to 8 of 255 brighter, 7% of that frame brighter by 1
+  or more. Call of Duty 4 and Advanced Warfare bind no such copy and their
+  shaders are the same words as before. The curve's numbers are in one
+  place for both directions, with a test (`ctest`'s `pwl-gamma`;
+  [docs/rendering.md](docs/rendering.md#gamma)).
 - **`setup\setup.cmd` with nobody at the keyboard no longer stops at its
   first question.** Started without `-Yes` from a scheduled task, another
   program or `powershell -NonInteractive`, the script took the run for an
