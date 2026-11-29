@@ -45,7 +45,9 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   Warfare 3 share (Mesa's dump of that module shows the position as a
   constant `(nan, nan, nan, nan)`); the black screen and "not responding"
   the player described fit that abort. The position now starts defined and
-  clipped, far outside the clip volume (`shader_translator.cpp`, `vertex-position` test).
+  clipped, far outside the clip volume (`shader_translator.cpp`, `vertex-position` test),
+  in the programs with no export to the position only: every other program
+  is translated word for word as before.
   Nobody here has a Mali-G610: what was checked is the module, not a phone.
 - **A failed driver self-test names every pixel that was wrong**, not the
   first (`selftest.cpp`). A Galaxy A35's own Mali-G68 driver (r38p1) failed

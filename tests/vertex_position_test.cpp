@@ -46,6 +46,12 @@ namespace
         0x38080001, 0x1F1FF688, 0x00004000,
         0xC80F8000, 0x00000000, 0xE2000000,
     };
+    // The same with the export to the position (62) in place of interpolator 0.
+    const uint32_t kPosition[9] = {
+        0x00000000, 0x2001C400, 0x20000001,
+        0x38080001, 0x1F1FF688, 0x00004000,
+        0xC80F803E, 0x00000000, 0xE2000000,
+    };
 
     struct Module
     {
@@ -116,6 +122,25 @@ int main()
         break;
     }
     Check(first, "the position is written before the program runs");
+
+    // A program that exports the position is translated as before: nothing
+    // written ahead of its own export, so no far-away constant in the module.
+    const shader::Translation exporting =
+        shader::Translate(shader::Type::Vertex, kPosition, std::size(kPosition));
+    Check(exporting.ok, "the exporting program translates: " + exporting.error);
+    if (exporting.ok)
+    {
+        const Module e = Read(exporting.spirv);
+        const float away = 1.0e30f;
+        uint32_t awayBits;
+        std::memcpy(&awayBits, &away, 4);
+        bool far = false;
+        for (const auto& [id, bits] : e.constants) far = far || bits == awayBits;
+        Check(!far, "a program that exports the position gets no position written ahead of it");
+        bool stored = false;
+        for (const auto& [pointer, value] : e.stores) stored = stored || pointer == e.position;
+        Check(stored, "its own export writes the position");
+    }
 
     if (g_failures) return 1;
     std::printf("vertex position: ok\n");

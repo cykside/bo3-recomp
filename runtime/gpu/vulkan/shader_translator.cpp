@@ -224,6 +224,7 @@ namespace
         size_t m_blockEnd[3]{};
         void PlaceRecordLoads();
         Id m_position = 0;
+        bool m_exportsPosition = false;   // a vertex program with an export to the position (Analyze)
         Id m_vertexIndex = 0;         // the index the sequencer puts in r0.x
         Id m_interpolators[kInterpolatorCount]{};
         Id m_pointSize = 0;
@@ -546,6 +547,8 @@ namespace
                 {
                     if (dest >= kExportMemoryAddress && dest <= kExportMemoryLast)
                         m_result.writesMemory = true;
+                    else if (dest == kExportPosition)
+                        m_exportsPosition = true;
                 }
                 else
                 {
@@ -2979,8 +2982,9 @@ namespace
             // far outside the clip volume in x and y, which the window
             // transform (a scale and an offset of a few units) does not bring
             // back and which is clipped whole whatever the hardware does with
-            // a position of zero or NaN.
-            if (m_position)
+            // a position of zero or NaN. Only there: a program with an export
+            // to the position is translated as it was, word for word.
+            if (m_position && !m_exportsPosition)
             {
                 const Id away = m_module.ConstantF(1.0e30f);
                 Module::Emit(m_module.Code(), Op::Store,
