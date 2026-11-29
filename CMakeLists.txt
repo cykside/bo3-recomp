@@ -79,6 +79,9 @@ if(BUILD_TESTING)
     # Which of Advanced Warfare's executables is given which of a player's
     # packages: the rules alone, on packages the test names.
     mw3_runtime_test(content_route_test)
+    # The program of each of a title's two executables, Black Ops III's
+    # zombies among them, which its main menu starts by name.
+    mw3_runtime_test(next_title_test)
     # Which game type Advanced Warfare's multiplayer is loading, and that the
     # port's Exo Zombies bots' script is loaded in that mode's matches alone
     # (C0022).

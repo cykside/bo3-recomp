@@ -336,10 +336,41 @@ PPC_FUNC(__imp__XamUserAreUsersFriends)
 
 PPC_FUNC(__imp__XamUserCreateStatsEnumerator){ ctx.r3.u64 = X_ERROR_NOT_FOUND; }
 
+#if defined(BO3_TITLE)
+namespace
+{
+    // Black Ops III's Play Online asks for a profile on Xbox LIVE, and takes
+    // no answer for none: the menu stays as it was, and nothing says why.
+    // Signed in, it wants the publisher's title storage and lobby servers
+    // before its menus, which nothing here stands in for (online::Live), so
+    // the player is told where the other players are: Find LAN Game lists
+    // the games of everyone the online service reaches, a relay's included.
+    // Said by the title itself, as the error its next frame raises.
+    constexpr uint32_t kSigninOnlineOnly = 0x2;   // XSSUI_FLAGS_SHOWONLYONLINEENABLED
+    constexpr char kPlayOnlineText[] =
+        "Play Online needs the publisher's servers, which this port does not stand in for yet. "
+        "To play with other people choose FIND LAN GAME: it lists the games hosted on the network "
+        "chosen in the port's settings, its online server included.";
+    static_assert(sizeof kPlayOnlineText <= T_LIVE_ERROR_ROOM);
+
+    bool SayPlayOnlineIsShut(uint32_t flags)
+    {
+        if (!(flags & kSigninOnlineOnly) || online::Live()) return false;
+        std::memcpy(GuestPtr<char>(T_DATA_LiveErrorText), kPlayOnlineText, sizeof kPlayOnlineText);
+        *GuestPtr<uint8_t>(T_DATA_LiveErrorPending) = 1;
+        LOGI("online: Play Online was chosen; the title says where the other players are (Find LAN Game)");
+        return true;
+    }
+}
+#endif
+
 // (panes, flags). The console's sign-in screen, which is signin.h's here; the
 // title hears of what was chosen as a change of who is signed in.
 PPC_FUNC(__imp__XamShowSigninUI)
 {
+#if defined(BO3_TITLE)
+    if (SayPlayOnlineIsShut(ctx.r4.u32)) { ctx.r3.u64 = X_ERROR_SUCCESS; return; }
+#endif
     signin::Ask();
     ctx.r3.u64 = X_ERROR_SUCCESS;
 }

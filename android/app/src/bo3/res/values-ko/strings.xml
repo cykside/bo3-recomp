@@ -23,4 +23,5 @@
     <string name="dlc_packs_missing">아직 없는 항목: %1$s. 게임에는 둘 다 필요해요. 하나라도 없으면 필수 콘텐츠를 다운로드해야 한다는 메시지만 나오는데, 여기서는 아무것도 다운로드되지 않아요. 둘 다 무료이고 콘솔 하드 디스크의 맵 팩 옆, Content\\0000000000000000\\4156091D\\00000002에 있어요(콘솔이 타이틀 업데이트와 함께 받아 둔 파일이에요). 같은 방법으로 여기에 추가해 주세요.</string>
     <string name="dlc_nothing_found_update">선택한 파일 중에 Black Ops III 패키지가 없어요. 패키지는 확장자가 없고 이름이 영문자와 숫자로 된 파일로, 콘솔 하드 디스크의 Content\\0000000000000000\\4156091D에 있어요.</string>
     <string name="disclaimer">비공식 앱입니다. ACTIVISION, TREYARCH, MICROSOFT와 관련이 없습니다.</string>
+    <string name="network_mode_hint">온라인과 LAN 모두 게임의 Find LAN Game 메뉴에 다른 플레이어의 게임을 표시해요. 거기서 직접 호스트하거나 목록에서 참여하세요. 다음에 게임을 시작할 때 적용돼요.</string>
 </resources>

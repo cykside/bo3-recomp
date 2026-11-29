@@ -77,11 +77,12 @@ class GameActivity : AppCompatActivity(), NativeListener {
         get() = title == Title.MULTIPLAYER
 
     /**
-     * A run that reaches other players: a multiplayer, or the campaign
+     * A run that reaches other players: a networked title (every
+     * multiplayer, both of Black Ops III's executables), or the campaign
      * executable of an app whose co-operative modes are in it.
      */
     private val hasNetwork: Boolean
-        get() = isMultiplayer || Title.coopOnline
+        get() = title.networked || Title.coopOnline
 
     /** A multiplayer run of an app whose multiplayer has bots. */
     private val hasBots: Boolean
@@ -379,7 +380,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 // Other copies heard on the network (multiplayer only). Zero
                 // with a friend hosting beside this phone means discovery is
                 // not arriving -- same WiFi, firewall, hotspot; see the guide.
-                val lanPeers = if (isMultiplayer) {
+                val lanPeers = if (title.networked) {
                     try {
                         NativeBridge.nativeLanPeers()
                     } catch (_: Throwable) {
@@ -457,7 +458,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
                         append("  •  ").append(getString(R.string.hud_scene, statsValues[11].roundToInt())).append('\n')
                         val limit = limitText()
                         if (limit.isNotEmpty()) line(getString(R.string.hud_limit, limit))
-                        if (isMultiplayer) {
+                        if (title.networked) {
                             append('\n').append(getString(R.string.hud_section_network)).append('\n')
                             line(getString(R.string.hud_lan, lanPeers))
                         }
@@ -2474,7 +2475,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 then()
             }
             val prefs = Prefs(activity)
-            if (title != Title.MULTIPLAYER || prefs.playerNameAsked || prefs.networkMode == Prefs.NETWORK_OFF) {
+            if (!title.networked || prefs.playerNameAsked || prefs.networkMode == Prefs.NETWORK_OFF) {
                 go()
                 return
             }

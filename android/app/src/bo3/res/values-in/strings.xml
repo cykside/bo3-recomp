@@ -23,4 +23,5 @@
     <string name="dlc_packs_missing">Masih kurang: %1$s. Game memerlukan keduanya: tanpa salah satunya, game hanya memberi tahu bahwa konten wajib harus diunduh, dan di sini tidak ada yang bisa diunduh. Keduanya gratis dan ada di hard disk konsol Anda di samping map pack, di Content\\0000000000000000\\4156091D\\00000002 (konsol mengunduhnya bersama title update); tambahkan di sini dengan cara yang sama.</string>
     <string name="dlc_nothing_found_update">Tidak ada satu pun file tersebut yang merupakan paket Black Ops III. Paket berupa file tanpa ekstensi, dengan nama dari huruf dan angka, di Content\\0000000000000000\\4156091D di hard disk konsol.</string>
     <string name="disclaimer">TIDAK RESMI. TIDAK BERAFILIASI DENGAN ACTIVISION, TREYARCH, ATAU MICROSOFT.</string>
+    <string name="network_mode_hint">Online dan LAN sama-sama menampilkan game pemain lain di menu Find LAN Game game: host game di sana, atau bergabung dari daftarnya. Berlaku saat game dijalankan berikutnya.</string>
 </resources>

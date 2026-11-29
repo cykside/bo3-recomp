@@ -23,4 +23,5 @@
     <string name="dlc_packs_missing">Hâlâ eksik: %1$s. Oyun ikisine de ihtiyaç duyuyor: biri olmazsa oyun sadece gerekli içeriğin indirilmesi gerektiğini söyler ve burada hiçbir şey indirilmez. Ücretsizler ve konsolunun sabit diskinde harita paketlerinin yanında, Content\\0000000000000000\\4156091D\\00000002 içinde duruyorlar (konsol bunları başlık güncellemesiyle birlikte indirdi); onları da buraya aynı şekilde ekle.</string>
     <string name="dlc_nothing_found_update">Bu dosyaların hiçbiri bir Black Ops III paketi değil. Paketler, konsolun sabit diskindeki Content\\0000000000000000\\4156091D içinde bulunan, uzantısız ve adları harf ile rakamlardan oluşan dosyalardır.</string>
     <string name="disclaimer">RESMİ DEĞİLDİR. ACTIVISION, TREYARCH VEYA MICROSOFT İLE BAĞLANTISI YOKTUR.</string>
+    <string name="network_mode_hint">Çevrim içi ve LAN, diğer oyuncuların oyunlarını oyunun Find LAN Game menüsünde gösterir: orada bir oyun kur ya da listeden birine katıl. Oyun bir sonraki başlatılışında etkinleşir.</string>
 </resources>

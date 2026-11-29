@@ -41,4 +41,5 @@
     <string name="dlc_packs_missing">Still missing: %1$s. The game needs both: without one the title only tells you that required content has to be downloaded, and nothing downloads here. They are free and on your console\'s hard disk beside the map packs, in Content\\0000000000000000\\4156091D\\00000002 (the console fetched them with the title update); add them here the same way.</string>
     <string name="dlc_nothing_found_update">None of those files is a Black Ops III package. They are files without an extension, with names of letters and digits, in Content\\0000000000000000\\4156091D on the console\'s hard disk.</string>
     <string name="disclaimer">UNOFFICIAL. NOT AFFILIATED WITH ACTIVISION, TREYARCH OR MICROSOFT.</string>
+    <string name="network_mode_hint">Online and LAN both show other players\u2019 games in the game\u2019s Find LAN Game menu: host one there, or join one from its list. Takes effect the next time the game starts.</string>
 </resources>

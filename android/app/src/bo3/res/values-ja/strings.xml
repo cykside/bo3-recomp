@@ -23,4 +23,5 @@
     <string name="dlc_packs_missing">まだ足りないもの：%1$s。両方とも必要です。片方でも欠けると、必要なコンテンツのダウンロードを求められるだけで、ここではダウンロードできません。どちらも無料で、本体ハードディスクのマップパックと同じ場所、Content\\0000000000000000\\4156091D\\00000002 にあります（タイトルアップデートと一緒に本体が取得済みです）。同じ方法でここに追加してください。</string>
     <string name="dlc_nothing_found_update">選択したファイルに Black Ops III のパッケージはありません。パッケージは拡張子のない英数字の名前のファイルで、本体ハードディスクの Content\\0000000000000000\\4156091D にあります。</string>
     <string name="disclaimer">非公式アプリです。ACTIVISION、TREYARCH、MICROSOFTとは一切関係ありません。</string>
+    <string name="network_mode_hint">オンラインでも LAN でも、ゲームの Find LAN Game メニューに他のプレイヤーのゲームが表示されます。そこでホストするか、一覧から参加してください。次回ゲーム起動時に反映されます。</string>
 </resources>

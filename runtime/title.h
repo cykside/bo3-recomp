@@ -273,6 +273,11 @@
 #define T_DB_POOL_EXHAUSTED_LINE 1407u
 #define T_Lua_Error            8250F840
 #define T_Lua_Require          82501420
+// The multiplayer's T_DATA_LiveError below, as that executable has it
+// (sub_8253E780).
+#define T_DATA_LiveErrorText    0x83A0E430u
+#define T_DATA_LiveErrorPending 0x8358FC97u
+#define T_LIVE_ERROR_ROOM       0x400u
 #define T_D3D_Present          826EAD10   // the one caller of VdSwap
 #define T_D3D_ArenaWait        826F0530
 #define T_DEV_PresentInterval  14000u     // the flip packet writer, sub_826EA850
@@ -340,6 +345,14 @@
 // screen's edges.
 #define T_SAFE_AREA_PROFILE_SAVE  "user_settings"
 #define T_SAFE_AREA_FRESH_PROFILE "setprofile safeAreaTweakable_horizontal 1;setprofile safeAreaTweakable_vertical 1"
+// An error raised on the next frame: 0x400 bytes of text and a byte that says
+// it is waiting, which the frame's Live step (8254D940) clears as it raises
+// the text with Com_Error (live.cpp:1330). sub_8253F638 writes both where the
+// frame cannot be left at once, which is how "Could not download required
+// information from title storage" is said.
+#define T_DATA_LiveErrorText    0x839CB878u
+#define T_DATA_LiveErrorPending 0x8355EAAEu
+#define T_LIVE_ERROR_ROOM       0x400u
 // Cbuf_AddText(local client, text): the "p<digit> " prefix parse (112, 80,
 // 48, 32) the other titles' have, then the text appended to the client's
 // buffer; "exec %s\n" and the button configurations are queued through it.

@@ -167,7 +167,7 @@ hardware is untested.
 | Multiplayer: the other maps and modes | ⚠️ | on Windows all 16 maps and every mode the 360 has load and play; on the phones only Combine, Spire and Rise were played (Rise: 57.1 on the Flip 2, 110.9 on the Thor, 27 November) |
 | Freerun | ✅ | all four courses on the Flip 2, 56.8 to 57.3 FPS; the first on the Thor, 110.5 (27 November) |
 | Looking by touch | ✅ | both phones: a 2 cm swipe turned the view 26 degrees of the 26 asked, slow or as a flick |
-| Two players, LAN or the project's server | ⚠️ | two copies on Windows joined one match on Combine, directly and through the server; not tried on phones. No Play Online playlist exists |
+| Two players, LAN or the project's server | ⚠️ | two copies on Windows met in **Find LAN Game** and played a match on Combine, and a Zombies match on Shadows of Evil, through the project's server; not tried between two phones. **Play Online** says it is not available and points to Find LAN Game |
 
 ## Known limits
 
@@ -181,7 +181,11 @@ This is a first release. What has **not** been shown:
 - **A thin streak from a zombie's head** shows for one frame now and then in
   Shadows of Evil (one to nine frames in a match of 4,000 on the Flip 2).
 - **Online play is the project's own server or your own network**, not Xbox
-  LIVE.
+  LIVE: one player opens **Multiplayer** or **Zombies** (a lobby), the
+  others choose **Find LAN Game** and join it from the list. With *Online*
+  chosen in the app's Settings (the default) the list has every lobby on
+  the project's server. **Play Online** needs the publisher's servers and
+  only says so.
 - **Only two devices have run it.** Anything that is not a Snapdragon with an
   Adreno GPU may not start at all.
 

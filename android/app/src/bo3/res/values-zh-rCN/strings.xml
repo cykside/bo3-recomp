@@ -23,4 +23,5 @@
     <string name="dlc_packs_missing">仍然缺少：%1$s。这两个游戏都需要：缺少任何一个，游戏只会提示你需要下载必要内容，而这里无法下载任何东西。它们是免费的，就在主机硬盘上地图包旁边的 Content\\0000000000000000\\4156091D\\00000002 中（主机下载标题更新时一并获取了它们）；用同样的方法添加到这里即可。</string>
     <string name="dlc_nothing_found_update">这些文件都不是 Black Ops III 的内容包。内容包是没有扩展名、名称由字母和数字组成的文件，位于主机硬盘上的 Content\\0000000000000000\\4156091D 中。</string>
     <string name="disclaimer">非官方。与 ACTIVISION、TREYARCH 或 MICROSOFT 无关。</string>
+    <string name="network_mode_hint">在线和局域网模式都会在游戏的 Find LAN Game 菜单中显示其他玩家的游戏：你可以在那里主持游戏，或从列表中加入。下次启动游戏时生效。</string>
 </resources>

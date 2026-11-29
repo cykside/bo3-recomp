@@ -1,6 +1,7 @@
 #include "install.h"
 #include "crypto.h"
 #include "xex.h"
+#include "next_title.h"
 #include "spawn.h"
 #include "../log.h"
 
@@ -123,18 +124,11 @@ namespace
 #endif
     }
 
-    // The program of each of the title's executables, beside this one.
-    const char* ProgramFor(const std::string& xex)
-    {
-#ifdef _WIN32
-        if (xex == "default.xex") return "mw2-sp.exe";
-        if (xex == "default_mp.xex") return "mw2-mp.exe";
+#if defined(BO3_TITLE)
+    constexpr bool kBlackOps3 = true;
 #else
-        if (xex == "default.xex") return "mw2-sp";
-        if (xex == "default_mp.xex") return "mw2-mp";
+    constexpr bool kBlackOps3 = false;
 #endif
-        return nullptr;
-    }
 
     constexpr const char* kLaunchDataVariable = "MW2_LAUNCH_DATA";
     bool g_playerStart = false;
@@ -1196,7 +1190,7 @@ namespace
 void install::StartNextTitle()
 {
     if (g_nextTitle.empty()) return;
-    const char* program = ProgramFor(g_nextTitle);
+    const char* program = ProgramFor(g_nextTitle, kBlackOps3);
     if (!program) { LOGE("the title asked for %s, which is not one of its executables", g_nextTitle.c_str()); return; }
 #ifdef MW2_ANDROID
     // The app is what starts a run here, and it holds the other executable's
