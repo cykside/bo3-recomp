@@ -34,7 +34,8 @@ import java.nio.channels.FileChannel
  * "fd:<number>".
  */
 internal class DiscImage(private val channel: FileChannel) {
-    private val base: Long
+    /** Where the game's partition starts in the image: 0 for an image of the partition alone. */
+    val base: Long
     private val root: ByteBuffer
 
     init {
@@ -85,10 +86,11 @@ internal class DiscImage(private val channel: FileChannel) {
     class Found(val games: List<File>, val installs: List<File>)
 
     /**
-     * The entry [name] of the folder [table]: where it starts in the image
-     * and its size, of a file or (with [directory]) of a folder.
+     * Every entry of the folder [table], as (its name, whether it is a
+     * folder, where it starts in the image, its size), until [visit] says
+     * it has what it wanted.
      */
-    private fun entry(table: ByteBuffer, name: String, directory: Boolean): Pair<Long, Long>? {
+    private inline fun each(table: ByteBuffer, visit: (String, Boolean, Long, Long) -> Boolean) {
         // The folder is a binary tree of entries, each at four times its
         // number; walked whole, so its order need not be trusted.
         val pending = ArrayDeque(listOf(0))
@@ -104,14 +106,59 @@ internal class DiscImage(private val channel: FileChannel) {
             if (left != 0) pending.addLast(left)
             if (right != 0) pending.addLast(right)
             val folder = table.get(at + 12).toInt() and 0x10 != 0
-            val entry = String(table.array(), at + 14, length, Charsets.ISO_8859_1)
-            if (folder == directory && entry.equals(name, ignoreCase = true)) {
-                val sector = table.getInt(at + 4).toLong() and 0xFFFFFFFFL
-                val size = table.getInt(at + 8).toLong() and 0xFFFFFFFFL
-                return Pair(base + sector * SECTOR, size)
+            val name = String(table.array(), at + 14, length, Charsets.ISO_8859_1)
+            val sector = table.getInt(at + 4).toLong() and 0xFFFFFFFFL
+            val size = table.getInt(at + 8).toLong() and 0xFFFFFFFFL
+            if (visit(name, folder, base + sector * SECTOR, size)) return
+        }
+    }
+
+    /**
+     * The entry [name] of the folder [table]: where it starts in the image
+     * and its size, of a file or (with [directory]) of a folder.
+     */
+    private fun entry(table: ByteBuffer, name: String, directory: Boolean): Pair<Long, Long>? {
+        var found: Pair<Long, Long>? = null
+        each(table) { entry, folder, at, size ->
+            if (folder == directory && entry.equals(name, ignoreCase = true)) found = Pair(at, size)
+            found != null
+        }
+        return found
+    }
+
+    /** The image's length in bytes. */
+    fun size(): Long = try {
+        channel.size()
+    } catch (error: IOException) {
+        throw DiscRefusal.unreadable(error)
+    }
+
+    /**
+     * Where the last byte of the disc's files and folders ends, counted from
+     * the image's start: what the image needs to be at least to hold the
+     * whole disc. An image shorter than this was cut short -- a download or
+     * a copy that did not finish -- whatever layout it has; one that was
+     * rebuilt or trimmed still holds all of it. Only the folders are read,
+     * a few hundred small reads.
+     */
+    fun farthest(): Long {
+        var far = 0L
+        val folders = ArrayDeque(listOf(root))
+        var tables = 0
+        while (folders.isNotEmpty() && ++tables <= MOST_TABLES) {
+            each(folders.removeLast()) { _, folder, at, size ->
+                far = maxOf(far, at + size)
+                if (folder && size in 1..(1L shl 24)) {
+                    try {
+                        folders.addLast(read(at, size.toInt()))
+                    } catch (_: DiscRefusal.NotThisGame) {
+                        // A folder past the image's end: its own end is already counted.
+                    }
+                }
+                false
             }
         }
-        return null
+        return far
     }
 
     /** The folder at [path] below the root ("" is the root), or null when the image has none. */
@@ -350,5 +397,8 @@ internal class DiscImage(private val channel: FileChannel) {
         const val SMALLEST = 500_000_000L
         private const val DEEPEST = 4
         private const val MOST_FOLDERS = 3000
+
+        /** The folders [farthest] reads at most: the largest disc of these games has 287. */
+        private const val MOST_TABLES = 20_000
     }
 }

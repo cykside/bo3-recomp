@@ -904,6 +904,59 @@ Late frames in the half minute after the load: none from the device's storage or
 | **Installation fails partway** | Insufficient storage space. | Ensure at least 8 GB of free storage is available on internal storage. |
 | **"The game is not built yet"**, or "The game could not start: the game code is not on this device" in an older app | The app is published without the game's code, which is built from the player's disc ([game-library.md](game-library.md)). | The launcher's large button builds it on the device; `setup\setup.cmd` on a PC with the device connected over USB is the other way. The log says `app: the run was not started: ...` and `game code: ... is not installed`. |
 | **Log inspection** | Debugging game launch or crashes. | The in-app Log viewer's **Share**, or `/sdcard/Android/data/com.mw2.recomp.sp/files/game.log` via ADB. |
+| **The game quits a few seconds in and the launcher says "The game could not read your disc image"** | The title could not read part of its disc and reported a dirty disc ([a disc read error](#a-disc-read-error-dirty-disc)). | Make the .iso file again from your own disc and pick it in Repair / rebuild. |
+
+### A disc read error ("dirty disc")
+
+A title that cannot read a file it needs from its disc calls
+`XamShowDirtyDiscErrorUI` and quits; the runtime logs `[E] the title reported
+a dirty disc and asked for the error UI` (`runtime/kernel/xam.cpp`) and the
+run's process ends by itself with exit code 0. The app used to close without
+a word, and players whose images were damaged, cut short or repacked by a
+download site (C0033, C0035, C0050, on four different chips) took it for the
+graphics driver.
+
+**On the launcher** (`DirtyDisc.kt`). Each time the launcher comes back it
+reads the newest run in `game.log`; a run that logged the line is told of
+once (by its process id, `Prefs.dirtyDiscSeen`): the game could not read part
+of the .iso file, the image is damaged, incomplete or not a copy of the
+supported disc, it is not the driver or the phone, and what to do (make the
+image again from your own disc), with the supported disc's size and the size
+of each image the game is played from. **View log** opens the log; **Choose
+another file** opens the setup or the install screen. When the setup found
+every image identical to the supported disc by its SHA-256, the message says
+so instead (the image is not the cause) and asks for the log. In 14
+languages, for all seven games: the line is the shared runtime's.
+
+**In the setup** (`DiscCheck.kt`). A picked image of a supported version is
+held to the supported disc before it is set up (`SetupActivity`, and the
+install screen's Begin):
+
+| Game | Whole image (bytes) | Game partition starts at | Game partition alone (bytes) |
+|---|---|---|---|
+| Modern Warfare 2 | 7,838,695,424 | `0xFD90000` | 7,572,815,872 |
+| Modern Warfare 3 | 8,738,846,720 | `0x2080000` | 8,704,768,000 |
+| Call of Duty 4 | 7,835,492,352 | `0xFD90000` | 7,569,612,800 |
+| Advanced Warfare (each disc) | 8,738,846,720 | `0x2080000` | 8,704,768,000 |
+| Black Ops III | 8,738,846,720 | `0x2080000` | 8,704,768,000 |
+
+
+Checked: the image's size against both layouts, at the partition's offset;
+and that every file and folder of the disc lies inside the image
+(`DiscImage.farthest`, which reads only the folders: 3 to 287 of them). An image
+of neither size, or one cut short (the warning says by how many bytes), is
+warned about with what was checked; **Use it anyway** takes it, since an
+image rebuilt or trimmed by a tool can hold the same files, and the
+executables are checked by their own hashes regardless (`DiscRefusal`). What
+was found goes to the setup's report either way.
+
+Then, for an image of the whole disc's size, `DiscHash` compares its SHA-256
+with the image these apps were made with (one per disc, `DiscCheck.disc`) in
+the background, with its progress and its verdict on the setup's screen; a
+run started meanwhile stops it, and it starts again from the setup. The
+verdict is kept per image and size (`Prefs.discHashes`). A mismatch is not a
+refusal: another pressing of the disc can differ. An image of the game
+partition alone cannot be compared this way, and its line is not shown.
 
 ### A run that shows nothing
 

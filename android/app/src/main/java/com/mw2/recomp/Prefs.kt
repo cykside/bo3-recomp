@@ -626,6 +626,16 @@ class Prefs(context: Context) {
         get() = store.getString(KEY_DRIVER_RESCUE_KEPT, "") ?: ""
         set(value) = store.edit().putString(KEY_DRIVER_RESCUE_KEPT, value).commit().let { }
 
+    /** What the disc images' SHA-256 said (DiscHash.format): a line each of image, size and verdict. */
+    var discHashes: String
+        get() = store.getString(KEY_DISC_HASHES, "") ?: ""
+        set(value) = store.edit().putString(KEY_DISC_HASHES, value).commit().let { }
+
+    /** The process of the last run whose dirty disc the launcher has told the player of (DirtyDisc), or 0. */
+    var dirtyDiscSeen: Int
+        get() = store.getInt(KEY_DIRTY_DISC_SEEN, 0)
+        set(value) = store.edit().putInt(KEY_DIRTY_DISC_SEEN, value).commit().let { }
+
     /** When the catalog was last asked for online. */
     var driverCatalogAt: Long
         get() = store.getLong(KEY_DRIVER_CATALOG_AT, 0)
@@ -1023,6 +1033,8 @@ class Prefs(context: Context) {
         private const val KEY_DRIVER_RUN_END_SEEN = "driverRunEndSeen"
         private const val KEY_DRIVER_STREAK = "driverStreak"
         private const val KEY_DRIVER_RESCUE_KEPT = "driverRescueKept"
+        private const val KEY_DISC_HASHES = "discHashes"
+        private const val KEY_DIRTY_DISC_SEEN = "dirtyDiscSeen"
         private const val KEY_DRIVER_CATALOG_AT = "driverCatalogAt"
         private const val KEY_DRIVER_CHECKS = "driverChecks"
         private const val KEY_GAME_DIR = "gameDirectory"
