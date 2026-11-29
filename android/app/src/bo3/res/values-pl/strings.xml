@@ -3,6 +3,8 @@
 <resources>
     <string name="title_campaign">TRYB WIELOOSOBOWY</string>
     <string name="title_multiplayer">ZOMBIE</string>
+    <string name="setup_build_sentence">Aplikacja buduje teraz %1$s z twojej płyty i aktualizacji 5, tutaj na tym urządzeniu. Zawiera tryb wieloosobowy i zombie. Trwa to około 8 minut na AYN Thor i 14 na Retroid Pocket Flip 2. Jeśli Android zapyta o powiadomienia, zezwól na nie: pokazują postęp budowania.</string>
+    <string name="setup_build_sentence_tools">Aplikacja buduje teraz %1$s z twojej płyty i aktualizacji 5, tutaj na tym urządzeniu. Zawiera tryb wieloosobowy i zombie. Trwa to około 8 minut na AYN Thor i 14 na Retroid Pocket Flip 2.\n\nZa pierwszym razem aplikacja pobiera narzędzia do budowania (ok. 45 MB), a Android zada trzy pytania. Powiadomienia: dotknij Zezwól. Instalowanie nieznanych aplikacji: dotknij Ustawienia, włącz Zezwalaj z tego źródła i wróć tutaj. Zainstalować tę aplikację: dotknij Zainstaluj.</string>
     <string name="game_code_missing">Kodu gry nie ma na tym urządzeniu. Powstaje tutaj z twojej płyty i aktualizacji 5: Dodaj DLC pobiera aktualizację i go buduje.</string>
     <string name="build_code_missing">Kodu gry nie ma jeszcze na tym urządzeniu: powstaje z twojej płyty i aktualizacji 5.\nDodaj DLC go buduje i pokazuje postęp; trwa to kilka minut i działa w tle.</string>
     <string name="status_update_needed">Black Ops III na tej konsoli uzupełniają aktualizacja 5 oraz Compatibility Packs 1 i 2: sama płyta nie ma żadnej mapy.\nWybierz Dodaj DLC i wskaż folder Content\\0000000000000000\\4156091D skopiowany z dysku twojego Xbox 360. Kod gry zostanie wtedy zbudowany z twojej płyty i aktualizacji, tutaj, na tym urządzeniu.</string>

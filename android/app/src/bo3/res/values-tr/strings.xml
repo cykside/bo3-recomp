@@ -3,6 +3,8 @@
 <resources>
     <string name="title_campaign">ÇOK OYUNCULU</string>
     <string name="title_multiplayer">ZOMBİLER</string>
+    <string name="setup_build_sentence">Uygulama şimdi %1$s oyununu diskinden ve 5. oyun güncellemesinden, bu cihazda derliyor. Çok oyunculu ve zombiler ikisi de dahil. AYN Thor\'da yaklaşık 8, Retroid Pocket Flip 2\'de 14 dakika sürer. Android bildirimler için sorarsa izin ver: derlemenin ne kadar ilerlediğini gösterirler.</string>
+    <string name="setup_build_sentence_tools">Uygulama şimdi %1$s oyununu diskinden ve 5. oyun güncellemesinden, bu cihazda derliyor. Çok oyunculu ve zombiler ikisi de dahil. AYN Thor\'da yaklaşık 8, Retroid Pocket Flip 2\'de 14 dakika sürer.\n\nİlk seferde uygulama derleme araçlarını indirir (yaklaşık 45 MB) ve Android üç şey sorar. Bildirimler: İzin ver\'e dokun. Bilinmeyen uygulamaları yükleme: Ayarlar\'a dokun, Bu kaynaktan izin ver\'i aç, sonra buraya dön. Bu uygulamayı yükle: Yükle\'ye dokun.</string>
     <string name="game_code_missing">Oyun kodu bu cihazda yok. Kendi diskinden ve 5. oyun güncellemesinden burada oluşturulur: DLC ekle güncellemeyi alır ve derler.</string>
     <string name="build_code_missing">Oyun kodu henüz bu cihazda yok: kendi diskinden ve 5. oyun güncellemesinden oluşturulur.\nDLC ekle onu derler ve ne kadar ilerlediğini gösterir; birkaç dakika sürer ve arka planda devam eder.</string>
     <string name="status_update_needed">Bu konsoldaki Black Ops III, 5. oyun güncellemesi ve Compatibility Pack 1 ile 2 ile tamamlanır: disk tek başına hiç harita içermez.\nDLC ekle\'yi seç ve Xbox 360\'ının sabit diskinden kopyalanan Content\\0000000000000000\\4156091D klasörünü göster. Ardından oyun kodu diskinden ve güncellemeden burada, bu cihazda derlenir.</string>

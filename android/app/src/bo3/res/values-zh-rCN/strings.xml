@@ -3,6 +3,8 @@
 <resources>
     <string name="title_campaign">多人游戏</string>
     <string name="title_multiplayer">僵尸模式</string>
+    <string name="setup_build_sentence">应用现在会在这台设备上用你的光盘和第 5 版游戏更新构建 %1$s，包含多人游戏和僵尸模式。在 AYN Thor 上约需 8 分钟，在 Retroid Pocket Flip 2 上约需 14 分钟。如果 Android 询问通知权限，请允许：通知会显示构建进度。</string>
+    <string name="setup_build_sentence_tools">应用现在会在这台设备上用你的光盘和第 5 版游戏更新构建 %1$s，包含多人游戏和僵尸模式。在 AYN Thor 上约需 8 分钟，在 Retroid Pocket Flip 2 上约需 14 分钟。\n\n首次构建时，应用会下载构建工具（约 45 MB），Android 会询问三件事。通知：点按“允许”。安装未知应用：点按“设置”，开启“允许来自此来源的应用”，然后回到这里。安装此应用：点按“安装”。</string>
     <string name="game_code_missing">此设备上没有游戏代码。它需要在这里用你自己的光盘和第 5 版游戏更新生成：通过“添加 DLC”导入更新并进行构建。</string>
     <string name="build_code_missing">此设备上还没有游戏代码：它需要用你自己的光盘和第 5 版游戏更新生成。\n“添加 DLC”会进行构建并显示进度；需要几分钟，可在后台进行。</string>
     <string name="status_update_needed">在这台主机上，Black Ops III 需要第 5 版游戏更新以及兼容包 1 和 2 才完整：仅有光盘是没有地图的。\n请选择“添加 DLC”，并指向从你的 Xbox 360 硬盘中复制出来的文件夹 Content\\0000000000000000\\4156091D。随后游戏代码会在此设备上用你的光盘和更新构建。</string>

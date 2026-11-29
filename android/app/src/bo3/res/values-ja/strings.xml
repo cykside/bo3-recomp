@@ -3,6 +3,8 @@
 <resources>
     <string name="title_campaign">マルチプレイヤー</string>
     <string name="title_multiplayer">ゾンビ</string>
+    <string name="setup_build_sentence">これからディスクとタイトルアップデート5を使って、この端末上で%1$sをビルドします。マルチプレイヤーとゾンビの両方が含まれます。AYN Thorで約8分、Retroid Pocket Flip 2で約14分かかります。Androidから通知について聞かれたら、許可してください。ビルドの進み具合が表示されます。</string>
+    <string name="setup_build_sentence_tools">これからディスクとタイトルアップデート5を使って、この端末上で%1$sをビルドします。マルチプレイヤーとゾンビの両方が含まれます。AYN Thorで約8分、Retroid Pocket Flip 2で約14分かかります。\n\n初回は、アプリがビルドツール（約45 MB）をダウンロードし、Androidから3つ確認されます。通知：「許可」をタップ。提供元不明のアプリのインストール：「設定」をタップし、「この提供元のアプリを許可」をオンにしてここに戻ります。このアプリのインストール：「インストール」をタップ。</string>
     <string name="game_code_missing">このデバイスにゲームコードがありません。お持ちのディスクとタイトルアップデート5からここで作成します：「DLCを追加」でアップデートを読み込み、ビルドします。</string>
     <string name="build_code_missing">このデバイスにはまだゲームコードがありません。お持ちのディスクとタイトルアップデート5から作成します。\n「DLCを追加」でビルドし、進行状況を表示します。数分かかり、バックグラウンドで続行します。</string>
     <string name="status_update_needed">このゲーム機版の Black Ops III は、タイトルアップデート5と Compatibility Pack 1・2 で完成します。ディスクだけではマップがありません。\n「DLCを追加」を選び、Xbox 360 のハードディスクからコピーした Content\\0000000000000000\\4156091D フォルダーを指定してください。その後、ディスクとアップデートからこのデバイス上でゲームコードをビルドします。</string>

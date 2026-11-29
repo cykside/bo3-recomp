@@ -46,7 +46,7 @@ No PC is needed to build, but you need two things off your own Xbox 360:
    hashes, and says by name what is still missing or what is not a Black
    Ops III package.
 4. **Build the game.** Tap **BUILD THE GAME** and wait: about 8 minutes on
-   the AYN Thor and 15 on the Retroid Pocket Flip 2. The multiplayer and the
+   the AYN Thor and 14 on the Retroid Pocket Flip 2. The multiplayer and the
    zombies are built together. The first time, Android asks to allow
    notifications and to install the app's build tools: the screen says what
    to tap. Keep the charger in; you can leave the app, and a notification
