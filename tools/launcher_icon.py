@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the desktop launcher's icon from the project's own emblem, the one the
-Android apps use (android/app/src/main/res/drawable/ic_launcher_foreground.xml):
-a reticle ring with four ticks around three stencil bars, on gunmetal. The
+Android apps had before tools/app_icons.py drew one for each game: a reticle
+ring with four ticks around three stencil bars, on gunmetal. The
 left half takes the campaign's amber, the right half multiplayer's green.
 Nothing of the game's goes into it.
 
