@@ -18,6 +18,28 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   the reports) ([android.md](docs/android.md#the-guided-setup-setupkt-setupactivitykt)).
 
 ### Fixed
+- **exit() from a driver or the title ends the run with a report instead of
+  a crash in Android's audio library (C0057), untested on the phone.** A
+  Retroid Pocket 4 Pro (Mali-G77, Android 13) on its own Vulkan driver died
+  of SIGSEGV on a binder thread in `libaudioclient_aidl_conversion.so`,
+  reading the audio-format table at address 0x1c8: bucket 57 of 97 in a
+  table whose buckets were gone, which is what C++ leaves after the table's
+  destructor. Only exit() runs those destructors, and it runs them while
+  every other thread carries on; the runtime never calls it (it ends with
+  `_exit`, the app kills its process), and the same log has the Mali
+  compiler's instruction-selection dump ending `In function:
+  __start__position_shader` (LLVM's `Cannot select` error), which LLVM up
+  to release 10 follows with exit(1) (abort() from 11 on; which one this
+  driver has is not known). Now every audio
+  stream that opens, and a second later, registers a handler that runs
+  before those destructors: exit() from anywhere logs "exit() was called"
+  with the caller's backtrace and the end-of-run reports, and the process
+  ends with exit code 6 without destructors (`exit_guard.h`,
+  `android/audio.cpp`; the guest's KeBugCheck and HalReturnToFirmware end
+  with 6 too, not 4 and 0). The run still ends; what changes is that it no
+  longer crashes in the audio library, and the log names who ended it. An
+  error the audio stream reports after it was closed no longer reopens it.
+  Checked with `exit-guard-test` on the PC, not on a phone.
 - **A game with no network chosen listens on the loopback only, and Windows
   no longer asks about it.** With `MW2_NETWORK` unset or `none`, every
   title's sockets were bound to the address it asked for, 0.0.0.0 (Call of

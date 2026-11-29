@@ -14,7 +14,10 @@
 #ifdef MW2_ANDROID
 
 #include "android.h"
+#include "../crash.h"
+#include "../exit_guard.h"
 #include "../log.h"
+#include "../platform.h"
 
 #include <aaudio/AAudio.h>
 #include <dlfcn.h>
@@ -93,7 +96,9 @@ namespace
     };
 
     std::mutex g_streamLock;          // opening and closing only
-    AAudioStream* g_stream = nullptr;
+    // Written under the lock; read without it only by OnError, which must
+    // not take it (closing a stream waits for its callbacks to return).
+    std::atomic<AAudioStream*> g_stream{ nullptr };
     Ring g_ring;
     std::atomic<bool> g_open{ false };
     std::atomic<bool> g_muted{ false };
@@ -207,8 +212,13 @@ namespace
         return AAUDIO_CALLBACK_RESULT_CONTINUE;
     }
 
-    void OnError(AAudioStream*, void* /*user*/, aaudio_result_t error)
+    void OnError(AAudioStream* stream, void* /*user*/, aaudio_result_t error)
     {
+        // A stream already closed, or being closed, reports nothing that
+        // needs doing: reopening for it would replace the stream that works
+        // (a reopen whose old stream's error came late), or bring back one
+        // the app closed on purpose.
+        if (stream != g_stream.load(std::memory_order_acquire)) return;
         // Headphones unplugged, or the device went away. Closing a stream from
         // its own error callback is not allowed: the mixer thread does it when
         // it next writes.
@@ -241,6 +251,40 @@ namespace
 
         if (setUsage) setUsage(builder, AAUDIO_USAGE_GAME);
         if (setContentType) setContentType(builder, AAUDIO_CONTENT_TYPE_MUSIC);
+    }
+
+    // exit() from anywhere in the process (exit_guard.h). The audio client's
+    // conversion tables are statics made the first time it reads what the
+    // audio server tells it about its outputs, which it is told on a binder
+    // thread when a stream first opens; exit() destroys them and that thread
+    // goes on reading them at the next change of an output (C0057: SIGSEGV in
+    // libaudioclient_aidl_conversion.so, on a Retroid Pocket 4 Pro with its
+    // Mali driver's compiler giving up). So the guard is registered after
+    // every stream that opens, and again a second later, by when the
+    // server's notices about the outputs have long arrived.
+    constexpr int kExitStatus = 6;
+    constexpr int64_t kRearmAfterNs = 1'000'000'000;
+    std::atomic<int64_t> g_rearmAt{ 0 };               // 0: nothing to do
+
+    int64_t MonotonicNs()
+    {
+        timespec time{};
+        clock_gettime(CLOCK_MONOTONIC, &time);
+        return int64_t(time.tv_sec) * 1'000'000'000 + time.tv_nsec;
+    }
+
+    void ReportExit()
+    {
+        LOGE("exit() was called: the process ends here (exit code %d), without the destructors the "
+             "audio client's thread would go on using; the backtrace below names the caller", kExitStatus);
+        platform::PrintBacktrace("exit() was called from here");
+        crash::OnFault();
+        android::SettleStandardStreams();
+    }
+
+    void ArmExitGuard()
+    {
+        exit_guard::Arm(ReportExit, kExitStatus);
     }
 
     bool OpenLocked()
@@ -292,7 +336,9 @@ namespace
             return false;
         }
 
-        g_stream = stream;
+        g_stream.store(stream, std::memory_order_release);
+        ArmExitGuard();
+        g_rearmAt.store(MonotonicNs() + kRearmAfterNs, std::memory_order_relaxed);
         const bool low = AAudioStream_getPerformanceMode(stream) == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY;
         LOGI("audio: AAudio %d Hz, %d channels, burst %d, a buffer of %d of %d, %s latency; "
              "5.1 is downmixed to stereo",
@@ -315,10 +361,11 @@ namespace
 
     void CloseLocked()
     {
-        if (!g_stream) return;
-        AAudioStream_requestStop(g_stream);
-        AAudioStream_close(g_stream);
-        g_stream = nullptr;
+        // Out of g_stream first, so an error the closing reports is ignored.
+        AAudioStream* stream = g_stream.exchange(nullptr, std::memory_order_acq_rel);
+        if (!stream) return;
+        AAudioStream_requestStop(stream);
+        AAudioStream_close(stream);
     }
 }
 
@@ -419,19 +466,28 @@ void android::audio::Write(const float* samples, uint32_t frames)
 {
     if (!samples || !frames) return;
 
-    // A stream that was disconnected is reopened here, on the mixer's thread.
+    // A stream that was disconnected is reopened here, on the mixer's thread;
+    // one the app closed in the meantime stays closed.
     if (g_needRestart.exchange(false, std::memory_order_acq_rel))
     {
         std::lock_guard lock(g_streamLock);
-        CloseLocked();
-        g_ring.Reset(kRingFrames);
-        const bool ok = OpenLocked();
-        g_open.store(ok, std::memory_order_release);
-        if (!ok)
+        if (g_stream.load(std::memory_order_relaxed))
         {
-            LOGW("audio: could not reopen the stream; the run continues without sound");
-            return;
+            CloseLocked();
+            g_ring.Reset(kRingFrames);
+            const bool ok = OpenLocked();
+            g_open.store(ok, std::memory_order_release);
+            if (!ok)
+            {
+                LOGW("audio: could not reopen the stream; the run continues without sound");
+                return;
+            }
         }
+    }
+    if (int64_t at = g_rearmAt.load(std::memory_order_relaxed);
+        at && MonotonicNs() >= at && g_rearmAt.compare_exchange_strong(at, 0, std::memory_order_relaxed))
+    {
+        ArmExitGuard();
     }
     if (!IsOpen()) return;
 
