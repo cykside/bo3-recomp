@@ -1260,7 +1260,7 @@ class MainActivity : AppCompatActivity() {
         try {
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
             val request = DownloadManager.Request(Uri.parse(apkUrl))
-                .setTitle(getString(R.string.app_name))
+                .setTitle(getString(R.string.game_title))
                 .setDescription(getString(R.string.update_download_description))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(

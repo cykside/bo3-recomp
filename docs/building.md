@@ -202,7 +202,8 @@ like the fonts, and the game's own shader translator and pipeline code from
 Its icon is in `launcher/icon/`: `launcher.ico` is linked into the Windows
 program as a resource, and `launcher.bmp` is written out as an array like the
 fonts and given to the window on both systems. `tools/launcher_icon.py` draws
-the two from the project's own emblem (the Android apps' icon): the left half
+the two from the project's own emblem (the Android apps' icon until
+`tools/app_icons.py` drew one for each game): the left half
 in the campaign's amber, the right half in multiplayer's green. Nothing of the
 game's goes into either. `tools/steam_emblem.py`
 makes `steam_emblem.h`, the Steam card's emblem, from Steam's own 256-pixel

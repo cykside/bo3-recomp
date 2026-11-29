@@ -78,6 +78,20 @@ val cod4ApplicationId = "com.cod4.recomp$appSuffix"
 val awApplicationId = "com.aw.recomp$appSuffix"
 val bo3ApplicationId = "com.bo3.recomp$appSuffix"
 
+// The two names of each app. app_name is the one under its icon: the game's
+// short name and "Port" ("MW3 Port"), the same for every game and short enough
+// for a home screen not to cut it; a build under another package says its
+// suffix in place of "Port" ("MW3 (.vq)"), so it is told from the published
+// app at a glance. game_title is the game's full name, which the app itself
+// shows (its notification, the update's download, a report). The icons are
+// each title's res/drawable, drawn by tools/app_icons.py; main's is Modern
+// Warfare 2's, which the campaign and multiplayer flavours have too.
+fun com.android.build.api.dsl.VariantDimension.names(short: String, title: String) {
+    val suffix = if (appSuffix.isEmpty()) "" else " ($appSuffix)"
+    resValue("string", "app_name", if (appSuffix.isEmpty()) "$short Port" else "$short$suffix")
+    resValue("string", "game_title", title + suffix)
+}
+
 // Where the MW2 flavours' copy of the bundled graphics driver is put
 // (bundledDriverAssets, at the end of this file).
 val mw2DriverAssets = layout.buildDirectory.dir("mw2-driver-assets").get().asFile
@@ -264,7 +278,8 @@ android {
         create("campaign") {
             dimension = "title"
             applicationIdSuffix = ".sp"
-            resValue("string", "app_name", "CoD: Modern Warfare 2")
+            resValue("string", "app_name", "MW2 SP Port")
+            resValue("string", "game_title", "CoD: Modern Warfare 2")
             buildConfigField("String", "UPDATE_REPO", "\"flavinxs0/mw2-android\"")
             buildConfigField("String", "LIBRARY_SP", "\"mw2\"")
             buildConfigField("String", "LIBRARY_MP", "\"\"")
@@ -274,7 +289,8 @@ android {
             dimension = "title"
             applicationIdSuffix = ".mp"
             versionNameSuffix = "-multiplayer"
-            resValue("string", "app_name", "CoD: MW2 Multiplayer")
+            resValue("string", "app_name", "MW2 MP Port")
+            resValue("string", "game_title", "CoD: MW2 Multiplayer")
             buildConfigField("String", "UPDATE_REPO", "\"flavinxs0/mw2-android\"")
             buildConfigField("String", "LIBRARY_SP", "\"\"")
             buildConfigField("String", "LIBRARY_MP", "\"mw2\"")
@@ -299,9 +315,7 @@ android {
         create("mw3") {
             dimension = "title"
             applicationId = mw3ApplicationId
-            resValue("string", "app_name", "CoD: Modern Warfare 3" + if (appSuffix.isEmpty()) "" else " ($appSuffix)")
-            // The launcher emblem's ring: amber for the game.
-            resValue("color", "icon_accent", "#E8A33D")
+            names("MW3", "CoD: Modern Warfare 3")
             // The public repository's releases carry this app, without the
             // recompiled code (.github/workflows/android-release.yml).
             buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/mw3-recomp\"")
@@ -331,10 +345,7 @@ android {
         create("mw2") {
             dimension = "title"
             applicationId = mw2ApplicationId
-            resValue("string", "app_name", "CoD: Modern Warfare 2" + if (appSuffix.isEmpty()) "" else " ($appSuffix)")
-            // Blue, and two bars instead of three (src/mw2/res/drawable), so
-            // it and Modern Warfare 3 tell apart on one home screen.
-            resValue("color", "icon_accent", "#4FA3E0")
+            names("MW2", "CoD: Modern Warfare 2")
             // The public repository's releases carry this app, without the
             // recompiled code (.github/workflows/android-release-mw2.yml).
             buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/mw2-recomp\"")
@@ -361,10 +372,7 @@ android {
         create("cod4") {
             dimension = "title"
             applicationId = cod4ApplicationId
-            resValue("string", "app_name", "CoD 4: Modern Warfare" + if (appSuffix.isEmpty()) "" else " ($appSuffix)")
-            // Teal, and one bar (src/cod4/res/drawable), so the three games
-            // tell apart on one home screen.
-            resValue("color", "icon_accent", "#35C7C0")
+            names("CoD4", "CoD 4: Modern Warfare")
             // The public repository's releases carry this app, without the
             // recompiled code (.github/workflows/android-release-cod4.yml).
             buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/cod4-recomp\"")
@@ -393,10 +401,7 @@ android {
         create("aw") {
             dimension = "title"
             applicationId = awApplicationId
-            resValue("string", "app_name", "CoD: Advanced Warfare" + if (appSuffix.isEmpty()) "" else " ($appSuffix)")
-            // Violet, and a chevron in place of the bars (src/aw/res/drawable),
-            // so the four games tell apart on one home screen.
-            resValue("color", "icon_accent", "#A98BFF")
+            names("AW", "CoD: Advanced Warfare")
             // The public repository's releases carry this app, without the
             // recompiled code (.github/workflows/android-release-aw.yml).
             buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/aw-recomp\"")
@@ -432,11 +437,7 @@ android {
         create("bo3") {
             dimension = "title"
             applicationId = bo3ApplicationId
-            resValue("string", "app_name", "CoD: Black Ops III" + if (appSuffix.isEmpty()) "" else " ($appSuffix)")
-            // Orange, and a diamond in place of the bars and the chevron
-            // (src/bo3/res/drawable), so the five games tell apart on one
-            // home screen.
-            resValue("color", "icon_accent", "#FF8A3D")
+            names("BO3", "CoD: Black Ops III")
             // The public repository's releases carry this app, without the
             // recompiled code (.github/workflows/android-release-bo3.yml).
             buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/bo3-recomp\"")
@@ -463,8 +464,11 @@ android {
             dimension = "title"
             applicationId = "com.mw3.recomp.mp" + if (mpInstance > 1) "$mpInstance" else ""
             versionNameSuffix = "-multiplayer"
-            resValue("string", "app_name", "CoD: MW3 Multiplayer" + if (mpInstance > 1) " ($mpInstance)" else "")
-            // Green, so it and the game tell apart at a glance.
+            // Not appSuffix's: the copy's number is its suffix.
+            resValue("string", "app_name", "MW3 MP" + if (mpInstance > 1) " ($mpInstance)" else " Port")
+            resValue("string", "game_title", "CoD: MW3 Multiplayer" + if (mpInstance > 1) " ($mpInstance)" else "")
+            // A green ring on Modern Warfare 3's icon (src/mw3/res), so it
+            // and the game tell apart at a glance.
             resValue("color", "icon_accent", "#3FCF8E")
             buildConfigField("String", "UPDATE_REPO", "\"\"")
             buildConfigField("int", "MP_INSTANCE", "$mpInstance")

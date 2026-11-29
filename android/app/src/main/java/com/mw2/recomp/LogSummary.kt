@@ -89,7 +89,7 @@ object LogSummary {
         })
 
         return buildString {
-            append(context.getString(R.string.app_name))
+            append(context.getString(R.string.game_title))
                 .append(" · build ").append(BuildConfig.BUILD_SHA).append('\n')
             if (renderer.isNotBlank())
                 append(renderer.split('|').joinToString(" · ")).append('\n')

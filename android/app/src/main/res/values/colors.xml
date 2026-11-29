@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The emblem's ring and ticks (drawable/ic_launcher_foreground); each
-         MW3 title sets its own with resValue in build.gradle.kts. -->
+    <!-- Modern Warfare 3's ring, ticks and bars (mw3/res/drawable/ic_launcher_foreground,
+         tools/app_icons.py): amber; the mw3mp flavour sets its green with resValue in build.gradle.kts. -->
     <color name="icon_accent">#E8A33D</color>
 </resources>
