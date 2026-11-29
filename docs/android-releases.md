@@ -78,8 +78,24 @@ published by any step but the last.
 missing), the Android SDK and `out/release`, where the drafts' files, the
 state and the gates' report are kept. The next tag is the published one's
 patch plus one unless `--version mw3=v0.2.0` says otherwise; `--games`
-releases some of the four. The notes are written by hand beforehand, as
-`docs/releases/<game>-<tag>.txt`.
+releases some of the four, and they are what it means when it is not given.
+The notes are written by hand beforehand, as `docs/releases/<game>-<tag>.txt`.
+
+**A game that is not released yet** has a mirror of its own, named in
+`tools/release/unreleased.json` (below, Games that are not released): its
+clone, its README, its release workflow, its package and its libraries. Its
+repository is made on GitHub first, **private and empty** (no README,
+licence or `.gitignore`), with the four `MW3_KEYSTORE_*` secrets; it is
+released only when named, as in `--games bo3`. `sync` filters its mirror on
+its own, checks it as the others and pushes its first main; `sync --replace`
+rewrites the main of a private mirror that the filtered branch does not
+descend from (a repository pushed by hand before, or a rebased branch) and
+is refused for a public one. Its first tag is v0.1.0 when it has published
+nothing; gate 4 has no published statements to compare with, and gate 6 (the
+update) is not run, since no player has an older version. When the owner
+releases it, the repository is made public, its entry moves from
+`unreleased.json` to `GAMES` in `release.py`, and the marks that name it are
+then in every mirror.
 
 The gates. All of them pass or nothing is published:
 
@@ -447,10 +463,13 @@ A game the owner keeps private can still be merged into `android`: the
 filter takes it out whole, files, lines and words, and `sync` refuses to
 push a mirror that has anything of it left.
 
-- **Its files** are named in `tools/release/unreleased.json` (`paths`,
-  `globs`), a file no mirror has: the filter drops it with the paths it
+- **Its files** are named in `tools/release/unreleased.json`, a file no
+  mirror has, under the game's key in `titles`: `paths` and `globs` (its
+  code, its README, its release workflow and notes), `data` (its game
+  folders and generated code, which no mirror has, its own included),
+  `mention` and `mirror` (below). The filter drops them with the paths it
   lists. A mirror's copy of `release.py`, finding no such file, filters as
-  before.
+  before and knows the released games only.
 - **Its lines in files the mirrors keep** are marked. A region stands
   between two comment lines that hold nothing but the mark `@private-begin`
   and the mark `@private-end` (after `//`, `#` or `<!--`); one line ends in
@@ -461,19 +480,52 @@ push a mirror that has anything of it left.
   the public lines in, so a mirror's file is what it was before the game was
   added and its builds do not change. A mark counts only in that position: a
   sentence that names one, as these do, is text.
+- **A mark may name games** of `unreleased.json`, after a space: a region
+  that begins with `@private-begin` and a game's key, or a line that ends in
+  `@private-line` and the key, is kept, marks taken out, in the mirror of that
+  game (one that names two games, in a mirror that has both), and left out of
+  every other. A mark that names no game is in no mirror: the private branch
+  alone. A public line may name a game too (`@public`, the key, then the
+  colon): it stands, in place of the plain public line, in the mirror of
+  exactly that game. A line that differs from mirror to mirror is then an
+  unnamed region with the private branch's line, the plain public line, and
+  one named public line for each game's mirror. A released game's key (one of
+  `GAMES`) asks for nothing; any other name is refused.
 - **Commit messages.** A message that names the game is replaced in the
   mirrors by what follows its `Public:` line (the part of the commit the
   mirrors get), or by "Work on a game that is not released." A commit whose
   every change was the game's is dropped by `git filter-repo` as empty.
 - **The check** (`unreleased_problems`, gate 1): in every commit the push
-  would add, no path and no message matches `mention` (a regular
-  expression of the game's names, in `unreleased.json`), no text file does,
-  and no mark is left. Files that had such a word in public before the game
-  was added are listed under `published` and passed over.
+  would add, no path the filter drops is there and no path and no message
+  matches `mention` (the regular expressions of the names of the games the
+  mirror does not have), no text file does, and no mark is left. Files that
+  had such a word in public before the game was added are listed under
+  `published` and passed over.
+
+**A game's own mirror.** A game with a `mirror` entry in `unreleased.json`
+(its clone's folder, the README that becomes its `README.md`, its release
+workflow, its package and its libraries) is a game of `release.py` too, for
+`--games` to name (A game that is not released yet, above). `sync` filters
+its mirror with that game included: its files, its marked lines and its
+named public lines are there, its commit messages are its own, and the
+other games of `unreleased.json` are taken out as from the public mirrors;
+its game folders (`data`) never are there. A file two games share (named in
+the `paths` of both) is in the mirror of either, its other game's lines
+marked. A game's `published` lists its own files whose history names
+another game of `unreleased.json` (its bring-up notes, a shared launcher
+file): the check passes over them in that game's mirror only, so they are
+there as they were, and what they say is the owner's to look at before that
+repository is made public.
 
 `python -B tests/release_unreleased_test.py` tries the marks on made-up
 text and then filters this checkout's `HEAD` into a repository of its own,
-as `sync` would, and searches the whole filtered history. It needs
+as `sync` would, and searches the whole filtered history. It filters
+`HEAD` once more for each game's own mirror and checks that the mirror has
+what the public ones have and that game's files besides, and nothing of the
+others in its history. And it filters the commit the public mirrors were
+last synced from with the `release.py` of that commit and with this one:
+the same commit both times, so their history is the same byte for byte, and
+a commit that only names marks is not in them at all. It needs
 `git filter-repo`; in a mirror, which has no `unreleased.json`, that part is
 passed over.
 

@@ -1,15 +1,21 @@
 """A game that is not released stays out of the mirrors (tools/release/release.py: public_text, public_message,
-filter_private, unreleased_problems; docs/android-releases.md, Games that are not released).
+hidden_from, filter_private, unreleased_problems; docs/android-releases.md, Games that are not released).
 
 The marks are tried on made-up text. Then, where tools/release/unreleased.json names such a game (no mirror has
 the file, so there this part is passed over), the checkout's HEAD is filtered as `sync` filters the private
 branch, into a repository made for it, and the whole filtered history is looked through: no path of the game,
-no commit message and no text file that names it, no mark left. No GitHub is reached."""
+no commit message and no text file that names it, no mark left. The same is done for the mirror of each game
+that has one in unreleased.json: it has that game's files and lines and nothing of the others. And the
+history the released games' mirrors share is what the tool before per-game mirrors made of the same commit,
+commit for commit. No GitHub is reached."""
+import fnmatch
 import importlib.util
+import io
 import json
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -25,7 +31,7 @@ AT = b"@"  # the marks are put together here, so that this file has none
 
 def marked(text):
     return text.replace(b"{begin}", AT + b"private-begin").replace(b"{end}", AT + b"private-end").replace(
-        b"{line}", AT + b"private-line").replace(b"{public}", AT + b"public:")
+        b"{line}", AT + b"private-line").replace(b"{public}", AT + b"public:").replace(b"{public-of}", AT + b"public")
 
 
 class MarksTest(unittest.TestCase):
@@ -85,31 +91,191 @@ class MessageTest(unittest.TestCase):
             release.public_message(b"x\n\nPublic: the Secret Game's timer\n", self.MENTION)
 
 
-class FilteredHistoryTest(unittest.TestCase):
-    def test_a_dry_run_sync_of_this_checkout_has_nothing_of_a_game_that_is_not_released(self):
-        if not (ROOT / release.UNRELEASED).exists():
-            self.skipTest("no tools/release/unreleased.json: a mirror, or no game is held back")
-        if subprocess.run(["git", "filter-repo", "--version"], capture_output=True).returncode:
-            self.skipTest("git filter-repo is not installed")
-        hidden = json.loads((ROOT / release.UNRELEASED).read_text())
-        folder = tempfile.mkdtemp(prefix="unreleased-")
-        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
-        release.run("git", "init", "-q", folder)
-        head = release.run("git", "rev-parse", "HEAD", cwd=ROOT)
-        self.assertEqual(release.filter_private(folder, head, ROOT), hidden)
+class MirrorMarksTest(unittest.TestCase):
+    """Marks that name games: what the mirror that has some of them keeps."""
+    TEXT = marked(b"head\n"
+                  b"// {begin} alpha\nalpha only\n// {end}\n"
+                  b"// {begin} beta\nbeta only\n// {end}\n"
+                  b"// {begin}\nlist(alpha, beta)\n// {end}\n"
+                  b"// {public}     list()\n"
+                  b"// {public-of} alpha:     list(alpha)\n"
+                  b"// {public-of} beta:     list(beta)\n"
+                  b"x = alpha // {line} alpha\n"
+                  b"// {public} x = none\n"
+                  b"<!-- {begin} beta -->\n<p>beta</p>\n<!-- {end} -->\n"
+                  b"<!-- {public-of} alpha: <p>alpha</p> -->\n"
+                  b"tail\n")
+    KNOWN = frozenset({"alpha", "beta"})
 
+    def test_the_public_mirrors_have_none_of_them(self):
+        self.assertEqual(release.public_text(self.TEXT, frozenset(), self.KNOWN),
+                         b"head\n    list()\nx = none\ntail\n")
+
+    def test_a_mirror_has_its_game_and_its_own_public_lines(self):
+        self.assertEqual(release.public_text(self.TEXT, frozenset({"alpha"}), self.KNOWN),
+                         b"head\nalpha only\n    list(alpha)\nx = alpha\n<p>alpha</p>\ntail\n")
+        self.assertEqual(release.public_text(self.TEXT, frozenset({"beta"}), self.KNOWN),
+                         b"head\nbeta only\n    list(beta)\nx = none\n<p>beta</p>\ntail\n")
+
+    def test_a_mark_with_no_name_is_in_no_mirror(self):
+        text = marked(b"// {begin}\nprivate\n// {end}\nkeep // {line}\n")
+        for include in (frozenset(), frozenset({"alpha"}), self.KNOWN):
+            self.assertEqual(release.public_text(text, include, self.KNOWN), b"")
+
+    def test_a_region_that_names_two_games_is_in_the_mirror_that_has_both(self):
+        text = marked(b"// {begin} alpha beta\nboth\n// {end}\n")
+        self.assertEqual(release.public_text(text, frozenset({"alpha"}), self.KNOWN), b"")
+        self.assertEqual(release.public_text(text, self.KNOWN, self.KNOWN), b"both\n")
+
+    def test_a_released_game_asks_for_nothing_and_an_unknown_one_is_refused(self):
+        released = release.RELEASED[0].encode()
+        self.assertEqual(release.public_text(marked(b"// {begin} " + released + b"\nall\n// {end}\n"), frozenset(),
+                                             self.KNOWN), b"all\n")
+        with self.assertRaises(release.Refused):
+            release.public_text(marked(b"// {begin} gamma\nx\n// {end}\n"), frozenset(), self.KNOWN)
+        with self.assertRaises(release.Refused):
+            release.public_text(marked(b"// {public-of} gamma: x\n"), frozenset(), self.KNOWN)
+
+
+class HiddenTest(unittest.TestCase):
+    SPEC = {"titles": {"alpha": {"paths": ["a/", "shared.c"], "globs": ["a*"], "mention": "Alpha",
+                                 "data": {"paths": ["ad/"]}, "published": ["a/notes.md"]},
+                       "beta": {"paths": ["b.txt", "shared.c"], "globs": [], "mention": "Beta",
+                                "data": {"globs": ["ppc_b*"]}},
+                       "gamma": {"paths": ["g.md"]}},
+            "published": ["old.txt"]}
+
+    def test_the_public_mirrors_leave_out_every_game(self):
+        hidden = release.hidden_from(self.SPEC)
+        self.assertEqual(sorted(set(hidden["paths"])), ["a/", "ad/", "b.txt", "g.md", "shared.c"])
+        self.assertEqual(sorted(hidden["globs"]), ["a*", "ppc_b*"])
+        self.assertEqual(hidden["mention"], "Alpha|Beta")
+        self.assertEqual((hidden["include"], hidden["published"]), ([], ["old.txt"]))
+
+    def test_a_mirror_keeps_its_game_and_what_it_shares_but_never_its_game_folders(self):
+        hidden = release.hidden_from(self.SPEC, ("alpha",))
+        self.assertEqual(sorted(hidden["paths"]), ["ad/", "b.txt", "g.md"])
+        self.assertEqual(sorted(hidden["globs"]), ["ppc_b*"])
+        self.assertEqual(hidden["mention"], "Beta")
+        self.assertEqual(hidden["published"], ["old.txt", "a/notes.md"])
+        self.assertEqual(release.hidden_from(self.SPEC, ("alpha", "beta"))["mention"], None)
+
+    def test_a_game_it_does_not_have_is_refused_and_no_file_means_nothing(self):
+        with self.assertRaises(release.Refused):
+            release.hidden_from(self.SPEC, ("delta",))
+        self.assertEqual(release.hidden_from({}), {})
+
+
+def files_of(folder):
+    return set(release.run("git", "ls-tree", "-r", "--name-only", "refilter", cwd=folder).splitlines())
+
+
+def matches(path, paths, globs):
+    return any(path == one or path.startswith(one.rstrip("/") + "/") for one in paths) or \
+        any(fnmatch.fnmatchcase(path, glob) for glob in globs)
+
+
+class FilteredHistoryTest(unittest.TestCase):
+    # The private commit the released games' mirrors were last synced from with the tool before per-game mirrors.
+    BASELINE = "d5438678fb116b0aa44e9a0e2d61f4ca3c4f32d5"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.spec = json.loads((ROOT / release.UNRELEASED).read_text()) if (ROOT / release.UNRELEASED).exists() else {}
+        cls.filter_repo = not subprocess.run(["git", "filter-repo", "--version"], capture_output=True).returncode
+        cls.head = release.run("git", "rev-parse", "HEAD", cwd=ROOT)
+        cls.public = None
+
+    def wanted(self):
+        if not self.spec:
+            self.skipTest("no tools/release/unreleased.json: a mirror, or no game is held back")
+        if not self.filter_repo:
+            self.skipTest("git filter-repo is not installed")
+
+    def filtered(self, commit, include=(), module=release, cleanup=None):
+        folder = tempfile.mkdtemp(prefix="unreleased-")
+        (cleanup or self.addCleanup)(shutil.rmtree, folder, ignore_errors=True)
+        release.run("git", "init", "-q", folder)
+        hidden = module.filter_private(folder, commit, ROOT, include) if include else \
+            module.filter_private(folder, commit, ROOT)
+        return folder, hidden
+
+    def public_mirrors(self):
+        """The released games' shared history of HEAD, filtered once for the tests that look at it."""
+        if FilteredHistoryTest.public is None:
+            FilteredHistoryTest.public = self.filtered(self.head, cleanup=type(self).addClassCleanup)
+        return FilteredHistoryTest.public
+
+    def test_a_dry_run_sync_of_this_checkout_has_nothing_of_a_game_that_is_not_released(self):
+        self.wanted()
+        folder, hidden = self.public_mirrors()
+        self.assertEqual(hidden, release.hidden_from(self.spec))
         commits = int(release.run("git", "rev-list", "--count", "refilter", cwd=folder))
-        files = release.run("git", "ls-tree", "-r", "--name-only", "refilter", cwd=folder).splitlines()
+        files = files_of(folder)
         self.assertGreater(commits, 900)
         self.assertGreater(len(files), 1000)
         self.assertNotIn(release.UNRELEASED, files)
-        for path in hidden["paths"]:
-            self.assertFalse([name for name in files if name == path or name.startswith(path.rstrip("/") + "/")], path)
+        self.assertFalse([name for name in files if matches(name, hidden["paths"], hidden["globs"])])
         self.assertEqual(release.unreleased_problems(folder, hidden), [])
         # The files that had marks are there still, as text that passes the project's own check of its tree.
         self.assertIn("runtime/title.h", files)
-        print(f"filtered {head[:9]}: {commits} commits, {len(files)} files, nothing of {len(hidden['paths'])} paths "
-              f"and no mention", file=sys.stderr)
+        print(f"filtered {self.head[:9]}: {commits} commits, {len(files)} files, nothing of {len(hidden['paths'])} "
+              f"paths and no mention", file=sys.stderr)
+
+    def test_the_released_games_mirrors_are_what_the_tool_before_made(self):
+        """The commit the four mirrors were synced from, filtered by the release.py of that commit and by this one:
+        the same commit, so the same history byte for byte; and a commit that only names marks is not in them."""
+        self.wanted()
+        if subprocess.run(["git", "cat-file", "-e", self.BASELINE], cwd=ROOT).returncode:
+            self.skipTest(f"{self.BASELINE[:9]} is not in this repository")
+        before = Path(tempfile.mkdtemp(prefix="release-before-"))
+        self.addCleanup(shutil.rmtree, before, ignore_errors=True)
+        archive = subprocess.run(["git", "archive", self.BASELINE, "tools"], cwd=ROOT, capture_output=True, check=True)
+        tarfile.open(fileobj=io.BytesIO(archive.stdout)).extractall(before, filter="data")
+        loader = importlib.util.spec_from_file_location("release_before", before / "tools/release/release.py")
+        old = importlib.util.module_from_spec(loader)
+        loader.loader.exec_module(old)
+        old_folder, _ = self.filtered(self.BASELINE, module=old)
+        made_before = release.run("git", "rev-parse", "refilter", cwd=old_folder)
+
+        folder, _ = self.public_mirrors()
+        commit_map = dict(line.split() for line in (Path(folder) / ".git/filter-repo/commit-map").read_text()
+                          .splitlines()[1:])
+        self.assertEqual(commit_map[self.BASELINE], made_before)
+        self.assertEqual(release.run("git", "merge-base", "--is-ancestor", made_before, "refilter", cwd=folder,
+                                     check=False), "")
+        names = release.run("git", "log", "--format=%H", "--grep=^Marks name the game", f"{self.BASELINE}..HEAD",
+                            cwd=ROOT).split()
+        for commit in names:
+            self.assertEqual(commit_map[commit], "0" * 40, f"{commit[:9]} changes the released games' mirrors")
+        print(f"{self.BASELINE[:9]} -> {made_before[:9]} by both tools; {len(names)} commit(s) of marks not in "
+              "the released games' mirrors", file=sys.stderr)
+
+    def test_each_mirror_of_a_game_that_is_not_released_has_that_game_and_nothing_of_the_others(self):
+        self.wanted()
+        public_folder, _ = self.public_mirrors()
+        public_files = files_of(public_folder)
+        titles = {title: entry for title, entry in self.spec["titles"].items() if entry.get("mirror")}
+        self.assertTrue(titles)
+        for title, entry in titles.items():
+            with self.subTest(title):
+                folder, hidden = self.filtered(self.head, (title,))
+                files = files_of(folder)
+                own = {name for name in files if matches(name, entry.get("paths", []), entry.get("globs", []))}
+                private = set(release.run("git", "ls-tree", "-r", "--name-only", self.head, cwd=ROOT).splitlines())
+                self.assertEqual(own, {name for name in private if matches(name, entry.get("paths", []),
+                                                                             entry.get("globs", []))})
+                # It has what the released games' mirrors have, and its own game's files besides.
+                self.assertEqual(files - public_files, own)
+                self.assertEqual(public_files - files, set())
+                self.assertFalse([name for name in files if matches(name, hidden["paths"], hidden["globs"])])
+                self.assertFalse([name for name in files if matches(name, release.TITLE_DATA[0], release.TITLE_DATA[1])])
+                self.assertNotIn(release.UNRELEASED, files)
+                # No other game's path, word or mark in its whole history.
+                self.assertEqual(release.unreleased_problems(folder, hidden), [])
+                release.run(sys.executable, "tools/check_no_game_files.py", cwd=folder)
+                print(f"{title}'s mirror: {len(files)} files, {len(own)} of its own, nothing of the others",
+                      file=sys.stderr)
 
     def test_the_check_finds_what_a_filter_would_leave(self):
         """unreleased_problems on a small history of its own: a name, a message, a text and a mark."""

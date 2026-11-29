@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The release of the four Android apps, from the private branch to published (docs/android-releases.md).
+"""The release of the Android apps, from the private branch to published (docs/android-releases.md).
 
     python tools/release/release.py status
     python tools/release/release.py sync [--push]
@@ -27,9 +27,13 @@ say it would, the game-code line after it).
            (the paths docs/android-releases.md names), checks each for game
            files, for a blob over 20 MB and for a path the filter drops, and
            that the public main is an ancestor of the result; --push then
-           pushes main, never forced.
+           pushes main, never forced. A game that is not released, named by
+           --games, has a mirror of its own (tools/release/unreleased.json):
+           filtered with its files and lines, checked the same way; a first
+           push when its repository has no main yet, and --replace rewrites
+           the main of such a mirror while its repository is private.
   tag      pushes the next version's tag to each mirror: its workflow builds
-           the app and drafts the release.
+           the app and drafts the release. A game's first tag is v0.1.0.
   withdraw takes a tag and its draft back, for a release that is to be cut
            from a later commit after all; never one that was published.
   gates    1 CI: every workflow on the mirror's main and the tag's release
@@ -51,7 +55,8 @@ say it would, the game-code line after it).
   published-apk
            downloads the previous published release's APK from GitHub
            Releases (what a player's phone updates from), checks it as gate 2
-           does, and prints its path and SHA-256: the old app of gate 6.
+           does, and prints its path and SHA-256: the old app of gate 6. A game
+           with no published release has none: its gate 6 is not run.
   announce the Discord Releases message of each game's latest published release
            (tools/release/announce.py): --dry-run prints it and sends nothing.
            The message is sent by .github/workflows/announce-release.yml when a
@@ -83,11 +88,13 @@ say it would, the game-code line after it).
            bot is stopped after BOT_SECONDS and a failure is one warning.
 
 Where things are: RELEASE_WORK (or --work) is the folder holding the mirrors'
-clones (public-hist, mw2-public, cod4-public, aw-public; made when missing),
-the Android SDK (toolchain/android-sdk) and out/release, where the drafts'
-files and the reports go. Needs git, git-filter-repo and gh, logged in.
+clones (public-hist, mw2-public, cod4-public, aw-public and those of the games
+unreleased.json names; made when missing), the Android SDK
+(toolchain/android-sdk) and out/release, where the drafts' files and the
+reports go. Needs git, git-filter-repo and gh, logged in.
 """
 import argparse
+import fnmatch
 import hashlib
 import io
 import json
@@ -120,7 +127,9 @@ GAMES = {
     "cod4": ("cod4-public", "README-COD4.md", "android-release-cod4.yml", "com.cod4.recomp", ("cod4", "cod4mp")),
     "aw": ("aw-public", "README-AW.md", "android-release-aw.yml", "com.aw.recomp", ("aw", "awmp", "awmp17")),
 }
-READMES = [game[1] for game in GAMES.values()]
+# What `--games` means when it is not given: the games that are released. A game that is not has its mirror
+# named in tools/release/unreleased.json (below) and is released only when named.
+RELEASED = tuple(GAMES)
 
 # What the private history has and the public ones must not (docs/android-releases.md).
 DROPPED_FOLDERS = ["ppc/", "iw4L-cpp/", "build-tests/", "pgo/", "android/toolchain/build/",
@@ -145,11 +154,15 @@ GAME_PATH = re.compile(r"(?i)\.(xex|xexp|ff|ffm|iwd|iwi|bik|iso|god|pak|apk|aab|
 # that give it away and the files that had such a word in public before. In a file the mirrors keep, its
 # lines stand between two comment lines, the marks private-begin and private-end with an @ before each, or
 # end in the comment @ private-line (no space); a comment line that starts with @ public: (no space) holds
-# the line the mirrors have in their place.
+# the line the mirrors have in their place. A mark may name games of unreleased.json after it (private-begin
+# and a game's key): the region or line is then kept in the mirror that has every game it names; one with no
+# name is in no mirror. A public line may name games too (public, a game's key, a colon), and then stands in
+# place of the default public line in the mirror that has exactly those games.
 UNRELEASED = "tools/release/unreleased.json"
-PRIVATE_REGION = re.compile(rb"^[ \t]*(?://|#|<!--) ?@private-(begin|end)\b")
-PRIVATE_LINE = re.compile(rb"(?://|#) ?@private-line[ \t]*\r?\n?$")
-PUBLIC_LINE = re.compile(rb"^[ \t]*(?://|#) ?@public: ?(.*)$", re.S)
+PRIVATE_REGION = re.compile(rb"^[ \t]*(?://|#|<!--) ?@private-(begin|end)\b((?: +[a-z][a-z0-9]*\b)*)")
+PRIVATE_LINE = re.compile(rb"[ \t]*(?://|#) ?@private-line((?: +[a-z][a-z0-9]*)*)[ \t]*(\r?\n?)$")
+PUBLIC_LINE = re.compile(rb"^[ \t]*(?://|#|<!--) ?@public((?: +[a-z][a-z0-9]*)*): ?(.*)$", re.S)
+HTML_COMMENT_END = re.compile(rb"[ \t]*-->([ \t]*\r?\n?)$")
 NOT_RELEASED = b"Work on a game that is not released.\n"
 ADRENOTOOLS_LIBRARIES = ("libhook_impl.so", "libmain_hook.so", "libfile_redirect_hook.so", "libgsl_alloc_hook.so")
 DEVICES = ("thor", "flip")
@@ -158,6 +171,26 @@ DEVICE_CHECKS = ("campaign", "multiplayer", "visual", "turnip", "fps")
 BOTCTL = Path(os.environ.get("PROJECTS_BOT", Path.home() / "projects-bot")) / "botctl.cmd"
 BOT_SECONDS = 300  # for one game's cases
 DISCORD_NAMES = {"mw3": "MW3", "mw2": "MW2", "cod4": "CoD4", "aw": "AW"}
+# The game folders and generated code of the games unreleased.json names, which no mirror has, its own included.
+TITLE_DATA = ([], [])
+
+
+def mirror_titles(spec):
+    """The games unreleased.json gives a mirror of their own (its "titles" with a "mirror"): added to GAMES,
+    DISCORD_NAMES and TITLE_DATA. The mirrors have no unreleased.json, so their copy knows the released games only."""
+    for title, entry in spec.get("titles", {}).items():
+        mirror = entry.get("mirror")
+        if mirror:
+            GAMES[title] = (mirror["clone"], mirror["readme"], mirror["workflow"], mirror["package"],
+                            tuple(mirror["libraries"]))
+            DISCORD_NAMES[title] = mirror["discord"]
+        TITLE_DATA[0].extend(entry.get("data", {}).get("paths", []))
+        TITLE_DATA[1].extend(entry.get("data", {}).get("globs", []))
+
+
+if (REPOSITORY / UNRELEASED).exists():
+    mirror_titles(json.loads((REPOSITORY / UNRELEASED).read_text(encoding="utf-8")))
+READMES = [game[1] for game in GAMES.values()]
 
 
 def known_preexisting(check, published):
@@ -257,22 +290,71 @@ def toolchain_mismatches(manifest, named, patch, setup):
     return problems
 
 
-def public_text(data):
-    """A file as the mirrors have it: the marked lines of a game that is not released taken out."""
-    if (b"@private-" not in data and b"@public:" not in data) or b"\0" in data:
+def mark_games(names, known):
+    """The games of unreleased.json a mark names, or None for a mark that names none: such a region or line is in
+    no mirror. A released game (RELEASED) is in every mirror, so its name asks for nothing; any other name that
+    is not a game of unreleased.json (`known`, when given) is refused."""
+    if not names.strip():
+        return None
+    games = frozenset(names.split()) - frozenset(RELEASED)
+    if known is not None and not games <= known:
+        raise Refused(f"a mark names {sorted(games - known)}, which neither unreleased.json nor GAMES has")
+    return games
+
+
+def public_text(data, include=frozenset(), known=None):
+    """A file as a mirror has it: the marked lines of the games that are not released taken out, but for those of
+    the games of unreleased.json the mirror has (`include`), and the public lines in their place."""
+    if (b"@private-" not in data and b"@public" not in data) or b"\0" in data:
         return data
-    kept, private = [], False
+    kept, region, kept_block, publics = [], False, False, []
+
+    def keeps(games):
+        return games is not None and games <= include
+
+    def place_publics():
+        # The public lines after a region or a private line: none when it was kept, else the one that names the
+        # mirror's games exactly, else the default.
+        if publics and not kept_block:
+            kept.extend([text for games, text in publics if games == include] or
+                        [text for games, text in publics if games is None])
+        publics.clear()
+
     for line in data.splitlines(keepends=True):
-        region = PRIVATE_REGION.match(line)
-        if region:
-            if private == (region.group(1) == b"begin"):
+        mark = PRIVATE_REGION.match(line)
+        if mark:
+            if region is not False and mark.group(1) == b"begin" or region is False and mark.group(1) == b"end":
                 raise Refused(f"a file's {line.strip().decode('utf-8', 'replace')!r} is out of place")
-            private = not private
-        elif not private and not PRIVATE_LINE.search(line):
-            public = PUBLIC_LINE.match(line)
-            kept.append(public.group(1) if public else line)
-    if private:
+            if region is False:
+                place_publics()
+                region = mark_games(mark.group(2).decode(), known)
+            else:
+                kept_block, region = keeps(region), False
+            continue
+        if region is not False:
+            if keeps(region):
+                kept.append(line)
+            continue
+        public = PUBLIC_LINE.match(line)
+        if public:
+            text = public.group(2)
+            if line.lstrip().startswith(b"<!--"):
+                text = HTML_COMMENT_END.sub(rb"\1", text)
+            publics.append((mark_games(public.group(1).decode(), known), text))
+            continue
+        place_publics()
+        mark = PRIVATE_LINE.search(line)
+        if mark:
+            kept_block = keeps(mark_games(mark.group(1).decode(), known))
+            if kept_block:
+                kept.append(line[:mark.start()] + mark.group(2))
+            continue
+        # A public line that follows nothing marked stands for a region that is in no mirror.
+        kept_block = False
+        kept.append(line)
+    if region is not False:
         raise Refused("a file's private region is not closed")
+    place_publics()
     return b"".join(kept)
 
 
@@ -289,15 +371,48 @@ def public_message(message, mention):
 
 
 def unreleased(repository, commit):
-    """tools/release/unreleased.json of a commit: {"paths", "globs", "mention", "published"}, or nothing."""
+    """tools/release/unreleased.json of a commit: {"titles": {game: {"mirror", "data", "paths", "globs",
+    "mention"}}, "published"}, or nothing."""
     found = subprocess.run(["git", "show", f"{commit}:{UNRELEASED}"], cwd=repository, capture_output=True)
     return json.loads(found.stdout) if found.returncode == 0 else {}
 
 
-def filter_private(clone, private, repository=REPOSITORY):
-    """The clone's branch refilter, made of the private commit: the history every mirror shares, without what
-    is the project's own and without the games that are not released. Returns what unreleased.json said."""
-    hidden = unreleased(repository, private)
+def hidden_from(spec, include=()):
+    """What a mirror that has the games `include` of unreleased.json (`spec`) leaves out: the files of every other
+    game of it (but those its games share with them), the game folders and generated code of all of them, the
+    words of the others that give them away ("mention", None when none has any), the files that may have such a
+    word (had it in public before, or are its own games' and named the others: "published"), the games it has and
+    the games there are. Nothing for no unreleased.json."""
+    if not spec:
+        return {}
+    titles = spec["titles"]
+    unknown = set(include) - set(titles)
+    if unknown:
+        raise Refused(f"unreleased.json has no game {sorted(unknown)}")
+    others = [entry for title, entry in titles.items() if title not in include]
+    own = [entry for title, entry in titles.items() if title in include]
+    kept = {path for entry in own for path in entry.get("paths", [])}
+    kept_globs = {glob for entry in own for glob in entry.get("globs", [])}
+    mentions = [entry["mention"] for entry in others if entry.get("mention")]
+    return {
+        "paths": [path for entry in others for path in entry.get("paths", []) if path not in kept]
+        + [path for entry in titles.values() for path in entry.get("data", {}).get("paths", [])],
+        "globs": [glob for entry in others for glob in entry.get("globs", []) if glob not in kept_globs]
+        + [glob for entry in titles.values() for glob in entry.get("data", {}).get("globs", [])],
+        "mention": "|".join(mentions) or None,
+        "published": spec.get("published", []) + [path for entry in own for path in entry.get("published", [])],
+        "include": sorted(include),
+        "known": sorted(titles),
+    }
+
+
+def filter_private(clone, private, repository=REPOSITORY, include=()):
+    """The clone's branch refilter, made of the private commit: the history the mirrors of the released games
+    share (or, with `include`, that of the mirror that has those games of unreleased.json as well), without what
+    is the project's own and without the games that are not released. Returns hidden_from's account of it."""
+    hidden = hidden_from(unreleased(repository, private), include)
+    if include and not hidden:
+        raise Refused(f"{private[:9]} has no {UNRELEASED}: a mirror of {list(include)} cannot be made of it")
     run("git", "fetch", "--no-tags", repository, f"+{private}:refs/heads/private-android", cwd=clone)
     run("git", "checkout", "-q", "-B", "refilter", "private-android", cwd=clone)
     paths = []
@@ -312,7 +427,8 @@ def filter_private(clone, private, repository=REPOSITORY):
     if hidden:
         here = f"import sys; sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); import release; "
         callback += f'\n{here}commit.message = release.public_message(commit.message, {hidden["mention"]!r})'
-        marked = ["--blob-callback", f"{here}blob.data = release.public_text(blob.data)"]
+        games = f"frozenset({hidden['include']!r}), frozenset({hidden['known']!r})"
+        marked = ["--blob-callback", f"{here}blob.data = release.public_text(blob.data, {games})"]
     run("git", "filter-repo", "--force", "--refs", "refilter", "--invert-paths", *paths,
         "--commit-callback", callback, *marked, cwd=clone)
     return hidden
@@ -323,7 +439,7 @@ def unreleased_problems(clone, hidden, since=None):
     is the public main the history goes on from: what is older was looked at when it was pushed."""
     if not hidden:
         return []
-    mention = re.compile(hidden["mention"].encode())
+    mention = re.compile(hidden["mention"].encode() if hidden.get("mention") else rb"(?!)")
     published = set(hidden.get("published", []))
     span = ["refilter"] + ([f"^{since}"] if since else [])
     bad = []
@@ -332,7 +448,12 @@ def unreleased_problems(clone, hidden, since=None):
             bad.append(f"commit {line.split()[0]}: its message")
     objects = subprocess.run(["git", "rev-list", "--objects", *span], cwd=clone, capture_output=True).stdout
     names = dict(line.split(" ", 1) for line in objects.decode("utf-8", "replace").splitlines() if " " in line)
-    bad += sorted(f"{path}: its name" for path in set(names.values()) if mention.search(path.encode()))
+    bad += sorted(f"{path}: its name" for path in set(names.values())
+                  if path not in published and mention.search(path.encode()))
+    folders = tuple(path for path in hidden.get("paths", []) if path.endswith("/"))
+    bad += sorted(f"{path}: a path the filter drops" for path in set(names.values())
+                  if path in hidden.get("paths", []) or path.startswith(folders)
+                  or any(fnmatch.fnmatchcase(path, glob) for glob in hidden.get("globs", [])))
     with tempfile.TemporaryFile() as wanted:
         wanted.write("".join(name + "\n" for name in names).encode())
         wanted.seek(0)
@@ -380,27 +501,50 @@ class Release:
     def clone(self, game):
         path = self.work / GAMES[game][0]
         if not path.exists():
+            # A new game's repository is made on GitHub first, empty: its clone then has no main yet.
             run("git", "clone", "-o", "public", f"https://github.com/{self.repo(game)}.git", path)
         return path
 
+    @staticmethod
+    def includes(game):
+        """The games of unreleased.json the game's mirror has: itself, for a game that is not released."""
+        return () if game in RELEASED else (game,)
+
+    def public_main(self, clone):
+        """The public main as the clone has just fetched it, or "" for a repository that has none yet."""
+        run("git", "fetch", "-q", "public", "--prune", cwd=clone)
+        return run("git", "rev-parse", "--verify", "--quiet", "public/main", cwd=clone, check=False)
+
+    def is_private(self, game):
+        return gh_json("api", f"repos/{self.repo(game)}")["private"]
+
     # ---- what is published and what comes next ------------------------------
     def published(self, game):
-        """The latest published version's tag (the camo packs and the build tools are pre-releases)."""
-        return gh_json("api", f"repos/{self.repo(game)}/releases/latest")["tag_name"]
+        """The latest published version's tag (the camo packs and the build tools are pre-releases); None for a
+        game that has published nothing yet."""
+        done = subprocess.run(["gh", "api", f"repos/{self.repo(game)}/releases/latest"], capture_output=True)
+        if done.returncode == 0:
+            return json.loads(done.stdout)["tag_name"]
+        if b"Not Found" in done.stdout + done.stderr:
+            return None
+        raise Refused(f"{game}: the latest release could not be read: {(done.stdout + done.stderr).decode()[-300:]}")
 
     def next_tag(self, game):
         if game in self.asked:
             return self.asked[game]
         if game in self.state.get("tags", {}):
             return self.state["tags"][game]
-        major, minor, patch = (int(part) for part in self.published(game)[1:].split("."))
+        was = self.published(game)
+        if was is None:
+            return "v0.1.0"
+        major, minor, patch = (int(part) for part in was[1:].split("."))
         return f"v{major}.{minor}.{patch + 1}"
 
     def status(self):
         print("private", self.branch, run("git", "rev-parse", "--short", self.branch, cwd=REPOSITORY))
         for game in self.games:
-            was = self.state.get("published", {}).get(game) or self.published(game)
-            main = gh_json("api", f"repos/{self.repo(game)}/commits/main")["sha"][:9]
+            was = self.state.get("published", {}).get(game) or self.published(game) or "nothing"
+            main = self.public_main(self.clone(game))[:9] or "none yet"
             print(f"{game}: published {was}, next {self.next_tag(game)}, public main {main}")
         print("state:", json.dumps(self.state, indent=2))
 
@@ -409,8 +553,9 @@ class Release:
         """Game files, dropped paths and large blobs anywhere in refilter's history."""
         paths = set(filter(None, run("git", "log", "--format=", "--name-only", "-m", "--no-renames", "refilter",
                                      cwd=clone).splitlines()))
-        bad = sorted(path for path in paths if path.startswith(tuple(DROPPED_FOLDERS)) or path in DROPPED_FILES
-                     or path in extra or GAME_PATH.search(path))
+        bad = sorted(path for path in paths if path.startswith(tuple(DROPPED_FOLDERS + TITLE_DATA[0]))
+                     or path in DROPPED_FILES or path in extra or GAME_PATH.search(path)
+                     or any(fnmatch.fnmatchcase(path, glob) for glob in DROPPED_GLOBS + TITLE_DATA[1]))
         objects = subprocess.run(["git", "rev-list", "--objects", "refilter"], cwd=clone, capture_output=True).stdout
         sizes = subprocess.run(["git", "cat-file", "--batch-check=%(objecttype) %(objectsize) %(objectname) %(rest)"],
                                cwd=clone, input=objects, capture_output=True).stdout.decode("utf-8", "replace")
@@ -426,54 +571,80 @@ class Release:
                 bad.append(f"{name}: a blob that is dropped")
         return bad, largest
 
-    def sync(self, push):
+    def strip_blobs(self, clone):
+        blobs = self.out / "dropped-blobs.txt"
+        blobs.write_text("\n".join(DROPPED_BLOBS) + "\n")
+        run("git", "filter-repo", "--force", "--refs", "refilter", "--strip-blobs-with-ids", blobs, cwd=clone)
+
+    @staticmethod
+    def own_readme(clone, readme):
+        """refilter with the game's README as README.md and no other game's README."""
+        others = []
+        for other in READMES:
+            if other != readme:
+                others += ["--path", other]
+        run("git", "filter-repo", "--force", "--refs", "refilter", "--invert-paths", *others,
+            "--path-rename", f"{readme}:README.md", cwd=clone)
+
+    def sync(self, push, replace=False):
         private = run("git", "rev-parse", self.branch, cwd=REPOSITORY)
-        base = self.clone("mw3")
         for game in self.games:
             if run("git", "status", "--porcelain", cwd=self.clone(game)):
                 raise Refused(f"{self.clone(game)} has changes of its own")
-        # The filter all four share, in Modern Warfare 3's clone.
-        hidden = filter_private(base, private)
-        blobs = self.out / "dropped-blobs.txt"
-        blobs.write_text("\n".join(DROPPED_BLOBS) + "\n")
-        run("git", "filter-repo", "--force", "--refs", "refilter", "--strip-blobs-with-ids", blobs, cwd=base)
-        shared = run("git", "rev-parse", "refilter", cwd=base)
-        mirrors = {}
+        if replace:
+            public = [game for game in self.games if not self.is_private(game)]
+            if public:
+                raise Refused(f"--replace rewrites main, and {public} are public: their history is never rewritten")
+        shared = hidden = None
+        if any(not self.includes(game) for game in self.games):
+            # The filter the released games share, in Modern Warfare 3's clone.
+            base = self.clone("mw3")
+            hidden = filter_private(base, private)
+            self.strip_blobs(base)
+            shared = run("git", "rev-parse", "refilter", cwd=base)
+        mirrors, replaced = {}, []
         for game in self.games:
             clone, readme = self.clone(game), GAMES[game][1]
-            run("git", "fetch", "-q", "public", "--prune", cwd=clone)
-            public = run("git", "rev-parse", "public/main", cwd=clone)
-            extra = ()
-            if game != "mw3":
-                run("git", "fetch", "--no-tags", base, "refilter", cwd=clone)
+            public = self.public_main(clone)
+            mirror_hidden, extra = hidden, ()
+            if self.includes(game):
+                # A game that is not released: its mirror is filtered on its own, with that game's files and lines.
+                mirror_hidden = filter_private(clone, private, include=self.includes(game))
+                self.strip_blobs(clone)
+                self.own_readme(clone, readme)
+                extra = tuple(other for other in READMES if other != "README.md")
+            elif game != "mw3":
+                run("git", "fetch", "--no-tags", self.clone("mw3"), "refilter", cwd=clone)
                 run("git", "checkout", "-q", "-B", "refilter", shared, cwd=clone)
-                others = []
-                for other in READMES:
-                    if other != readme:
-                        others += ["--path", other]
-                run("git", "filter-repo", "--force", "--refs", "refilter", "--invert-paths", *others,
-                    "--path-rename", f"{readme}:README.md", cwd=clone)
+                self.own_readme(clone, readme)
                 extra = tuple(other for other in READMES if other != "README.md")
             new = run("git", "rev-parse", "refilter", cwd=clone)
-            if subprocess.run(["git", "merge-base", "--is-ancestor", public, "refilter"], cwd=clone).returncode:
-                raise Refused(f"{game}: public main {public[:9]} is not an ancestor of the filtered branch: "
-                              "pushing it would rewrite public history")
+            since = public
+            if public and subprocess.run(["git", "merge-base", "--is-ancestor", public, "refilter"], cwd=clone).returncode:
+                if not replace:
+                    raise Refused(f"{game}: public main {public[:9]} is not an ancestor of the filtered branch: "
+                                  "pushing it would rewrite public history")
+                replaced.append(game)
+                since = None
             run(sys.executable, "tools/check_no_game_files.py", cwd=clone)
             bad, largest = self.history_problems(clone, extra)
             if bad:
                 raise Refused(f"{game}: in the filtered history: {bad[:20]}")
-            bad = unreleased_problems(clone, hidden, public)
+            bad = unreleased_problems(clone, mirror_hidden, since)
             if bad:
                 raise Refused(f"{game}: of a game that is not released, in the filtered history: {bad[:20]}")
-            added = run("git", "rev-list", "--count", f"{public}..refilter", cwd=clone)
-            print(f"{game}: {public[:9]} -> {new[:9]}, {added} commits, fast-forward, no game files, "
+            added = run("git", "rev-list", "--count", f"{since}..refilter" if since else "refilter", cwd=clone)
+            how = ("replaces it (a private repository)" if game in replaced else "fast-forward") if public else \
+                "first push"
+            print(f"{game}: {public[:9] or 'no main'} -> {new[:9]}, {added} commits, {how}, no game files, "
                   f"largest blob {largest >> 10} KB")
             mirrors[game] = new
         self.state.update(private=private, mirrors={**self.state.get("mirrors", {}), **mirrors})
         self.save()
         if push:
             for game in self.games:
-                print(game, run("git", "push", "public", "refilter:main", cwd=self.clone(game)).splitlines()[-1])
+                force = ["--force"] if game in replaced else []
+                print(game, run("git", "push", *force, "public", "refilter:main", cwd=self.clone(game)).splitlines()[-1])
 
     def tag(self):
         self.state.setdefault("published", {})
@@ -485,7 +656,7 @@ class Release:
             if head != main:
                 raise Refused(f"{game}: public main is {main[:9]}, not the synced {str(head)[:9]}: sync --push first")
             was = self.published(game)
-            if version_code(tag) <= version_code(was):
+            if was and version_code(tag) <= version_code(was):
                 raise Refused(f"{game}: {tag} is not above the published {was}")
             if run("git", "ls-remote", "--tags", "public", tag, cwd=clone):
                 raise Refused(f"{game}: {tag} is already a tag in the public repository")
@@ -493,7 +664,7 @@ class Release:
             run("git", "push", "public", f"refs/tags/{tag}", cwd=clone)
             self.state["published"][game], self.state["tags"][game] = was, tag
             self.save()
-            print(f"{game}: {tag} at {head[:9]} (published: {was})")
+            print(f"{game}: {tag} at {head[:9]} (published: {was or 'nothing, a first release'})")
 
     def withdraw(self):
         """Takes the tags pushed by `tag` back, with their drafts; a published release stays for ever."""
@@ -623,16 +794,18 @@ class Release:
         return ", ".join(name.rsplit("/", 1)[1] for name in (*hashed, own))
 
     def gate_abi(self, game, tag, abi, notes):
+        after = set(abi.read_text().split("\n")) - {""}
+        if {line.split()[0] for line in after} != set(GAMES[game][4]):
+            raise Refused(f"gate 4, {game}: statements for {sorted(after)}, wanted one for each of {GAMES[game][4]}")
         was = self.state["published"][game]
+        if not was:
+            return "a first release: no published game code to take"
         folder = self.out / "published" / f"{game}-{was}"
         folder.mkdir(parents=True, exist_ok=True)
         name = f"{game}-recomp-{was}-game-abi.txt"
         if not (folder / name).exists():
             run("gh", "release", "download", was, "-R", self.repo(game), "-D", folder, "-p", name)
         before = set((folder / name).read_text().split("\n")) - {""}
-        after = set(abi.read_text().split("\n")) - {""}
-        if {line.split()[0] for line in after} != set(GAMES[game][4]):
-            raise Refused(f"gate 4, {game}: statements for {sorted(after)}, wanted one for each of {GAMES[game][4]}")
         stranded = sorted(before - after)
         if stranded and not re.search(r"(?i)built again|rebuil", notes[:400]):
             raise Refused(f"gate 4, {game}: the published {was} took {stranded} and {tag} does not, and the notes' "
@@ -720,6 +893,8 @@ class Release:
     def published_apk(self, game):
         """The published release's APK as GitHub Releases serves it: what a player's phone downloads and updates from."""
         was = self.state.get("published", {}).get(game) or self.published(game)
+        if not was:
+            raise Refused(f"{game}: nothing is published yet, so there is no old app: gate 6 is not run for a first release")
         folder = self.out / "published" / f"{game}-{was}"
         folder.mkdir(parents=True, exist_ok=True)
         apk = folder / f"{game}-recomp-{was}.apk"
@@ -755,7 +930,10 @@ class Release:
         print(json.dumps(report, indent=2))
 
     def update_problems(self, game, update, gates):
-        """What is wrong with the report of gate 6, the update as a player does it."""
+        """What is wrong with the report of gate 6, the update as a player does it; nothing for a first release,
+        which no player has an older version of."""
+        if not self.state.get("published", {}).get(game):
+            return []
         problems = []
         if not all(update.get(key) is True for key in ("pass", "saves_kept", "settings_kept", "built_on_device")):
             problems.append("not passed, or the old app did not build the game code on the device")
@@ -981,10 +1159,14 @@ def main():
                                          "publish", "verify-public", "announce", "fixed-in", "drivers"))
     parser.add_argument("--work", help="the folder with the mirrors' clones and the SDK (RELEASE_WORK)")
     parser.add_argument("--branch", default="origin/android", help="the private branch to release")
-    parser.add_argument("--games", default=",".join(GAMES))
+    parser.add_argument("--games", default=",".join(RELEASED),
+                        help=f"the games, of {', '.join(GAMES)}; the released ones ({', '.join(RELEASED)}) when not given")
     parser.add_argument("--version", action="append", default=[], metavar="GAME=vX.Y.Z",
                         help="a tag other than the published one's patch plus one")
     parser.add_argument("--push", action="store_true", help="sync: push each mirror's main")
+    parser.add_argument("--replace", action="store_true",
+                        help="sync: a PRIVATE mirror whose main the filtered branch does not descend from is replaced "
+                             "(refused for a public repository)")
     parser.add_argument("--wait", action="store_true", help="gates: wait for the workflows to end")
     parser.add_argument("--dry-run", action="store_true",
                         help="announce, fixed-in: print the messages, send nothing; publish: the gates only, nothing "
@@ -1007,7 +1189,7 @@ def main():
         if args.step == "status":
             release.status()
         elif args.step == "sync":
-            release.sync(args.push)
+            release.sync(args.push, args.replace)
         elif args.step == "tag":
             release.tag()
         elif args.step == "withdraw":
