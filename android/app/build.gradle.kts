@@ -467,7 +467,7 @@ android {
             // Not appSuffix's: the copy's number is its suffix.
             resValue("string", "app_name", "MW3 MP" + if (mpInstance > 1) " ($mpInstance)" else " Port")
             resValue("string", "game_title", "CoD: MW3 Multiplayer" + if (mpInstance > 1) " ($mpInstance)" else "")
-            // Green brackets on Modern Warfare 3's icon (src/mw3/res), so it
+            // A green ring on Modern Warfare 3's icon (src/mw3/res), so it
             // and the game tell apart at a glance.
             resValue("color", "icon_accent", "#3FCF8E")
             buildConfigField("String", "UPDATE_REPO", "\"\"")

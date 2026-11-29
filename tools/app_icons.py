@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""The Android apps' launcher icons, drawn for this project: one adaptive icon
-per game (background, foreground and the monochrome layer of Android 13's
-themed icons), each a strong colour of its own with the game's short name in
-large letters and a small mark of its era. The letters are this script's own
-geometric alphabet, drawn as polygons; nothing of the games' artwork, logos or
-fonts goes into any of it.
+"""The Android apps' launcher icons: the project's own emblem (a reticle ring
+with ticks on gunmetal, lit from the upper left), one for each game. Each has
+the game's colour on its ring, its background and its mark (the stencil bars,
+chevrons or diamond the emblem always had, small above), and the game's short
+name on a plate across the ring, in Oxanium ExtraBold (SIL OFL 1.1,
+third_party/fonts). Nothing of the games' artwork, logos or fonts goes into
+any of it.
 
     tools/app_icons.py                    writes the vector drawables
     tools/app_icons.py --preview out.png  and a sheet of all of them, as a
-                                          home screen shows them and at 48 dp
+                                          home screen shows them and at 48 dp,
+                                          beside the emblem they come from
 
-The drawables are written where each flavour takes them from
-(android/app/src/<flavour>/res/drawable; main's is Modern Warfare 2's, which
-the campaign and multiplayer flavours use too). Edit this script, not them.
-The name under each icon is build.gradle.kts's app_name ("MW3 Port").
+Each layer is written where its flavour takes it from
+(android/app/src/<flavour>/res/drawable: background, foreground and the
+monochrome layer of Android 13's themed icons); main's is Modern Warfare 2's,
+which the campaign and multiplayer flavours use too. Edit this script, not
+them. The name under each icon is build.gradle.kts's app_name ("MW3 Port").
+Needs fontTools; the preview needs Pillow and numpy.
 """
 import argparse
 import math
@@ -21,332 +25,288 @@ import os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RES = os.path.join(ROOT, "android", "app", "src")
+FONT = os.path.join(ROOT, "third_party", "fonts", "Oxanium-wght.ttf")
 
 # The adaptive icon's canvas: 108 units, of which a launcher shows the middle
 # 72 and every mask keeps the circle of radius 33 around the centre.
 C = 54.0
-INK = "#FFF6EC"          # the letters, on every icon
-AMBER = "#FFB42E"        # the modern games' corner brackets
-ACCENT = "@color/icon_accent"   # what the brackets are drawn with (amber; mw3mp's green)
+ACCENT = "@color/icon_accent"   # Modern Warfare 3's ring: amber, the mw3mp flavour's green
+MW3_AMBER = "#E8A33D"           # what values/colors.xml gives icon_accent
+GUNMETAL = ("#2A323C", "#0B0E12")
 
-# ---- the alphabet ---------------------------------------------------------
-# Glyphs on a cap height of 21 with strokes of 4.3, the origin at the top left,
-# each a list of simple polygons that are filled as their union.
-
-H, T = 21.0, 4.3
-XH = 14.5                # the small capitals' height ("o", "a")
+# ---- geometry ---------------------------------------------------------------
+# A shape is a list of closed contours (lists of points). Contours are filled
+# by the non-zero rule, so a hole runs the other way round from its outline.
 
 
 def rect(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-def chamfered(x0, y0, x1, y1, tl=0.0, tr=0.0, br=0.0, bl=0.0):
-    """A rectangle with cut corners, clockwise on the screen, each edge named."""
-    points = [((x0 + tl, y0), "top"), ((x1 - tr, y0), "tr"), ((x1, y0 + tr), "right"),
-              ((x1, y1 - br), "br"), ((x1 - br, y1), "bottom"), ((x0 + bl, y1), "bl"),
-              ((x0, y1 - bl), "left"), ((x0, y0 + tl), "tl")]
-    kept = []
-    for point, name in points:
-        if kept and math.dist(kept[-1][0], point) < 1e-6:
-            kept[-1] = (point, name)
-        else:
-            kept.append((point, name))
-    if math.dist(kept[0][0], kept[-1][0]) < 1e-6:
-        kept.pop()
-    return kept
+def area(poly):
+    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1])) / 2
 
 
-def _meet(a, b, c, d):
-    """Where the line through a and b meets the line through c and d."""
-    (x1, y1), (x2, y2), (x3, y3), (x4, y4) = a, b, c, d
-    den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-    s = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / den
-    return (x1 + s * (x2 - x1), y1 + s * (y2 - y1))
+def circle(r, cx=C, cy=C, steps=120, reverse=False):
+    pts = [(cx + r * math.cos(2 * math.pi * i / steps), cy + r * math.sin(2 * math.pi * i / steps))
+           for i in range(steps)]
+    return pts[::-1] if reverse else pts
 
 
-def outline(shape, t=T, skip=()):
-    """The stroke of width t inside a convex shape, one quad per edge, without
-    the edges named in skip (whose neighbours end square on that edge's line)."""
-    pts = [p for p, _ in shape]
-    names = [n for _, n in shape]
-    n = len(pts)
-    offset = []
-    for i in range(n):
-        (ax, ay), (bx, by) = pts[i], pts[(i + 1) % n]
-        length = math.hypot(bx - ax, by - ay)
-        nx, ny = -(by - ay) / length * t, (bx - ax) / length * t   # inward for clockwise on the screen
-        offset.append(((ax + nx, ay + ny), (bx + nx, by + ny)))
-    quads = []
-    for i in range(n):
-        if names[i] in skip:
-            continue
-        prev, nxt = (i - 1) % n, (i + 1) % n
-        a, b = pts[i], pts[nxt]
-        if names[prev] in skip:
-            qa = _meet(*offset[i], pts[prev], pts[i])
-        else:
-            qa = _meet(*offset[prev], *offset[i])
-        if names[nxt] in skip:
-            qb = _meet(*offset[i], pts[nxt], pts[(nxt + 1) % n])
-        else:
-            qb = _meet(*offset[i], *offset[nxt])
-        quads.append([a, b, qb, qa])
-    return quads
-
-
-def glyph_M(w=17.0):
-    m = H * 0.64
-    return w, [rect(0, 0, T, H), rect(w - T, 0, w, H),
-               [(0, 0), (T, 0), (w / 2 + T / 2, m), (w / 2 - T / 2, m)],
-               [(w - T, 0), (w, 0), (w / 2 + T / 2, m), (w / 2 - T / 2, m)]]
-
-
-def glyph_W(w=17.0):
-    m = H * 0.36
-    return w, [rect(0, 0, T, H), rect(w - T, 0, w, H),
-               [(0, H), (T, H), (w / 2 + T / 2, m), (w / 2 - T / 2, m)],
-               [(w - T, H), (w, H), (w / 2 + T / 2, m), (w / 2 - T / 2, m)]]
-
-
-def glyph_O(w=15.0, top=0.0, c=5.0):
-    return w, outline(chamfered(0, top, w, H, c, c, c, c))
-
-
-def glyph_C(w=12.5):
-    return w, outline(chamfered(0, 0, w, H, 5.5, 0, 0, 5.5), skip=("right",))
-
-
-def glyph_D(w=14.0):
-    return w, outline(chamfered(0, 0, w, H, 0, 6, 6, 0))
-
-
-def glyph_A(w=15.0, top=0.0, c=None):
-    c = (w - 1.6) / 2 if c is None else c
-    height = H - top
-    bar = top + height * 0.56
-    return w, outline(chamfered(0, top, w, H, c, c, 0, 0), skip=("bottom",)) + [rect(0, bar, w, bar + T * 0.9)]
-
-
-def glyph_B(w=14.5):
-    mid = H / 2
-    return w, (outline(chamfered(0, 0, w - 1.2, mid + T / 2, 0, 4, 3, 0))
-               + outline(chamfered(0, mid - T / 2, w, H, 0, 3, 4.5, 0)))
-
-
-def glyph_1(w=10.0):
-    x = w - T - 1.0
-    return w, [rect(x, 0, x + T, H), [(x, 0), (x + 0.01, T * 1.25), (0, T * 1.25 + 3.2), (0, 3.2)]]
-
-
-def glyph_2(w=13.0):
-    mid = H / 2
-    return w, (outline(chamfered(0, 0, w, mid + T / 2, 0, 4, 0, 0), skip=("left",))
-               + outline(chamfered(0, mid - T / 2, w, H, 0, 0, 0, 0), skip=("right",)))
-
-
-def glyph_3(w=13.0):
-    mid = H / 2
-    return w, (outline(chamfered(0, 0, w, mid + T / 2, 0, 4, 0, 0), skip=("left", "bottom"))
-               + [rect(w * 0.3, mid - T / 2, w, mid + T / 2)]
-               + outline(chamfered(0, mid - T / 2, w, H, 0, 0, 4, 0), skip=("left", "top")))
-
-
-def glyph_4(w=13.5):
-    bar = 12.0
-    stem = w - T - 1.6
-    slope = bar / stem
-    v = T / math.cos(math.atan(slope))
-    x_low = stem - (bar + T - v) / slope
-    return w, [rect(stem, 0, stem + T, H), rect(0, bar, w, bar + T),
-               [(stem, 0), (stem, v), (x_low, bar + T), (0, bar + T), (0, bar)]]
-
-
-GLYPHS = {
-    "M": glyph_M, "W": glyph_W, "O": glyph_O, "C": glyph_C, "D": glyph_D, "A": glyph_A, "B": glyph_B,
-    "o": lambda: glyph_O(11.5, H - XH, 3.8),
-    "a": lambda: glyph_A(12.5, H - XH),
-    "1": glyph_1, "2": glyph_2, "3": glyph_3, "4": glyph_4,
-}
-
-
-def lettering(text, cx=C, cy=C, max_width=52.0, cap=20.0, gap=2.6):
-    """The text's polygons, centred on cx, cy: cap high, narrower than max_width."""
-    glyphs = [GLYPHS[ch]() for ch in text]
-    width = sum(w for w, _ in glyphs) + gap * (len(glyphs) - 1)
-    scale = min(cap / H, max_width / width)
-    x = cx - width * scale / 2
-    y = cy - H * scale / 2
-    polys = []
-    for w, shapes in glyphs:
-        for poly in shapes:
-            polys.append([(x + px * scale, y + py * scale) for px, py in poly])
-        x += (w + gap) * scale
-    return polys
-
-
-# ---- the era marks ----------------------------------------------------------
-
-def brackets(half_w=28.2, half_h=17.0, arm=7.0, k=3.0):
-    """A sight's four corner brackets around the name (the modern games)."""
-    polys = []
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            x, y = C + sx * half_w, C + sy * half_h
-            (x0, x1), (y0, y1) = sorted((x, x - sx * arm)), sorted((y, y - sy * k))
-            polys.append(rect(x0, y0, x1, y1))
-            (x0, x1), (y0, y1) = sorted((x, x - sx * k)), sorted((y, y - sy * arm))
-            polys.append(rect(x0, y0, x1, y1))
-    return polys
-
-
-def circle(r, steps=96):
-    return [(C + r * math.cos(2 * math.pi * i / steps), C + r * math.sin(2 * math.pi * i / steps)) for i in range(steps)]
-
-
-def band(r0, r1, a0, a1, steps=40):
+def band(r0, r1, a0, a1, steps=48):
     """An arc of a ring from angle a0 to a1 (degrees, anticlockwise, 90 at the top)."""
-    outer = [(C + r1 * math.cos(math.radians(a)), C - r1 * math.sin(math.radians(a)))
-             for a in (a0 + (a1 - a0) * i / steps for i in range(steps + 1))]
-    inner = [(C + r0 * math.cos(math.radians(a)), C - r0 * math.sin(math.radians(a)))
-             for a in (a1 - (a1 - a0) * i / steps for i in range(steps + 1))]
+    angles = [math.radians(a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
+    outer = [(C + r1 * math.cos(a), C - r1 * math.sin(a)) for a in angles]
+    inner = [(C + r0 * math.cos(a), C - r0 * math.sin(a)) for a in reversed(angles)]
     return outer + inner
 
 
-def shift(polys, dx, dy):
-    return [[(x + dx, y + dy) for x, y in poly] for poly in polys]
+def chamfered(x0, y0, x1, y1, c):
+    return [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1),
+            (x0, y1 - c), (x0, y0 + c)]
 
 
-# ---- the icons --------------------------------------------------------------
-# Each layer is a list of (colour, polygons, rule): "union" fills every polygon,
-# "ring" fills the first minus the second (an even-odd path).
+def shift(shape, dx, dy):
+    return [[(x + dx, y + dy) for x, y in poly] for poly in shape]
 
-def modern(text, colour, key):
-    name = lettering(text, max_width=48.0, cap=19.0)
+
+# ---- the name ---------------------------------------------------------------
+
+_glyphs = None
+
+
+def _font():
+    global _glyphs
+    if _glyphs is None:
+        from fontTools.ttLib import TTFont
+        from fontTools.varLib import instancer
+        font = instancer.instantiateVariableFont(TTFont(FONT), {"wght": 800})
+        _glyphs = (font.getGlyphSet(), font.getBestCmap(), font["OS/2"].sCapHeight)
+    return _glyphs
+
+
+def _outline(glyph_set, name):
+    """A glyph's contours in font units, curves cut into short lines."""
+    from fontTools.pens.basePen import BasePen
+
+    class Flatten(BasePen):
+        def __init__(self):
+            super().__init__(glyph_set)
+            self.contours, self.current = [], []
+
+        def _moveTo(self, p):
+            self.current = [p]
+
+        def _lineTo(self, p):
+            self.current.append(p)
+
+        def _qCurveToOne(self, p1, p2):
+            p0 = self.current[-1]
+            for i in range(1, 9):
+                t = i / 8
+                self.current.append(tuple((1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c
+                                          for a, b, c in zip(p0, p1, p2)))
+
+        def _curveToOne(self, p1, p2, p3):
+            p0 = self.current[-1]
+            for i in range(1, 11):
+                t = i / 10
+                self.current.append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c
+                                          + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3)))
+
+        def _closePath(self):
+            if len(self.current) > 1 and math.dist(self.current[0], self.current[-1]) < 1e-6:
+                self.current.pop()
+            if len(self.current) > 2:
+                self.contours.append(self.current)
+            self.current = []
+
+        _endPath = _closePath
+
+    pen = Flatten()
+    glyph_set[name].draw(pen)
+    return pen.contours
+
+
+def lettering(text, cx=C, cy=C, cap=15.0, max_width=51.0, tracking=30):
+    """The text's contours, its capitals cap high (narrower than max_width) and centred on cx, cy."""
+    glyph_set, cmap, cap_height = _font()
+    contours, x = [], 0
+    for ch in text:
+        name = cmap[ord(ch)]
+        contours += [[(px + x, py) for px, py in c] for c in _outline(glyph_set, name)]
+        x += glyph_set[name].width + tracking
+    left = min(px for c in contours for px, _ in c)
+    right = max(px for c in contours for px, _ in c)
+    scale = min(cap / cap_height, max_width / (right - left))
+    mid = (left + right) / 2
+    return [[(cx + (px - mid) * scale, cy + (cap_height / 2 - py) * scale) for px, py in c] for c in contours]
+
+
+# ---- colour -----------------------------------------------------------------
+
+def rgb(colour):
+    colour = MW3_AMBER if colour == ACCENT else colour
+    return tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def mix(a, b, f):
+    return "#" + "".join(f"{round(x + (y - x) * f):02X}" for x, y in zip(rgb(a), rgb(b)))
+
+
+def alpha(colour, a):
+    return f"#{round(a * 255):02X}" + mix(colour, colour, 0)[1:]
+
+
+def linear(y0, y1, *stops):
+    return ("linear", C, y0, C, y1, stops)
+
+
+def radial(cx, cy, r, *stops):
+    return ("radial", cx, cy, r, stops)
+
+
+# ---- the emblem -------------------------------------------------------------
+
+RING_R, RING_W = 27.0, 3.2
+PLATE = (23.0, 43.5, 85.0, 64.5)            # the name's plate across the ring
+
+
+def mark(kind):
+    """The emblem's old mark, small, above the plate."""
+    top, bottom = 32.8, 41.0
+    if kind in (1, 2, 3):                      # stencil bars, each cut on a slant
+        w, gap, slant = 3.0, 2.0, 1.5
+        x = C - (kind * w + (kind - 1) * gap) / 2
+        bars = []
+        for i in range(kind):
+            raise_ = 0.8 if kind == 3 and i == 1 else 0.0
+            bars.append([(x, top + slant - raise_), (x + w, top - raise_), (x + w, bottom), (x, bottom)])
+            x += w + gap
+        return bars
+    if kind == "chevron":                      # apex up
+        return [[(C, top), (C + 6, bottom), (C + 3.4, bottom), (C, top + 3.6), (C - 3.4, bottom), (C - 6, bottom)]]
+    if kind == "chevrons":                     # two, apex up
+        return [[(C, top - 0.5 + dy), (C + 5.5, top + 3.3 + dy), (C + 5.5, top + 5.3 + dy), (C, top + 1.5 + dy),
+                 (C - 5.5, top + 5.3 + dy), (C - 5.5, top + 3.3 + dy)] for dy in (0.0, 3.6)]
+    if kind == "chevron-down":                 # apex down
+        return [[(C - 6, top), (C - 3.4, top), (C, bottom - 3.6), (C + 3.4, top), (C + 6, top), (C, bottom)]]
+    if kind == "diamond":
+        return [[(C, top - 0.8), (C + 4.6, (top + bottom) / 2), (C, bottom + 0.8), (C - 4.6, (top + bottom) / 2)]]
+    raise ValueError(kind)
+
+
+def emblem(key, label, accent, ring, kind, about, cap=15.0):
+    """One game's icon: its layers as lists of (fill, contours)."""
+    # The ring, open where the plate crosses it, and its north and south ticks.
+    gap = math.degrees(math.asin((C - PLATE[1] + 1.6) / RING_R))
+    arcs = [band(RING_R - RING_W / 2, RING_R + RING_W / 2, gap, 180 - gap),
+            band(RING_R - RING_W / 2, RING_R + RING_W / 2, 180 + gap, 360 - gap)]
+    ticks = [rect(52.4, 22, 55.6, 31), rect(52.4, 77, 55.6, 86)]
+    x0, y0, x1, y1 = PLATE
+    plate = [chamfered(x0, y0, x1, y1, 3.0)]
+    edges = [rect(x0 + 3.0, y0, x1 - 3.0, y0 + 0.9), rect(x0 + 3.0, y1 - 0.9, x1 - 3.0, y1)]
+    caps = [rect(x0 + 1.0, 50.0, x0 + 2.8, 58.0), rect(x1 - 2.8, 50.0, x1 - 1.0, 58.0)]
+    name = lettering(label, cap=cap)
+    symbol = mark(kind)
+    shine = linear(C - RING_R - 2, C + RING_R + 2, (0, "#66FFFFFF"), (0.5, "#00FFFFFF"), (1, "#73000000"))
     return {
-        "key": key, "label": text, "colour": colour,
-        "background": [],
-        "foreground": [(ACCENT, brackets(), "union"), (INK, name, "union")],
-        "monochrome": [("#FFFFFFFF", brackets() + name, "union")],
-        "about": f"{text}: the name in the project's own letters inside a sight's four amber corner brackets",
+        "key": key, "label": label, "accent": accent, "about": about,
+        "background": [(radial(38, 34, 90, (0, mix(GUNMETAL[0], accent, 0.18)),
+                               (1, mix(GUNMETAL[1], accent, 0.05))), [rect(0, 0, 108, 108)])],
+        "foreground": [
+            (radial(C, 50, RING_R, (0, alpha(accent, 0.20)), (1, alpha(accent, 0.0))), [circle(RING_R - 1.6)]),
+            (ring, arcs + ticks),
+            (shine, arcs),
+            (ring, symbol),
+            (linear(y0, y1, (0, "#F2161B21"), (1, "#F2050608")), plate),
+            (ring, edges + caps),
+            ("#A6000000", shift(name, 0, 0.9)),
+            (linear(C - cap / 2, C + cap / 2, (0, "#FFFFFF"), (1, mix("#FFFFFF", accent, 0.32))), name),
+        ],
+        "monochrome": [("#FFFFFFFF", arcs + ticks + symbol + edges + caps + name)],
     }
 
 
-def icon_aw():
-    name = lettering("AW", cap=22.0)
-    arcs = [band(26.5, 30.0, 32, 148), band(26.5, 30.0, 236, 304)]
-    return {
-        "key": "aw", "label": "AW", "colour": "#0B7C88",
-        "background": [],
-        "foreground": [("#FFFFFF", arcs, "union"), (INK, name, "union")],
-        "monochrome": [("#FFFFFFFF", arcs + name, "union")],
-        "about": "AW: the name between two white arcs, an exoskeleton's frame, on teal",
-    }
-
-
-def icon_bo3():
-    name = lettering("BO3")
-    return {
-        "key": "bo3", "label": "BO3", "colour": "#34105F",
-        "background": [],
-        "foreground": [("#21E6FF", shift(name, -1.4, -1.1), "union"),
-                       ("#FF2FB4", shift(name, 1.4, 1.1), "union"),
-                       ("#FFFFFF", name, "union")],
-        "monochrome": [("#FFFFFFFF", name, "union")],
-        "about": "BO3: the name with a cyan and a magenta neon edge, on violet",
-    }
-
-
-
-
+def game(key, label, accent, kind, about, ring=None):
+    return emblem(key, label, accent, ring or accent, kind, about)
 
 
 # Where each icon goes: main is Modern Warfare 2's (the mw2, campaign and
-# multiplayer flavours); mw3's is the mw3mp flavour's too (its res folder).
+# multiplayer flavours); mw3's is the mw3mp flavour's too (its res folder), so
+# its ring takes icon_accent.
 ICONS = [
-    ("mw3", modern("MW3", "#A3241C", "mw3")),
-    ("main", modern("MW2", "#1C4F92", "mw2")),
-    ("cod4", modern("CoD4", "#30353D", "cod4")),
-    ("aw", icon_aw()),
-    ("bo3", icon_bo3()),
+    ("mw3", game("mw3", "MW3", MW3_AMBER, 3, "MW3: amber, the three stencil bars", ring=ACCENT)),
+    ("main", game("mw2", "MW2", "#4F8FEA", 2, "MW2: blue, two stencil bars")),
+    ("cod4", game("cod4", "CoD4", "#35C7C0", 1, "CoD4: teal, one stencil bar")),
+    ("aw", game("aw", "AW", "#A98BFF", "chevron", "AW: violet, a chevron")),
+    ("bo3", game("bo3", "BO3", "#FF4FB4", "diamond", "BO3: magenta, a diamond")),
 ]
 
 
-def shade(colour, f):
-    r, g, b = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
-    if f >= 0:
-        r, g, b = (round(v + (255 - v) * f) for v in (r, g, b))
-    else:
-        r, g, b = (round(v * (1 + f)) for v in (r, g, b))
-    return f"#{r:02X}{g:02X}{b:02X}"
-
-
-def gradient(colour):
-    """The background's light from the top: a little lighter there, darker below."""
-    return shade(colour, 0.10), shade(colour, -0.28)
+def before():
+    """The emblem every app had before: amber ring and ticks, three white bars."""
+    ring = [circle(RING_R + RING_W / 2), circle(RING_R - RING_W / 2, reverse=True)]
+    ticks = [rect(52.4, 22, 55.6, 31), rect(52.4, 77, 55.6, 86), rect(22, 52.4, 31, 55.6), rect(77, 52.4, 86, 55.6)]
+    bars = [[(43, 45.5), (48, 43), (48, 64.5), (43, 64.5)], [(51.5, 43.5), (56.5, 41), (56.5, 64.5), (51.5, 64.5)],
+            [(60, 45.5), (65, 43), (65, 64.5), (60, 64.5)]]
+    return {"key": "before", "label": "before", "about": "",
+            "background": [(radial(38, 34, 90, (0, GUNMETAL[0]), (1, GUNMETAL[1])), [rect(0, 0, 108, 108)])],
+            "foreground": [(MW3_AMBER, [ring[0], ring[1]] + ticks), ("#ECEFF2", bars)],
+            "monochrome": []}
 
 
 # ---- the drawables ----------------------------------------------------------
-
-def path_data(polys):
-    out = []
-    for poly in polys:
-        if _area(poly) < 0:
-            poly = poly[::-1]
-        out.append("M" + "L".join(f"{_n(x)},{_n(y)}" for x, y in poly) + "Z")
-    return "".join(out)
-
 
 def _n(v):
     return f"{v:.2f}".rstrip("0").rstrip(".")
 
 
-def _area(poly):
-    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1])) / 2
+def path_data(shape):
+    return "".join("M" + "L".join(f"{_n(x)},{_n(y)}" for x, y in poly) + "Z" for poly in shape)
 
 
-def vector(comment, body, gradient_attr=False):
-    ns = '\n    xmlns:aapt="http://schemas.android.com/aapt"' if gradient_attr else ""
+def path(fill, shape):
+    data = path_data(shape)
+    if isinstance(fill, str):
+        return f'    <path\n        android:fillColor="{fill}"\n        android:pathData="{data}" />\n'
+    if fill[0] == "linear":
+        _, sx, sy, ex, ey, stops = fill
+        head = (f'android:type="linear"\n                android:startX="{_n(sx)}"\n                android:startY="{_n(sy)}"\n'
+                f'                android:endX="{_n(ex)}"\n                android:endY="{_n(ey)}"')
+    else:
+        _, cx, cy, r, stops = fill
+        head = (f'android:type="radial"\n                android:centerX="{_n(cx)}"\n                android:centerY="{_n(cy)}"\n'
+                f'                android:gradientRadius="{_n(r)}"')
+    items = "".join(f'                <item android:offset="{_n(o)}" android:color="{c}" />\n' for o, c in stops)
+    return (f'    <path android:pathData="{data}">\n        <aapt:attr name="android:fillColor">\n'
+            f'            <gradient\n                {head}>\n{items}            </gradient>\n'
+            '        </aapt:attr>\n    </path>\n')
+
+
+def vector(comment, layer):
+    gradients = any(not isinstance(fill, str) for fill, _ in layer)
+    ns = '\n    xmlns:aapt="http://schemas.android.com/aapt"' if gradients else ""
     return (f'<?xml version="1.0" encoding="utf-8"?>\n<!-- {comment}\n     Written by tools/app_icons.py: '
             f'change the script and run it again, not this file. -->\n'
             f'<vector xmlns:android="http://schemas.android.com/apk/res/android"{ns}\n'
             '    android:width="108dp"\n    android:height="108dp"\n'
-            '    android:viewportWidth="108"\n    android:viewportHeight="108">\n' + body + "</vector>\n")
-
-
-def paths(layer):
-    out = []
-    for colour, polys, rule in layer:
-        if rule == "ring":
-            outer, inner = polys
-            data = path_data([outer]) + path_data([inner[::-1] if _area(inner) > 0 else inner])
-            out.append(f'    <path\n        android:fillType="evenOdd"\n        android:fillColor="{colour}"\n'
-                       f'        android:pathData="{data}" />\n')
-        else:
-            out.append(f'    <path\n        android:fillColor="{colour}"\n        android:pathData="{path_data(polys)}" />\n')
-    return "".join(out)
+            '    android:viewportWidth="108"\n    android:viewportHeight="108">\n'
+            + "".join(path(fill, shape) for fill, shape in layer) + "</vector>\n")
 
 
 def write_drawables():
     for folder, icon in ICONS:
         directory = os.path.join(RES, folder, "res", "drawable")
         os.makedirs(directory, exist_ok=True)
-        top, bottom = gradient(icon["colour"])
-        background = (
-            '    <path android:pathData="M0,0h108v108h-108z">\n'
-            '        <aapt:attr name="android:fillColor">\n'
-            '            <gradient\n                android:type="linear"\n'
-            '                android:startX="54"\n                android:startY="0"\n'
-            '                android:endX="54"\n                android:endY="108"\n'
-            f'                android:startColor="{top}"\n                android:endColor="{bottom}" />\n'
-            '        </aapt:attr>\n    </path>\n' + paths(icon["background"]))
         files = {
-            "ic_launcher_background.xml": vector(f"{icon['label']}'s background: {icon['colour']}, lit from the top.",
-                                                 background, gradient_attr=True),
-            "ic_launcher_foreground.xml": vector(icon["about"] + ". Everything inside the 66 dp safe circle.",
-                                                 paths(icon["foreground"])),
-            "ic_launcher_monochrome.xml": vector(f"{icon['label']} in one colour, for Android 13's themed icons.",
-                                                 paths(icon["monochrome"])),
+            "ic_launcher_background.xml": vector(f"{icon['label']}'s background: gunmetal in its colour, lit from "
+                                                 "the upper left.", icon["background"]),
+            "ic_launcher_foreground.xml": vector(f"The project's emblem for {icon['about']} and the name on a plate "
+                                                 "across the ring (Oxanium, SIL OFL 1.1). Everything inside the "
+                                                 "66 dp safe circle.", icon["foreground"]),
+            "ic_launcher_monochrome.xml": vector(f"{icon['label']}'s emblem in one colour, for Android 13's themed "
+                                                 "icons.", icon["monochrome"]),
         }
         for name, text in files.items():
             with open(os.path.join(directory, name), "w", newline="\n", encoding="utf-8") as f:
@@ -356,46 +316,59 @@ def write_drawables():
 
 # ---- the preview ------------------------------------------------------------
 
-def preview(path):
+def preview(path_out):
+    import numpy as np
     from PIL import Image, ImageDraw, ImageFont
 
     ss = 4
 
-    def colour_of(c):
-        c = AMBER if c == ACCENT else c
+    def rgba(c):
+        if c == ACCENT:
+            c = MW3_AMBER
         c = c.lstrip("#")
-        if len(c) == 8:
-            c = c[2:]
-        return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+        a = int(c[:2], 16) / 255 if len(c) == 8 else 1.0
+        c = c[-6:]
+        return np.array([int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)] + [a])
 
-    def draw_layer(im, layer, u, ox, oy, tint=None):
-        for colour, polys, rule in layer:
-            mask = Image.new("L", im.size, 0)
-            d = ImageDraw.Draw(mask)
-            pts = lambda poly: [((x - ox) * u, (y - oy) * u) for x, y in poly]
-            if rule == "ring":
-                d.polygon(pts(polys[0]), fill=255)
-                d.polygon(pts(polys[1]), fill=0)
-            else:
-                for poly in polys:
-                    d.polygon(pts(poly), fill=255)
-            im.paste(Image.new("RGBA", im.size, tint or colour_of(colour)), (0, 0), mask)
+    def paint(fill, xs, ys):
+        """The fill's colour at every pixel, in icon units."""
+        if isinstance(fill, str):
+            return np.broadcast_to(rgba(fill), xs.shape + (4,))
+        if fill[0] == "linear":
+            _, sx, sy, ex, ey, stops = fill
+            dx, dy = ex - sx, ey - sy
+            t = ((xs - sx) * dx + (ys - sy) * dy) / (dx * dx + dy * dy)
+        else:
+            _, cx, cy, r, stops = fill
+            t = np.hypot(xs - cx, ys - cy) / r
+        t = np.clip(t, 0, 1)
+        offsets = [o for o, _ in stops]
+        colours = np.array([rgba(c) for _, c in stops])
+        return np.stack([np.interp(t, offsets, colours[:, k]) for k in range(4)], axis=-1)
+
+    def coverage(shape, n, u):
+        winding = np.zeros((n, n), np.int16)
+        for poly in shape:
+            mask = Image.new("L", (n, n), 0)
+            ImageDraw.Draw(mask).polygon([((x - 18) * u, (y - 18) * u) for x, y in poly], fill=1)
+            winding += np.asarray(mask, np.int16) * (1 if area(poly) > 0 else -1)
+        return (winding != 0).astype(np.float64)
 
     def render(icon, px, shape="circle", themed=False):
-        """The icon as a launcher shows it: the middle 72 of 108, masked."""
         n = px * ss
         u = n / 72.0
-        im = Image.new("RGBA", (n, n))
+        ys, xs = np.mgrid[0:n, 0:n].astype(np.float64)
+        xs, ys = xs / u + 18, ys / u + 18
+        out = np.zeros((n, n, 3))
         if themed:
-            im.paste((0xD8, 0xE6, 0xF5, 255), (0, 0, n, n))
-            draw_layer(im, icon["monochrome"], u, 18, 18, tint=(0x1E, 0x3A, 0x5C, 255))
+            out[:] = rgba("#D8E6F5")[:3]
+            layers = [("#1E3A5C", s) for _, s in icon["monochrome"]]
         else:
-            top, bottom = (colour_of(c) for c in gradient(icon["colour"]))
-            for y in range(n):
-                f = (y / u + 18) / 108
-                im.paste(tuple(round(a + (b - a) * f) for a, b in zip(top, bottom)), (0, y, n, y + 1))
-            draw_layer(im, icon["background"], u, 18, 18)
-            draw_layer(im, icon["foreground"], u, 18, 18)
+            layers = icon["background"] + icon["foreground"]
+        for fill, contours in layers:
+            colour = paint(fill, xs, ys)
+            a = colour[..., 3] * coverage(contours, n, u)
+            out = out * (1 - a[..., None]) + colour[..., :3] * a[..., None]
         mask = Image.new("L", (n, n), 0)
         md = ImageDraw.Draw(mask)
         if shape == "circle":
@@ -407,9 +380,9 @@ def preview(path):
                         for a in (2 * math.pi * i / 360 for i in range(360))], fill=255)
         else:
             md.rounded_rectangle((0, 0, n - 1, n - 1), radius=int(n * 0.22), fill=255)
-        out = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-        out.paste(im, (0, 0), mask)
-        return out.resize((px, px), Image.LANCZOS)
+        im = Image.fromarray((np.clip(out, 0, 1) * 255).round().astype(np.uint8), "RGB").convert("RGBA")
+        im.putalpha(mask)
+        return im.resize((px, px), Image.LANCZOS)
 
     def font(size, bold=False):
         for name in (("segoeuib.ttf", "arialbd.ttf") if bold else ("segoeui.ttf", "arial.ttf")):
@@ -422,34 +395,35 @@ def preview(path):
     icons = [icon for _, icon in ICONS]
     labels = {icon["key"]: f"{icon['label']} Port" for icon in icons}
     width = 1500
-    sheet = Image.new("RGBA", (width, 1800), (0xF2, 0xF2, 0xF0, 255))
+    sheet = Image.new("RGBA", (width, 2200), (0xF2, 0xF2, 0xF0, 255))
     d = ImageDraw.Draw(sheet)
-    d.text((60, 40), "Launcher icons and names: proposal", font=font(44, True), fill=(20, 20, 20))
-    d.text((60, 100), "Original drawings and letters (tools/app_icons.py); no game artwork, logos or fonts.",
-           font=font(24), fill=(80, 80, 80))
+    d.text((60, 40), "Launcher icons and names: proposal 2", font=font(44, True), fill=(20, 20, 20))
+    d.text((60, 100), "The apps' own emblem, one for each game: its colour, its mark and its short name "
+           "(Oxanium, SIL OFL 1.1). No game artwork, logos or fonts.", font=font(22), fill=(80, 80, 80))
 
-    # A home screen: four to a row, under a dark wallpaper, 60 dp at 2.75x.
+    # A home screen: four to a row, under a dark wallpaper, 60 dp at 2.75x;
+    # the emblem as it was first, for reference.
     top = 160
-    rows = (len(icons) + 3) // 4
-    home_h = 120 + rows * 290
+    rows = (len(icons) + 1 + 3) // 4
+    home_h = 90 + rows * 290
     wall = Image.new("RGBA", (width - 120, home_h))
     for y in range(home_h):
         f = y / home_h
         wall.paste((round(28 + 30 * f), round(34 + 14 * f), round(52 + 20 * f), 255), (0, y, width - 120, y + 1))
     sheet.paste(wall, (60, top))
     cell = (width - 120) // 4
-    for i, icon in enumerate(icons):
+    entries = [(before(), "Before (all apps)")] + [(icon, labels[icon["key"]]) for icon in icons]
+    for i, (icon, label) in enumerate(entries):
         cx = 60 + cell * (i % 4) + cell // 2
-        cy = top + 70 + 290 * (i // 4)
-        im = render(icon, 165)
-        sheet.alpha_composite(im, (cx - 82, cy))
-        label = labels[icon["key"]]
-        f = font(34)
+        cy = top + 55 + 290 * (i // 4)
+        sheet.alpha_composite(render(icon, 165), (cx - 82, cy))
+        f = font(34 if icon["key"] != "before" else 28)
         w = d.textlength(label, font=f)
+        colour = (255, 255, 255) if icon["key"] != "before" else (190, 196, 205)
         d.text((cx - w / 2 + 2, cy + 182), label, font=f, fill=(0, 0, 0, 160))
-        d.text((cx - w / 2, cy + 180), label, font=f, fill=(255, 255, 255))
+        d.text((cx - w / 2, cy + 180), label, font=f, fill=colour)
 
-    # Each at 48 dp: as on a 3x phone (144 px) and at 1x (48 px), in three masks.
+    # Each at 48 dp: as on a 3x phone (144 px) and at 1x (48 px), in three masks, and themed.
     y = top + home_h + 50
     d.text((60, y), "Each at 48 dp: 144 px (3x screen) in the circle, rounded square and squircle masks, "
            "48 px (1x), and themed (Android 13)", font=font(24, True), fill=(20, 20, 20))
@@ -467,9 +441,9 @@ def preview(path):
         w = d.textlength(label, font=f)
         d.text((x + 72 - w / 2, y + 750), label, font=f, fill=(30, 30, 30))
     sheet = sheet.crop((0, 0, width, y + 810))
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    sheet.convert("RGB").save(path)
-    print("wrote", path)
+    os.makedirs(os.path.dirname(os.path.abspath(path_out)), exist_ok=True)
+    sheet.convert("RGB").save(path_out)
+    print("wrote", path_out)
 
 
 def main():

@@ -19,6 +19,7 @@ time and are not stored here.
 | [RenderDoc](https://github.com/baldurk/renderdoc) in-application API header | `third_party/renderdoc/renderdoc_app.h` | MIT (in the file) |
 | Barlow fonts | `third_party/fonts/Barlow*.ttf` | SIL OFL 1.1 (`third_party/fonts/OFL.txt`) |
 | Michroma font | `third_party/fonts/Michroma-Regular.ttf` | SIL OFL 1.1 (`third_party/fonts/Michroma-OFL.txt`) |
+| [Oxanium](https://github.com/sevmeyer/oxanium) font by the Oxanium Project Authors: the short names on the Android apps' icons, drawn as paths by `tools/app_icons.py` | `third_party/fonts/Oxanium-wght.ttf` | SIL OFL 1.1 (`third_party/fonts/Oxanium-OFL.txt`) |
 | Zone structure definitions from [OpenAssetTools](https://github.com/Laupetin/OpenAssetTools) via [pc2xbox360mw2ools](https://github.com/slanginbeans/pc2xbox360mw2ools) | `launcher/zone/defs/`, `launcher/zone/defs_pc/` (each has a `NOTICE.md`) | GPL-3.0 |
 | [FidelityFX Super Resolution 1.0](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by Advanced Micro Devices: its RCAS sharpening filter, written out as GLSL | `runtime/gpu/vulkan/shaders/sharpen.frag` (and its SPIR-V in `sharpen_shaders.inc`) | MIT (in the file) |
 | [libadrenotools](https://github.com/bylaws/libadrenotools) | fetched into `third_party/libadrenotools/` | BSD-2-Clause |

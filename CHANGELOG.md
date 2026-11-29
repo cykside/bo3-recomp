@@ -7,10 +7,11 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 ### Changed
 - **Each game's app has an icon and a name of its own on the home screen.**
   The icons were one emblem in a different accent, hard to tell apart in a
-  row. Now each is an adaptive icon drawn for the project
-  (`tools/app_icons.py`; no game art, logo or font): the game's short name in
-  large letters on a colour of its own, with a small mark of its era, and a
-  monochrome layer for Android 13's themed icons. The name under it is the
+  row. Now each is that emblem made the game's own (`tools/app_icons.py`; no
+  game art, logo or font): its colour on the ring and the gunmetal, its old
+  mark small above, and its short name on a plate across the ring in
+  Oxanium ExtraBold (SIL OFL 1.1), with a monochrome layer for Android 13's
+  themed icons. The name under it is the
   short one (`MW3 Port`, `MW2 Port`, `CoD4 Port`, `AW Port`, `BO3 Port`; a
   build under another package `MW3 (.vq)`), and the app itself still shows
   the full title (`game_title`: the notification, the update's download,
