@@ -34,7 +34,7 @@ object DeviceInfo {
 
     /** One fact a line. Never throws: a fact that cannot be read says so. */
     fun lines(context: Context): List<String> = listOfNotNull(
-        "build: ${context.getString(R.string.app_name)} ${BuildConfig.VERSION_NAME}" +
+        "build: ${context.getString(R.string.game_title)} ${BuildConfig.VERSION_NAME}" +
             " (code ${BuildConfig.VERSION_CODE}, ${context.packageName}, built ${BuildConfig.BUILD_STAMP})",
         "phone: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}), Android ${Build.VERSION.RELEASE}" +
             " (API ${Build.VERSION.SDK_INT})",

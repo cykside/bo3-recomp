@@ -1,26 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app's own emblem, drawn for this project: a reticle ring with four
-     ticks around three stencil bars (the "3"). Everything sits inside the
-     adaptive icon's 66 dp safe circle (radius 33 around 54,54), so no
-     launcher mask cuts it. The ring and ticks take the title's accent
-     (icon_accent: amber for the campaign, green for multiplayer). -->
+<!-- MW2: the name in the project's own letters inside a sight's four amber corner brackets. Everything inside the 66 dp safe circle.
+     Written by tools/app_icons.py: change the script and run it again, not this file. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- the ring -->
-    <path
-        android:pathData="M54,27a27,27 0,1 1,0 54a27,27 0,1 1,0 -54z"
-        android:strokeColor="@color/icon_accent"
-        android:strokeWidth="3.2"
-        android:fillColor="#00000000" />
-    <!-- the ticks: north, south, west, east, each crossing the ring -->
     <path
         android:fillColor="@color/icon_accent"
-        android:pathData="M52.4,22h3.2v9h-3.2z M52.4,77h3.2v9h-3.2z M22,52.4h9v3.2h-9z M77,52.4h9v3.2h-9z" />
-    <!-- three bars, each cut on a slant at the top like a stencil -->
+        android:pathData="M25.8,37L32.8,37L32.8,40L25.8,40ZM25.8,37L28.8,37L28.8,44L25.8,44ZM25.8,68L32.8,68L32.8,71L25.8,71ZM25.8,64L28.8,64L28.8,71L25.8,71ZM75.2,37L82.2,37L82.2,40L75.2,40ZM79.2,37L82.2,37L82.2,44L79.2,44ZM75.2,68L82.2,68L82.2,71L75.2,71ZM79.2,64L82.2,64L82.2,71L79.2,71Z" />
     <path
-        android:fillColor="#ECEFF2"
-        android:pathData="M43,45.5l5,-2.5v21.5h-5z M51.5,43.5l5,-2.5v23.5h-5z M60,45.5l5,-2.5v21.5h-5z" />
+        android:fillColor="#FFF6EC"
+        android:pathData="M30.39,44.5L34.28,44.5L34.28,63.5L30.39,63.5ZM41.88,44.5L45.77,44.5L45.77,63.5L41.88,63.5ZM30.39,44.5L34.28,44.5L40.02,56.66L36.13,56.66ZM41.88,44.5L45.77,44.5L40.02,56.66L36.13,56.66ZM48.12,44.5L52.01,44.5L52.01,63.5L48.12,63.5ZM59.61,44.5L63.5,44.5L63.5,63.5L59.61,63.5ZM53.86,51.34L57.75,51.34L52.01,63.5L48.12,63.5ZM53.86,51.34L57.75,51.34L63.5,63.5L59.61,63.5ZM65.85,44.5L74,44.5L72.38,48.39L65.85,48.39ZM74,44.5L77.61,48.12L73.72,49.73L72.38,48.39ZM77.61,48.12L77.61,55.95L73.72,52.05L73.72,49.73ZM77.61,55.95L65.85,55.95L65.85,52.05L73.72,52.05ZM65.85,52.05L77.61,52.05L77.61,55.95L69.74,55.95ZM77.61,63.5L65.85,63.5L69.74,59.61L77.61,59.61ZM65.85,63.5L65.85,52.05L69.74,55.95L69.74,59.61Z" />
 </vector>

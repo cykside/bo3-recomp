@@ -1,26 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Advanced Warfare's emblem: the project's reticle ring and ticks around a
-     chevron, so it never reads as the other apps' one, two or three bars on
-     the same home screen. Same geometry rules as the main one: everything
-     sits inside the adaptive icon's 66 dp safe circle. The ring and ticks
-     take icon_accent (violet for this title, build.gradle.kts). -->
+<!-- AW: the name between two white arcs, an exoskeleton's frame, on teal. Everything inside the 66 dp safe circle.
+     Written by tools/app_icons.py: change the script and run it again, not this file. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- the ring -->
     <path
-        android:pathData="M54,27a27,27 0,1 1,0 54a27,27 0,1 1,0 -54z"
-        android:strokeColor="@color/icon_accent"
-        android:strokeWidth="3.2"
-        android:fillColor="#00000000" />
-    <!-- the ticks: north, south, west, east, each crossing the ring -->
+        android:fillColor="#FFFFFF"
+        android:pathData="M76.47,39.96L75.73,38.84L74.94,37.76L74.09,36.72L73.19,35.73L72.24,34.78L71.25,33.88L70.21,33.03L69.12,32.24L68,31.5L66.85,30.82L65.66,30.2L64.44,29.64L63.19,29.15L61.92,28.71L60.64,28.34L59.33,28.04L58.01,27.8L56.68,27.64L55.34,27.53L54,27.5L52.66,27.53L51.32,27.64L49.99,27.8L48.67,28.04L47.36,28.34L46.08,28.71L44.81,29.15L43.56,29.64L42.34,30.2L41.15,30.82L40,31.5L38.88,32.24L37.79,33.03L36.75,33.88L35.76,34.78L34.81,35.73L33.91,36.72L33.06,37.76L32.27,38.84L31.53,39.96L28.56,38.1L29.4,36.84L30.3,35.61L31.26,34.44L32.27,33.31L33.35,32.24L34.48,31.22L35.65,30.26L36.88,29.37L38.15,28.53L39.46,27.76L40.8,27.06L42.18,26.43L43.59,25.86L45.03,25.37L46.49,24.96L47.97,24.61L49.46,24.35L50.97,24.15L52.48,24.04L54,24L55.52,24.04L57.03,24.15L58.54,24.35L60.03,24.61L61.51,24.96L62.97,25.37L64.41,25.86L65.82,26.43L67.2,27.06L68.54,27.76L69.85,28.53L71.12,29.37L72.35,30.26L73.52,31.22L74.65,32.24L75.73,33.31L76.74,34.44L77.7,35.61L78.6,36.84L79.44,38.1ZM39.18,75.97L39.84,76.4L40.51,76.81L41.19,77.2L41.89,77.57L42.59,77.92L43.31,78.25L44.03,78.55L44.76,78.84L45.5,79.1L46.25,79.34L47.01,79.56L47.77,79.76L48.54,79.93L49.31,80.08L50.08,80.21L50.86,80.31L51.64,80.4L52.43,80.45L53.21,80.49L54,80.5L54.79,80.49L55.57,80.45L56.36,80.4L57.14,80.31L57.92,80.21L58.69,80.08L59.46,79.93L60.23,79.76L60.99,79.56L61.75,79.34L62.5,79.1L63.24,78.84L63.97,78.55L64.69,78.25L65.41,77.92L66.11,77.57L66.81,77.2L67.49,76.81L68.16,76.4L68.82,75.97L70.78,78.87L70.03,79.36L69.27,79.82L68.5,80.26L67.71,80.68L66.92,81.08L66.11,81.45L65.29,81.8L64.46,82.12L63.62,82.42L62.77,82.69L61.92,82.94L61.05,83.16L60.19,83.36L59.31,83.53L58.43,83.67L57.55,83.79L56.67,83.88L55.78,83.95L54.89,83.99L54,84L53.11,83.99L52.22,83.95L51.33,83.88L50.45,83.79L49.57,83.67L48.69,83.53L47.81,83.36L46.95,83.16L46.08,82.94L45.23,82.69L44.38,82.42L43.54,82.12L42.71,81.8L41.89,81.45L41.08,81.08L40.29,80.68L39.5,80.26L38.73,79.82L37.97,79.36L37.22,78.87Z" />
     <path
-        android:fillColor="@color/icon_accent"
-        android:pathData="M52.4,22h3.2v9h-3.2z M52.4,77h3.2v9h-3.2z M22,52.4h9v3.2h-9z M77,52.4h9v3.2h-9z" />
-    <!-- the chevron, centred, its apex up -->
-    <path
-        android:fillColor="#ECEFF2"
-        android:pathData="M54,42l13,21h-5.5l-7.5,-12l-7.5,12h-5.5z" />
+        android:fillColor="#FFF6EC"
+        android:pathData="M44.76,47.5L42.71,47.5L44.57,43L42.9,43ZM44.57,43L51.59,50.02L47.09,51.88L42.71,47.5ZM51.59,50.02L51.59,65L47.09,65L47.09,51.88ZM35.88,65L35.88,50.02L40.38,51.88L40.38,65ZM35.88,50.02L42.9,43L44.76,47.5L40.38,51.88ZM35.88,55.32L51.59,55.32L51.59,59.37L35.88,59.37ZM54.31,43L58.82,43L58.82,65L54.31,65ZM67.62,43L72.12,43L72.12,65L67.62,65ZM60.97,50.92L65.47,50.92L58.82,65L54.31,65ZM60.97,50.92L65.47,50.92L72.12,65L67.62,65Z" />
 </vector>

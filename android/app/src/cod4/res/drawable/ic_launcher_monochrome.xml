@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The emblem in one colour, for Android 13's themed icons: the launcher
-     tints it, so only the shape matters. Same geometry as
-     ic_launcher_foreground. -->
+<!-- CoD4 in one colour, for Android 13's themed icons.
+     Written by tools/app_icons.py: change the script and run it again, not this file. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M54,27a27,27 0,1 1,0 54a27,27 0,1 1,0 -54z"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="3.2"
-        android:fillColor="#00000000" />
-    <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M52.4,22h3.2v9h-3.2z M52.4,77h3.2v9h-3.2z M22,52.4h9v3.2h-9z M77,52.4h9v3.2h-9z M51.5,43.5l5,-2.5v23.5h-5z" />
+        android:pathData="M25.8,37L32.8,37L32.8,40L25.8,40ZM25.8,37L28.8,37L28.8,44L25.8,44ZM25.8,68L32.8,68L32.8,71L25.8,71ZM25.8,64L28.8,64L28.8,71L25.8,71ZM75.2,37L82.2,37L82.2,40L75.2,40ZM79.2,37L82.2,37L82.2,44L79.2,44ZM75.2,68L82.2,68L82.2,71L75.2,71ZM79.2,64L82.2,64L82.2,71L79.2,71ZM34.45,45.5L40.12,45.5L40.12,48.98L35.89,48.98ZM40.12,62.5L34.45,62.5L35.89,59.02L40.12,59.02ZM34.45,62.5L30,58.05L33.48,56.61L35.89,59.02ZM30,58.05L30,49.95L33.48,51.39L33.48,56.61ZM30,49.95L34.45,45.5L35.89,48.98L33.48,51.39ZM45.3,50.76L48.46,50.76L47.01,54.24L46.74,54.24ZM48.46,50.76L51.53,53.84L48.05,55.28L47.01,54.24ZM51.53,53.84L51.53,59.42L48.05,57.98L48.05,55.28ZM51.53,59.42L48.46,62.5L47.01,59.02L48.05,57.98ZM48.46,62.5L45.3,62.5L46.74,59.02L47.01,59.02ZM45.3,62.5L42.22,59.42L45.7,57.98L46.74,59.02ZM42.22,59.42L42.22,53.84L45.7,55.28L45.7,57.98ZM42.22,53.84L45.3,50.76L46.74,54.24L45.7,55.28ZM53.64,45.5L60.11,45.5L58.67,48.98L57.12,48.98ZM60.11,45.5L64.97,50.36L61.49,51.8L58.67,48.98ZM64.97,50.36L64.97,57.64L61.49,56.2L61.49,51.8ZM64.97,57.64L60.11,62.5L58.67,59.02L61.49,56.2ZM60.11,62.5L53.64,62.5L57.12,59.02L58.67,59.02ZM53.64,62.5L53.64,45.5L57.12,48.98L57.12,59.02ZM73.22,45.5L76.7,45.5L76.7,62.5L73.22,62.5ZM67.07,55.21L78,55.21L78,58.69L67.07,58.69ZM73.22,45.5L73.22,52.01L68.99,58.69L67.07,58.69L67.07,55.21Z" />
 </vector>

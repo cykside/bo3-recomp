@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- app_name comes from the product flavour (campaign or multiplayer). -->
+    <!-- app_name (under the icon, "MW3 Port") and game_title (the full name the app shows) come from the
+         product flavour (build.gradle.kts). -->
     <string name="subtitle">A recompilation, running natively</string>
     <string name="wordmark" translatable="false">MODERN WARFARE 2</string>
     <string name="wordmark_recompiled" translatable="false">MW2 RECOMPILED</string>

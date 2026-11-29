@@ -64,7 +64,7 @@ class GameService : Service() {
         )
         notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(getString(R.string.app_name))
+            .setContentTitle(getString(R.string.game_title))
             .setContentText(getString(R.string.run_working))
             .setContentIntent(open)
             .setOngoing(true)

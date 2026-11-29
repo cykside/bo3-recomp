@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gunmetal with a soft light from the upper left, so the emblem reads on
-     light and dark home screens alike. -->
+<!-- MW2's background: #1C4F92, lit from the top.
+     Written by tools/app_icons.py: change the script and run it again, not this file. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -10,12 +10,13 @@
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:type="radial"
-                android:centerX="38"
-                android:centerY="34"
-                android:gradientRadius="90"
-                android:startColor="#2A323C"
-                android:endColor="#0B0E12" />
+                android:type="linear"
+                android:startX="54"
+                android:startY="0"
+                android:endX="54"
+                android:endY="108"
+                android:startColor="#33619D"
+                android:endColor="#143969" />
         </aapt:attr>
     </path>
 </vector>
