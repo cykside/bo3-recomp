@@ -722,6 +722,9 @@
 
 #define MW2_TITLE_NAME  "CoD4 multiplayer"
 #define T_ENTRY_POINT   0x82103AC8u          // the XEX header's ENTRY_POINT
+// Its Xbox LIVE lobbies need a Find Match search asked again and the skill
+// read answered (kernel/xam.cpp).
+#define T_IW3_LIVE 1
 
 // The campaign's entries below, each found in this executable by the
 // campaign function's own instructions: the same sequence of opcodes, matched

@@ -39,6 +39,7 @@
 #include "../env.h"
 #include "../kernel/kernel.h"
 #include "../log.h"
+#include "../title.h"
 
 #include "playlists_data.h"   // generated: the playlists this release was built with
 
@@ -495,6 +496,61 @@ namespace
         return text;
     }
 
+    // `text` as a zlib stream of one stored block (at most 0xFFFF bytes).
+    void AppendStored(Bytes& file, const Bytes& text)
+    {
+        file.push_back(0x78);   // deflate, a 32 KB window
+        file.push_back(0x01);   // no dictionary; makes the pair a multiple of 31
+        file.push_back(0x01);   // the last block, stored
+        file.push_back(uint8_t(text.size()));
+        file.push_back(uint8_t(text.size() >> 8));
+        file.push_back(uint8_t(~text.size()));
+        file.push_back(uint8_t(~text.size() >> 8));
+        file.insert(file.end(), text.begin(), text.end());
+        uint32_t a = 1, b = 0;   // Adler-32
+        for (const uint8_t byte : text)
+        {
+            a = (a + byte) % 65521;
+            b = (b + a) % 65521;
+        }
+        for (int shift = 24; shift >= 0; shift -= 8) file.push_back(uint8_t(((b << 16) | a) >> shift));
+    }
+
+#if defined(T_DW_WAD)
+    // Black Ops fetches one archive before its Xbox LIVE menu,
+    // online_mp_<language>.wad, and says that its server "is not available
+    // at this time" when it does not come (824E6568 asks,
+    // 824E6BD8 reads it). Big-endian: the magic, a time, how many files and
+    // the fast file of the day's version (none: 0), then for each file 32
+    // bytes of name, its size as stored, its size, and where it starts; each
+    // a zlib stream (824E64D8), into 0x40000 bytes. The whole archive must fit
+    // 0x10000 bytes. The title looks for contracts.info, playlists_mp.info,
+    // motd-mp-<language>.txt and liveblurb-mp-<language>.txt, and does
+    // without any that is not there: the playlists are all that is here.
+    bool OnlineWad(const Bytes& text, Bytes& file)
+    {
+        constexpr size_t kHeader = 16, kEntry = 44, kName = 32, kLargest = 0x10000, kBlock = 0xFFFF;
+        constexpr size_t kStream = 2 + 5 + 4;
+        constexpr char kPlaylistsName[kName] = "playlists_mp.info";
+        if (text.empty() || text.size() > kBlock || kHeader + kEntry + kStream + text.size() > kLargest) return false;
+        const auto big32 = [&](size_t value)
+        {
+            for (int shift = 24; shift >= 0; shift -= 8) file.push_back(uint8_t(value >> shift));
+        };
+        file.clear();
+        big32(0x543377AB);
+        big32(uint32_t(std::time(nullptr)));
+        big32(1);
+        big32(0);
+        file.insert(file.end(), kPlaylistsName, kPlaylistsName + kName);
+        big32(kStream + text.size());
+        big32(text.size());
+        big32(kHeader + kEntry);
+        AppendStored(file, text);
+        return true;
+    }
+#endif
+
     // The title takes its playlists only as playlists.aggr (8228B510): a header
     // of big-endian 16-bit words -- the version (kAggregateVersion), where the
     // playlists start and their size, a spare (title update 17 of Advanced
@@ -525,26 +581,21 @@ namespace
             big16(kHeader);
         }
         file.resize(kHeader, 0);
-        file.push_back(0x78);   // deflate, a 32 KB window
-        file.push_back(0x01);   // no dictionary; makes the pair a multiple of 31
-        file.push_back(0x01);   // the last block, stored
-        file.push_back(uint8_t(text.size()));
-        file.push_back(uint8_t(text.size() >> 8));
-        file.push_back(uint8_t(~text.size()));
-        file.push_back(uint8_t(~text.size() >> 8));
-        file.insert(file.end(), text.begin(), text.end());
-        uint32_t a = 1, b = 0;   // Adler-32
-        for (const uint8_t byte : text)
-        {
-            a = (a + byte) % 65521;
-            b = (b + a) % 65521;
-        }
-        for (int shift = 24; shift >= 0; shift -= 8) file.push_back(uint8_t(((b << 16) | a) >> shift));
+        AppendStored(file, text);
         return true;
     }
 
     bool PublisherFile(const std::string& name, Bytes& bytes)
     {
+#if defined(T_DW_WAD)
+        // Black Ops takes none of the files above: its playlists come in one
+        // archive, below.
+        if (!name.starts_with(T_DW_WAD) || !name.ends_with(".wad")) return false;
+        const Bytes text = PlaylistText();
+        if (OnlineWad(text, bytes)) return true;
+        LOGW("dw: the playlists are %zu bytes, more than the title takes; Find Match has nothing to offer", text.size());
+        return false;
+#else
         if (name == kSocialFile)
         {
             bytes.assign(kSocial, kSocial + sizeof kSocial - 1);
@@ -555,6 +606,7 @@ namespace
         if (PlaylistAggregate(text, bytes)) return true;
         LOGW("dw: the playlists are %zu bytes, more than the title takes; Find Game has nothing to offer", text.size());
         return false;
+#endif
     }
 
     // getPublisherFile(name), 82534778.
@@ -1150,7 +1202,7 @@ bool online::demonware::Http(const std::string& host, const std::string& path, c
 
 bool online::demonware::Served()
 {
-#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP)
+#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP) || defined(T_DW_LOBBY)
     return online::Live();
 #else
     return false;
