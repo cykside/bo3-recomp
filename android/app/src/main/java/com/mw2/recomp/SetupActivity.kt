@@ -18,6 +18,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import java.io.File
+import java.io.IOException
 import kotlin.concurrent.thread
 
 /**
@@ -32,13 +33,17 @@ import kotlin.concurrent.thread
  *     set up to play from the image where it lies, which takes a second
  *     (the runtime's installer, as the install screen runs it). Advanced
  *     Warfare's second disc is asked for in the same step.
- *  2. The build of the game code, both titles in one go, in the service
+ *  2. Black Ops III alone: the player's title update 5 and Compatibility
+ *     Packs, copied off their console's hard disk, chosen as the folder
+ *     4156091D or as files (Dlc.add): the disc alone has no map, and the
+ *     game code is built from the disc and the update. What is still
+ *     missing, and every file that is not one of them, is said here.
+ *  3. The build of the game code, both titles in one go, in the service
  *     that keeps it going when the player leaves (GameBuildService): this
  *     screen shows one bar, the time left and Android's question about the
  *     toolchain package.
- *  3. The player's own map packs, which most have none of: skipped with one
+ *  4. The player's own map packs, which most have none of: skipped with one
  *     button.
- *
  * Then Play. What a player may choose besides, copying the files in, a
  * folder of extracted files, pausing a build, is on the screens the
  * launcher's "Repair / rebuild" leads to (InstallActivity, BuildActivity).
@@ -75,6 +80,20 @@ class SetupActivity : AppCompatActivity() {
     /** The player has answered the map packs' step, which is put once. */
     private var dlcAnswered = false
 
+    /** The title update's step: a copy under way and how far it is, of a hundred. */
+    @Volatile
+    private var copying = false
+    private var copyPercent = 0
+
+    @Volatile
+    private var cancelled = false
+
+    /** What the last copy added, in a sentence; null before one. */
+    private var updateAdded: String? = null
+
+    /** What was wrong with the files last chosen, a sentence each; null when nothing was. */
+    private var updateProblem: String? = null
+
     private val document = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
         val data = result.data ?: return@registerForActivityResult
@@ -94,6 +113,20 @@ class SetupActivity : AppCompatActivity() {
     private val dlc = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         dlcAnswered = true
         show()
+    }
+
+    private val updateFolder = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val tree = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && tree != null) addUpdate { Dlc.filesUnder(this, tree) }
+    }
+
+    private val updateFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val chosen = ArrayList<Uri>()
+        data.clipData?.let { clip -> (0 until clip.itemCount).mapTo(chosen) { clip.getItemAt(it).uri } }
+        if (chosen.isEmpty()) data.data?.let { chosen.add(it) }
+        addUpdate { chosen.map { Dlc.single(this, it) } }
     }
 
     /** The notification is where the player sees the build from elsewhere; it runs without the permission too. */
@@ -149,6 +182,11 @@ class SetupActivity : AppCompatActivity() {
     override fun onPause() {
         handler.removeCallbacks(tick)
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        cancelled = true
+        super.onDestroy()
     }
 
     // ---- step 1: the disc image ----------------------------------------------------
@@ -278,6 +316,45 @@ class SetupActivity : AppCompatActivity() {
         return takeImage(other.path)
     }
 
+    // ---- step 2 of Black Ops III: the title update and the Compatibility Packs ------
+
+    /**
+     * Copies what [find] names into the dlc folder, off the main thread (the
+     * packs are gigabytes): Dlc.add keeps only this game's packages, each
+     * checked by its own hashes, and says why it kept no other. A folder off
+     * a console holds the map packs too, which are taken along.
+     */
+    private fun addUpdate(find: () -> List<Dlc.Source>) {
+        copying = true
+        cancelled = false
+        copyPercent = 0
+        updateAdded = null
+        updateProblem = null
+        show()
+        thread(name = "setup-update") {
+            var added: String? = null
+            val problem = try {
+                val result = Dlc.add(this, find(), { done, total -> copyPercent = if (total > 0) (done * 100 / total).toInt() else 0 }, { cancelled })
+                if (result.copied.isNotEmpty()) added = getString(R.string.dlc_added, result.copied.joinToString(", "))
+                when {
+                    result.refused.isNotEmpty() -> result.refused.joinToString("\n")
+                    result.copied.isEmpty() && result.already == 0 -> getString(R.string.dlc_nothing_found_update, Dlc.consoleFolder)
+                    else -> null
+                }
+            } catch (error: IOException) {
+                error.message ?: error.toString()
+            } catch (error: SecurityException) {
+                error.message ?: error.toString()
+            }
+            handler.post {
+                copying = false
+                updateAdded = added
+                updateProblem = problem
+                show()
+            }
+        }
+    }
+
     // ---- step 2: the build ---------------------------------------------------------
 
     private fun build() {
@@ -319,6 +396,8 @@ class SetupActivity : AppCompatActivity() {
             append("===== setup =====\n")
             append("step: ${Setup.step(this@SetupActivity).name}\n")
             discProblem?.let { append("disc: $it\n") }
+            if (TitleUpdate.required) append("dlc: ${Dlc.describe(this@SetupActivity)}\n")
+            updateProblem?.let { append("update: $it\n") }
             state.error.takeIf { it.isNotEmpty() }?.let { append("build: $it\n") }
             append(GameLibrary.describe(this@SetupActivity)).append("\n\n")
             append("===== game-build-report.txt =====\n").append(GameBuild.report(this@SetupActivity).readTextTail(8_000)).append("\n\n")
@@ -376,6 +455,7 @@ class SetupActivity : AppCompatActivity() {
         note.visibility = View.GONE
         when (step) {
             Setup.Step.DISC, Setup.Step.SECOND_DISC -> showDisc(step, game)
+            Setup.Step.UPDATE -> showUpdate()
             Setup.Step.BUILD -> showBuild(game)
             Setup.Step.DLC -> {
                 put(heading, getString(R.string.setup_dlc_heading))
@@ -446,6 +526,38 @@ class SetupActivity : AppCompatActivity() {
                 R.string.setup_disc_browse to { browser.launch(Intent(this, FileBrowserActivity::class.java)) },
             )
         }
+    }
+
+    private fun showUpdate() {
+        put(heading, getString(R.string.setup_update_heading))
+        put(sentence, getString(R.string.setup_update_sentence))
+        if (copying) {
+            say(null)
+            bar(getString(R.string.setup_update_copying, copyPercent), copyPercent)
+            buttons(null)
+            return
+        }
+        // What is still to come, by the names the console lists them under,
+        // then what was wrong with what was chosen and with what is there.
+        val missing = buildList {
+            if (TitleUpdate.updateMissing) add(getString(R.string.setup_update_name))
+            TitleUpdate.missingPacks.mapTo(this) { getString(R.string.dlc_compatibility_pack, it) }
+        }
+        val problems = listOfNotNull(updateProblem) + Dlc.refused(this)
+        say(problems.takeIf { it.isNotEmpty() }?.joinToString("\n"))
+        bar(null)
+        progressText.visibility = View.VISIBLE
+        put(progressText, listOfNotNull(updateAdded, getString(R.string.setup_update_missing, missing.joinToString(", "))).joinToString("\n"))
+        buttons(
+            R.string.setup_update_folder to { updateFolder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)) },
+            // The console's packages have no extension and no type a picker knows.
+            R.string.setup_update_files to {
+                updateFiles.launch(
+                    Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                        .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true),
+                )
+            },
+        )
     }
 
     private fun showBuild(game: String?) {

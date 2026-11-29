@@ -96,7 +96,7 @@ object PerfReport {
             "app" to name(phone["app"].orEmpty()),
             "game" to name(kept["game"].orEmpty()),
             "game_version" to name(kept["game_version"].orEmpty()),
-            "mode" to one("mode", listOf("multiplayer", "campaign")),
+            "mode" to one("mode", listOf("multiplayer", "zombies", "campaign")),
             "map" to map(kept["map"].orEmpty()),
             "minutes" to (seconds / 60).roundToInt().coerceIn(1, 1440).toString(),
             "fps" to String.format(Locale.US, "%.1f", fps.coerceIn(1.0, 1000.0)),
@@ -206,7 +206,7 @@ object PerfReports {
 
     /** The game as the server names it; null for a game that is not published, whose sessions are nobody's to tune. */
     val game: String? = when {
-        Title.isBo3 -> null
+        Title.isBo3 -> "bo3"
         Title.isMw3 -> "mw3"
         Title.isCod4 -> "cod4"
         Title.isAw -> "aw"
@@ -515,8 +515,13 @@ class PerfSession(private val context: Context, private val title: Title, privat
             context,
             session + mapOf(
                 "game" to game,
-                "game_version" to if (title == Title.MULTIPLAYER && TitleUpdate.inUse) "title update" else "disc",
-                "mode" to if (title == Title.MULTIPLAYER) "multiplayer" else "campaign",
+                // Black Ops III is only ever its title update's; its titles are the multiplayer and the zombies.
+                "game_version" to if ((title == Title.MULTIPLAYER && TitleUpdate.inUse) || TitleUpdate.required) "title update" else "disc",
+                "mode" to when {
+                    Title.isBo3 -> if (title == Title.MULTIPLAYER) "zombies" else "multiplayer"
+                    title == Title.MULTIPLAYER -> "multiplayer"
+                    else -> "campaign"
+                },
                 // Settings, Graphics: "automatic", "battery saver", "balanced", "best looking" or "custom".
                 "preset" to prefs.graphicsPresetName,
                 "scene_scale" to (prefs.resolutionScale * 100).roundToInt().toString(),

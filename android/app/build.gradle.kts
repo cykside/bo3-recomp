@@ -426,8 +426,9 @@ android {
         // multiplayer's (libbo3.so, default.xex) and the second the zombies'
         // (libbo3zm.so, default_zm.xex). Both are the executables title
         // update 5 makes of the disc's, which the runtime makes at every
-        // start from the player's disc and update (docs/BO3-BRINGUP.md). Not
-        // published anywhere: no update repository.
+        // start from the player's disc and update (docs/BO3-BRINGUP.md),
+        // without the recompiled code, which is in the player's own game
+        // package (com.bo3.recomp.game).
         create("bo3") {
             dimension = "title"
             applicationId = bo3ApplicationId
@@ -436,7 +437,9 @@ android {
             // (src/bo3/res/drawable), so the five games tell apart on one
             // home screen.
             resValue("color", "icon_accent", "#FF8A3D")
-            buildConfigField("String", "UPDATE_REPO", "\"\"")
+            // The public repository's releases carry this app, without the
+            // recompiled code (.github/workflows/android-release-bo3.yml).
+            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/bo3-recomp\"")
             if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$bo3ApplicationId.game\"")
             manifestPlaceholders["gamePackage"] = "$bo3ApplicationId.game"
             buildConfigField("String", "LIBRARY_SP", "\"bo3\"")

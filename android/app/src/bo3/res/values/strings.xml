@@ -5,13 +5,25 @@
          multiplayer and the zombies (it has no campaign). The disc alone is
          no game: both halves are what title update 5 makes of the disc's
          executables, and their zones are in the update and Compatibility
-         Pack 1, so the steps are three and Add DLC is one of them. Setup on a
-         PC does not build this game, so nothing here names a setup command. -->
+         Packs 1 and 2, so the guided setup has four steps, the title update
+         the second (SetupActivity). Setup on a PC does not build this game,
+         so nothing here names a setup command. -->
     <string name="wordmark" translatable="false">BLACK OPS III</string>
     <string name="wordmark_recompiled" translatable="false">BO3 RECOMPILED</string>
     <string name="title_campaign">MULTIPLAYER</string>
     <string name="title_multiplayer">ZOMBIES</string>
-    <string name="game_code_missing">The game code is not on this device. It is made here from your own disc and title update 5: Add DLC takes the update and builds it.</string>
+    <string name="multiplayer_detail">Zombies: Shadows of Evil, and the maps of your own map packs (The Giant, Awakening).</string>
+    <string name="status_ready">Ready - multiplayer and zombies installed</string>
+    <string name="setup_button_start_hint">4 steps. You need your .iso file and your title update.</string>
+    <string name="setup_disc_incomplete">This is %1$s, but part of the disc is missing from it (the zombies). Pick the complete .iso file of your disc.</string>
+    <string name="setup_build_sentence">The app now builds %1$s from your disc and title update 5, here on this device. The multiplayer and the zombies are both included. It usually takes 9 to 15 minutes. If Android asks about notifications, allow them: they show how far the build is.</string>
+    <string name="setup_build_sentence_tools">The app now builds %1$s from your disc and title update 5, here on this device. The multiplayer and the zombies are both included. It usually takes 9 to 15 minutes.\n\nThe first time, the app downloads its build tools (about 45 MB) and Android asks three things. Notifications: tap Allow. Installing unknown apps: tap Settings, turn on Allow from this source, then come back here. Install this app: tap Install.</string>
+    <string name="setup_build_sentence_update">This update of the app needs %1$s built again from your disc and title update 5. It takes a few minutes. Your saves and settings are kept.</string>
+    <string name="setup_build_running">Building %1$s from your disc and title update 5: the multiplayer and the zombies.</string>
+    <string name="setup_dlc_heading">Optional: add your map packs</string>
+    <string name="setup_dlc_sentence">Do you own map packs for this game (The Giant, Awakening)? They are on the console\'s hard drive in Content\\0000000000000000\\%1$s\\00000002, beside the Compatibility Packs: those in the folder you chose are added already. Add others now, or later with Add DLC on the main screen.</string>
+    <string name="setup_done_sentence">The multiplayer and the zombies are installed. Keep your .iso file where it is: the game plays from it.\n\nYou can now uninstall "CoD recompilation build tools" in Android Settings to save space. They are shared by all five ports: wait until none is building. If an update needs a rebuild, the app downloads the tools again and Android asks you to install them. Keep the game app and game code.</string>
+    <string name="game_code_missing">The game code is not on this device, and this copy of the app cannot build it. Install the app from the project\'s Releases page: it builds the game from your own disc and title update 5.</string>
     <string name="build_code_missing">The game code is not on this device yet: it is made from your own disc and title update 5.\nAdd DLC builds it and says how far it is; it takes some minutes and goes on in the background.</string>
     <string name="status_update_needed">Black Ops III on this console is completed by its title update 5 and Compatibility Packs 1 and 2: the disc alone has no map.\nChoose Add DLC and point it at the folder Content\\0000000000000000\\4156091D copied off your Xbox 360\'s hard disk. The game code is then built from your disc and the update, here on this device.</string>
     <string name="build_update_missing">The game code is made from your disc and title update 5, and the update is not in the DLC folder: add it with Add DLC first.</string>

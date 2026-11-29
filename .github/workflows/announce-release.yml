@@ -1,6 +1,6 @@
 # Tells the Discord server's Releases channel when a release is published
 # (tools/release/announce.py: the game, the version, the headline changes of
-# the notes and the link). The same file is in all four public repositories.
+# the notes and the link). The same file is in all five public repositories.
 #
 # It runs for a published, full release only: the toolchain and the camo packs
 # are pre-releases and are not announced, and nothing runs for a draft. Run by

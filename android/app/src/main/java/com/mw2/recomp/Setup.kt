@@ -25,6 +25,13 @@ object Setup {
         /** Advanced Warfare's other disc: the one of its two that is still to be chosen. */
         SECOND_DISC,
 
+        /**
+         * Black Ops III's title update and Compatibility Packs, copied off the
+         * player's console (TitleUpdate.required): the disc alone has no map,
+         * and the game code is built from the disc and the update.
+         */
+        UPDATE,
+
         /** The game is built from the disc, campaign and multiplayer together. */
         BUILD,
 
@@ -35,13 +42,12 @@ object Setup {
     }
 
     /**
-     * The apps with the whole game in them, which are the four that are
+     * The apps with the whole game in them, which are the five that are
      * published: the older apps of one title each (and of title update 6,
-     * which is downloaded after the install) keep their install screen. So
-     * does Black Ops III, whose game code is built from its title update:
-     * its steps are the disc, Add DLC and then the build, not this order.
+     * which is downloaded after the install) keep their install screen.
+     * Black Ops III has one step more, its title update, before the build.
      */
-    val guided: Boolean = Title.both && !TitleUpdate.required
+    val guided: Boolean = Title.both
 
     /**
      * The game folder: the app's own external folder, which needs no
@@ -83,8 +89,19 @@ object Setup {
      */
     fun codeReady(context: Context): Boolean = !GameLibrary.separate || Title.carried.all { GameLibrary.current(context, it.library) }
 
+    /**
+     * Whether the title update and every Compatibility Pack it asks for are
+     * in the dlc folder, for a game that is none without them; true for the
+     * others, whose packs are the optional last step.
+     */
+    fun updateReady(context: Context): Boolean {
+        if (!TitleUpdate.required) return true
+        TitleUpdate.refresh(context)
+        return !TitleUpdate.updateMissing && TitleUpdate.missingPacks.isEmpty()
+    }
+
     /** Whether the game can be played: nothing is left for the guided setup to do. */
-    fun complete(context: Context): Boolean = filesReady(context) && codeReady(context)
+    fun complete(context: Context): Boolean = filesReady(context) && updateReady(context) && codeReady(context)
 
     /** The step the player is at. [DLC] is put once, in a first setup (Prefs.setupFinished). */
     fun step(context: Context): Step {
@@ -94,20 +111,22 @@ object Setup {
             // A game disc's image that has gone is chosen again as a first one is.
             !gameDisc(context) || (lost != null && lost == prefs.discImage) -> Step.DISC
             !filesReady(context, lost) -> Step.SECOND_DISC
+            !updateReady(context) -> Step.UPDATE
             !codeReady(context) -> Step.BUILD
             !prefs.setupFinished -> Step.DLC
             else -> Step.DONE
         }
     }
 
-    /** How many steps the player is shown: the disc, the build and the map packs. */
-    const val STEPS = 3
+    /** How many steps the player is shown: the disc, the title update where the game needs one, the build and the map packs. */
+    val STEPS: Int = if (TitleUpdate.required) 4 else 3
 
     /** The step's number as the player counts them, Advanced Warfare's second disc being part of the first. */
     fun number(step: Step): Int = when (step) {
         Step.DISC, Step.SECOND_DISC -> 1
-        Step.BUILD -> 2
-        Step.DLC, Step.DONE -> 3
+        Step.UPDATE -> 2
+        Step.BUILD -> STEPS - 1
+        Step.DLC, Step.DONE -> STEPS
     }
 
     /**
@@ -121,6 +140,7 @@ object Setup {
         0x415608CBL -> R.string.game_mw3
         0x415607E6L -> R.string.game_cod4
         0x41560914L -> R.string.game_aw
+        0x4156091DL -> R.string.game_bo3
         else -> null
     }?.let { context.getString(it) }
 
