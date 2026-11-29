@@ -976,3 +976,9 @@ changed here.
   inside the private repository on 27 November for the owner to review).
   The README (`README-BO3.md`) and the notes (`docs/releases/bo3-v0.1.1.txt`)
   are on the branch `bo3-refresh`.
+  Its Thor gate (29 November, on android 98bdd13): the release-signed
+  `.b3r` app, freshly installed with the disc and the `4156091D` folder,
+  built the game on the phone in 486.9 s and started to the title; the
+  debug `.b3r` of the same code (built in 493.5 s) played Shadows of Evil at
+  103.5, The Giant at 114.1 and Team Deathmatch on Combine at 118.3 frames a
+  second (from 73 °C after the two builds), each in the match at mid-run.
