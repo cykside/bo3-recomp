@@ -648,7 +648,7 @@
     <string name="dirty_disc_expected">Une image complète du disque pris en charge fait %1$s octets.</string>
     <string name="dirty_disc_your_file">Votre fichier %1$s fait %2$s octets.</string>
     <string name="dirty_disc_differs">La configuration l\'a comparé au disque pris en charge : même taille, mais pas le même contenu.</string>
-    <string name="dirty_disc_message_same">%1$s a signalé qu\'il n\'a pas pu lire une partie de son disque (disque sale), mais votre fichier .iso est identique au disque pris en charge : la configuration a vérifié son SHA-256. L\'image n\'est donc pas en cause. Envoyez-nous le journal : Voir le journal, puis Partager.</string>
+    <string name="dirty_disc_message_same">%1$s a signalé qu\'il n\'a pas pu lire une partie de son disque (disque sale), mais votre fichier .iso est identique au disque pris en charge : la configuration a vérifié son SHA-256. L\'image n\'est donc pas en cause. Envoyez-nous le journal.</string>
     <string name="disc_check_title">Ce fichier .iso n\'est peut-être pas une copie complète du disque</string>
     <string name="disc_check_size">%1$s fait %2$s octets. Une image complète du disque pris en charge de %3$s fait %4$s octets, ou %5$s octets pour une image de sa seule partition de jeu.</string>
     <string name="disc_check_cut">Les fichiers du disque demandent %1$s octets de plus que le fichier n\'en a : il est tronqué, par exemple par un téléchargement ou une copie qui ne s\'est pas terminé. Le jeu s\'arrêtera sur une erreur de lecture du disque.</string>

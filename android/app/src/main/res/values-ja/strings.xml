@@ -646,7 +646,7 @@
     <string name="dirty_disc_expected">対応ディスクの完全なイメージは%1$sバイトです。</string>
     <string name="dirty_disc_your_file">あなたのファイル %1$s は%2$sバイトです。</string>
     <string name="dirty_disc_differs">セットアップで対応ディスクと比較しました：サイズは同じですが、内容が異なります。</string>
-    <string name="dirty_disc_message_same">%1$sはディスクの一部を読み込めなかったと報告しました（ディスクの汚れ）が、あなたの.isoファイルは対応ディスクと同一です（セットアップでSHA-256を確認済み）。原因はイメージではありません。ログを送ってください：「ログを表示」→「共有」。</string>
+    <string name="dirty_disc_message_same">%1$sはディスクの一部を読み込めなかったと報告しました（ディスクの汚れ）が、あなたの.isoファイルは対応ディスクと同一です（セットアップでSHA-256を確認済み）。原因はイメージではありません。ログを送ってください。</string>
     <string name="disc_check_title">この.isoファイルはディスクの完全なコピーではない可能性があります</string>
     <string name="disc_check_size">%1$sは%2$sバイトです。対応する%3$sのディスクの完全なイメージは%4$sバイト、ゲームパーティションのみのイメージなら%5$sバイトです。</string>
     <string name="disc_check_cut">ディスクのファイルには、このファイルより%1$sバイト多く必要です。ダウンロードやコピーが途中で終わったなどの理由で、ファイルが途中で切れています。ゲームはディスク読み込みエラーで停止します。</string>

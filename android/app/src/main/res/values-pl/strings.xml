@@ -649,7 +649,7 @@
     <string name="dirty_disc_expected">Pełny obraz obsługiwanej płyty ma %1$s bajtów.</string>
     <string name="dirty_disc_your_file">Twój plik %1$s ma %2$s bajtów.</string>
     <string name="dirty_disc_differs">Konfiguracja porównała go z obsługiwaną płytą: ten sam rozmiar, ale inna zawartość.</string>
-    <string name="dirty_disc_message_same">%1$s zgłosiła, że nie może odczytać części płyty (brudna płyta), ale twój plik .iso jest identyczny z obsługiwaną płytą: konfiguracja sprawdziła jego SHA-256. Obraz nie jest więc przyczyną. Wyślij nam dziennik: Pokaż dziennik, potem Udostępnij.</string>
+    <string name="dirty_disc_message_same">%1$s zgłosiła, że nie może odczytać części płyty (brudna płyta), ale twój plik .iso jest identyczny z obsługiwaną płytą: konfiguracja sprawdziła jego SHA-256. Obraz nie jest więc przyczyną. Wyślij nam dziennik.</string>
     <string name="disc_check_title">Ten plik .iso może nie być pełną kopią płyty</string>
     <string name="disc_check_size">%1$s ma %2$s bajtów. Pełny obraz obsługiwanej płyty %3$s ma %4$s bajtów, a obraz samej partycji gry %5$s bajtów.</string>
     <string name="disc_check_cut">Pliki płyty potrzebują o %1$s bajtów więcej, niż ma plik: jest ucięty, na przykład przez nieukończone pobieranie lub kopiowanie. Gra zatrzyma się z błędem odczytu płyty.</string>

@@ -646,7 +646,7 @@
     <string name="dirty_disc_expected">受支持光盘的完整镜像为 %1$s 字节。</string>
     <string name="dirty_disc_your_file">你的文件 %1$s 为 %2$s 字节。</string>
     <string name="dirty_disc_differs">设置时已将其与受支持的光盘比较：大小相同，但内容不同。</string>
-    <string name="dirty_disc_message_same">%1$s 报告无法读取部分光盘内容（光盘脏污），但你的 .iso 文件与受支持的光盘完全相同：设置时已核对其 SHA-256。因此原因不在镜像。请把日志发给我们：查看日志，然后分享。</string>
+    <string name="dirty_disc_message_same">%1$s 报告无法读取部分光盘内容（光盘脏污），但你的 .iso 文件与受支持的光盘完全相同：设置时已核对其 SHA-256。因此原因不在镜像。请把日志发给我们。</string>
     <string name="disc_check_title">这个 .iso 文件可能不是光盘的完整副本</string>
     <string name="disc_check_size">%1$s 为 %2$s 字节。受支持的 %3$s 光盘的完整镜像为 %4$s 字节，仅含游戏分区的镜像为 %5$s 字节。</string>
     <string name="disc_check_cut">光盘的文件比该文件多需要 %1$s 字节：文件被截断了，例如下载或复制未完成。游戏会因光盘读取错误而停止。</string>

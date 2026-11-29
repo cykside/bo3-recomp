@@ -647,7 +647,7 @@
     <string name="dirty_disc_expected">Desteklenen diskin tam kalıbı %1$s bayttır.</string>
     <string name="dirty_disc_your_file">%1$s dosyan %2$s bayt.</string>
     <string name="dirty_disc_differs">Kurulum onu desteklenen diskle karşılaştırdı: boyutu aynı ama içeriği farklı.</string>
-    <string name="dirty_disc_message_same">%1$s diskinin bir kısmını okuyamadığını bildirdi (kirli disk), ancak .iso dosyan desteklenen diskle birebir aynı: kurulum SHA-256 değerini kontrol etti. Yani sorun kalıpta değil. Lütfen günlüğü bize gönder: Günlüğü göster, ardından Paylaş.</string>
+    <string name="dirty_disc_message_same">%1$s diskinin bir kısmını okuyamadığını bildirdi (kirli disk), ancak .iso dosyan desteklenen diskle birebir aynı: kurulum SHA-256 değerini kontrol etti. Yani sorun kalıpta değil. Lütfen günlüğü bize gönder.</string>
     <string name="disc_check_title">Bu .iso dosyası diskin tam bir kopyası olmayabilir</string>
     <string name="disc_check_size">%1$s %2$s bayt. Desteklenen %3$s diskinin tam kalıbı %4$s bayt, yalnızca oyun bölümünün kalıbı ise %5$s bayttır.</string>
     <string name="disc_check_cut">Diskin dosyaları, dosyada olandan %1$s bayt daha fazlasına ihtiyaç duyuyor: dosya, örneğin bitmemiş bir indirme veya kopyalama yüzünden kesik. Oyun bir disk okuma hatasıyla duracak.</string>

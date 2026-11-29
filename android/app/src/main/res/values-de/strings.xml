@@ -647,7 +647,7 @@
     <string name="dirty_disc_expected">Ein vollständiges Image der unterstützten Disc hat %1$s Bytes.</string>
     <string name="dirty_disc_your_file">Deine Datei %1$s hat %2$s Bytes.</string>
     <string name="dirty_disc_differs">Die Einrichtung hat sie mit der unterstützten Disc verglichen: gleiche Größe, aber nicht derselbe Inhalt.</string>
-    <string name="dirty_disc_message_same">%1$s meldete, dass es einen Teil seiner Disc nicht lesen konnte (verschmutzte Disc), aber deine .iso-Datei ist identisch mit der unterstützten Disc: Die Einrichtung hat ihre SHA-256 geprüft. Das Image ist also nicht die Ursache. Bitte schick uns das Protokoll: Protokoll ansehen, dann Teilen.</string>
+    <string name="dirty_disc_message_same">%1$s meldete, dass es einen Teil seiner Disc nicht lesen konnte (verschmutzte Disc), aber deine .iso-Datei ist identisch mit der unterstützten Disc: Die Einrichtung hat ihre SHA-256 geprüft. Das Image ist also nicht die Ursache. Bitte schick uns das Protokoll.</string>
     <string name="disc_check_title">Diese .iso-Datei ist vielleicht keine vollständige Kopie der Disc</string>
     <string name="disc_check_size">%1$s hat %2$s Bytes. Ein vollständiges Image der unterstützten %3$s-Disc hat %4$s Bytes, oder %5$s Bytes für ein Image nur ihrer Spielpartition.</string>
     <string name="disc_check_cut">Die Dateien der Disc brauchen %1$s Bytes mehr, als die Datei hat: Sie ist abgeschnitten, zum Beispiel durch einen Download oder eine Kopie, die nicht fertig wurde. Das Spiel wird mit einem Disc-Lesefehler abbrechen.</string>

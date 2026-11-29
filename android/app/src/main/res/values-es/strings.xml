@@ -648,7 +648,7 @@
     <string name="dirty_disc_expected">Una imagen completa del disco compatible tiene %1$s bytes.</string>
     <string name="dirty_disc_your_file">Tu archivo %1$s tiene %2$s bytes.</string>
     <string name="dirty_disc_differs">La configuración lo comparó con el disco compatible: tiene el mismo tamaño, pero no el mismo contenido.</string>
-    <string name="dirty_disc_message_same">%1$s indicó que no pudo leer parte de su disco (disco sucio), pero tu archivo .iso es idéntico al disco compatible: la configuración comprobó su SHA-256. Así que la imagen no es la causa. Envíanos el registro: Ver registro y luego Compartir.</string>
+    <string name="dirty_disc_message_same">%1$s indicó que no pudo leer parte de su disco (disco sucio), pero tu archivo .iso es idéntico al disco compatible: la configuración comprobó su SHA-256. Así que la imagen no es la causa. Envíanos el registro.</string>
     <string name="disc_check_title">Puede que este archivo .iso no sea una copia completa del disco</string>
     <string name="disc_check_size">%1$s tiene %2$s bytes. Una imagen completa del disco compatible de %3$s tiene %4$s bytes, o %5$s bytes si es una imagen solo de su partición de juego.</string>
     <string name="disc_check_cut">Los archivos del disco necesitan %1$s bytes más de los que tiene el archivo: está cortado, por ejemplo por una descarga o copia que no terminó. El juego se detendrá con un error de lectura del disco.</string>

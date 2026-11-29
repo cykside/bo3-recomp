@@ -648,7 +648,7 @@
     <string name="dirty_disc_expected">Un\'immagine completa del disco supportato è di %1$s byte.</string>
     <string name="dirty_disc_your_file">Il tuo file %1$s è di %2$s byte.</string>
     <string name="dirty_disc_differs">La configurazione l\'ha confrontato con il disco supportato: stessa dimensione, ma contenuto diverso.</string>
-    <string name="dirty_disc_message_same">%1$s ha segnalato di non riuscire a leggere parte del suo disco (disco sporco), ma il tuo file .iso è identico al disco supportato: la configurazione ne ha controllato lo SHA-256. Quindi la causa non è l\'immagine. Inviaci il registro: Mostra registro, poi Condividi.</string>
+    <string name="dirty_disc_message_same">%1$s ha segnalato di non riuscire a leggere parte del suo disco (disco sporco), ma il tuo file .iso è identico al disco supportato: la configurazione ne ha controllato lo SHA-256. Quindi la causa non è l\'immagine. Inviaci il registro.</string>
     <string name="disc_check_title">Questo file .iso potrebbe non essere una copia completa del disco</string>
     <string name="disc_check_size">%1$s è di %2$s byte. Un\'immagine completa del disco supportato di %3$s è di %4$s byte, oppure %5$s byte per un\'immagine della sola partizione di gioco.</string>
     <string name="disc_check_cut">I file del disco richiedono %1$s byte in più di quanti ne abbia il file: è troncato, per esempio da un download o una copia non terminati. Il gioco si fermerà con un errore di lettura del disco.</string>

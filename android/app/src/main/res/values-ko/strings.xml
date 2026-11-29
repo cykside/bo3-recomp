@@ -646,7 +646,7 @@
     <string name="dirty_disc_expected">지원되는 디스크의 완전한 이미지는 %1$s바이트예요.</string>
     <string name="dirty_disc_your_file">내 파일 %1$s은(는) %2$s바이트예요.</string>
     <string name="dirty_disc_differs">설정에서 지원되는 디스크와 비교했어요: 크기는 같지만 내용이 달라요.</string>
-    <string name="dirty_disc_message_same">%1$s이(가) 디스크 일부를 읽지 못했다고 보고했지만(더러운 디스크), 내 .iso 파일은 지원되는 디스크와 똑같아요. 설정에서 SHA-256을 확인했어요. 따라서 원인은 이미지가 아니에요. 로그를 보내 주세요: 로그 보기, 그다음 공유.</string>
+    <string name="dirty_disc_message_same">%1$s이(가) 디스크 일부를 읽지 못했다고 보고했지만(더러운 디스크), 내 .iso 파일은 지원되는 디스크와 똑같아요. 설정에서 SHA-256을 확인했어요. 따라서 원인은 이미지가 아니에요. 로그를 보내 주세요.</string>
     <string name="disc_check_title">이 .iso 파일은 디스크의 완전한 사본이 아닐 수 있어요</string>
     <string name="disc_check_size">%1$s은(는) %2$s바이트예요. 지원되는 %3$s 디스크의 완전한 이미지는 %4$s바이트, 게임 파티션만 담은 이미지는 %5$s바이트예요.</string>
     <string name="disc_check_cut">디스크의 파일에는 이 파일보다 %1$s바이트가 더 필요해요: 다운로드나 복사가 끝나지 않는 등의 이유로 파일이 잘렸어요. 게임이 디스크 읽기 오류로 멈출 거예요.</string>
