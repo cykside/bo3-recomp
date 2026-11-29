@@ -100,6 +100,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -415,6 +416,9 @@ def filter_private(clone, private, repository=REPOSITORY, include=()):
         raise Refused(f"{private[:9]} has no {UNRELEASED}: a mirror of {list(include)} cannot be made of it")
     run("git", "fetch", "--no-tags", repository, f"+{private}:refs/heads/private-android", cwd=clone)
     run("git", "checkout", "-q", "-B", "refilter", "private-android", cwd=clone)
+    # What git filter-repo kept of a run before (another private commit's, or a dry run's) is no history of this
+    # branch: left there, the next run takes it for its own and stops on an assertion.
+    shutil.rmtree(Path(clone) / run("git", "rev-parse", "--git-dir", cwd=clone) / "filter-repo", ignore_errors=True)
     paths = []
     for path in DROPPED_FOLDERS + DROPPED_FILES + hidden.get("paths", []) + ([UNRELEASED] if hidden else []):
         paths += ["--path", path]
