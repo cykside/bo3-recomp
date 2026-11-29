@@ -533,6 +533,21 @@ A change to a marked file keeps to this: what is the game's goes inside a
 region, and a line that changes for it gets its public twin. The test fails
 on the first commit that forgets.
 
+## The `.recomp.json` of each game
+
+Each released game's repository has a `.recomp.json` at its root, the
+file [recomp.board](https://recomp.fyi/spec) reads to show the project as it
+describes itself: game, system, status, the disc it needs, where to talk to
+us. This repository holds one per game, `.recomp-mw3.json`,
+`.recomp-mw2.json`, `.recomp-cod4.json` and `.recomp-aw.json`, and
+`tools/release/release.py sync` gives each mirror its own as `.recomp.json`
+and none of the others, as it does with the READMEs. They are checked
+against https://recomp.fyi/schema/v1.json. The game's status and help lines
+follow its README: change both when a game's state changes (a stale file
+speaks with the project's authority). The disc's title id and the
+executables' SHA-256 are the ones `tools/check_<game>_xex.py` and
+`CMakeLists.txt` accept; no game file is in them.
+
 ## The camo packs release
 
 Modern Warfare 3's public repository has one more release, `camo-packs`,
