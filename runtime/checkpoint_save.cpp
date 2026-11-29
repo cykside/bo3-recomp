@@ -25,6 +25,7 @@
 #include "console.h"
 #include "env.h"
 #include "log.h"
+#include <cstring>
 
 #if defined(T_SaveMemory_Commit) && defined(T_G_FinishSaveRequest)
 
@@ -35,12 +36,22 @@ namespace
     // write of the megabyte behind it would be for nothing. Requests are
     // finished on the server's thread only.
     bool g_requestWrites = false;
+#ifdef T_SAVE_NAME_KEPT_IN_MEMORY
+    // Set by the last request finished when its save's name begins so: such
+    // a save is not a level of the campaign, and the one file on the device
+    // is the campaign's (title.h).
+    bool g_keptInMemory = false;
+#endif
 }
 
 GUEST_HOOK(T_G_FinishSaveRequest)
 {
     const be32* flags = GuestPtr<be32>(ctx.r3.u32 + T_SAVE_REQUEST_FLAGS);
     g_requestWrites = flags && (uint32_t(*flags) & T_SAVE_REQUEST_WRITE);
+#ifdef T_SAVE_NAME_KEPT_IN_MEMORY
+    const char* name = GuestPtr<char>(ctx.r3.u32);   // the request begins with the save's name
+    g_keptInMemory = name && !std::strncmp(name, T_SAVE_NAME_KEPT_IN_MEMORY, sizeof(T_SAVE_NAME_KEPT_IN_MEMORY) - 1);
+#endif
     GUEST_ORIG(T_G_FinishSaveRequest)(ctx, base);
     g_requestWrites = false;
 }
@@ -50,6 +61,9 @@ GUEST_HOOK(T_SaveMemory_Commit)
     GUEST_ORIG(T_SaveMemory_Commit)(ctx, base);
     // 1 is a save committed; 0 is a handle that was not waiting for it.
     if (ctx.r3.u32 != 1 || g_requestWrites) return;
+#ifdef T_SAVE_NAME_KEPT_IN_MEMORY
+    if (g_keptInMemory) return;
+#endif
     static const bool leaveToTitle = env::Flag("MW2_NO_CHECKPOINT_WRITE");
     if (leaveToTitle) return;
     LOGK("content: a checkpoint was committed; writing it to the save device");
