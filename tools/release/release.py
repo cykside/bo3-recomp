@@ -192,6 +192,9 @@ def mirror_titles(spec):
 if (REPOSITORY / UNRELEASED).exists():
     mirror_titles(json.loads((REPOSITORY / UNRELEASED).read_text(encoding="utf-8")))
 READMES = [game[1] for game in GAMES.values()]
+# The file each released game keeps in the private root for recomp.board (https://recomp.fyi/spec): its mirror has
+# it as .recomp.json at the root and none of the others.
+RECOMPS = {game: f".recomp-{game}.json" for game in RELEASED}
 
 
 def known_preexisting(check, published):
@@ -581,14 +584,18 @@ class Release:
         run("git", "filter-repo", "--force", "--refs", "refilter", "--strip-blobs-with-ids", blobs, cwd=clone)
 
     @staticmethod
-    def own_readme(clone, readme):
-        """refilter with the game's README as README.md and no other game's README."""
-        others = []
-        for other in READMES:
-            if other != readme:
-                others += ["--path", other]
-        run("git", "filter-repo", "--force", "--refs", "refilter", "--invert-paths", *others,
-            "--path-rename", f"{readme}:README.md", cwd=clone)
+    def own_files(clone, game, readme=True):
+        """refilter with the game's README as README.md (`readme` False for the one that already is, Modern Warfare
+        3's) and its .recomp-<game>.json as .recomp.json, and no other game's README or .recomp-<game>.json."""
+        drop = [other for other in RECOMPS.values() if other != RECOMPS.get(game)]
+        rename = []
+        if readme:
+            drop += [other for other in READMES if other != GAMES[game][1]]
+            rename.append(f"{GAMES[game][1]}:README.md")
+        if game in RECOMPS:
+            rename.append(f"{RECOMPS[game]}:.recomp.json")
+        args = [arg for path in drop for arg in ("--path", path)] + [arg for pair in rename for arg in ("--path-rename", pair)]
+        run("git", "filter-repo", "--force", "--refs", "refilter", "--invert-paths", *args, cwd=clone)
 
     def sync(self, push, replace=False):
         private = run("git", "rev-parse", self.branch, cwd=REPOSITORY)
@@ -606,22 +613,27 @@ class Release:
             hidden = filter_private(base, private)
             self.strip_blobs(base)
             shared = run("git", "rev-parse", "refilter", cwd=base)
+            # The released games' own filters go on from it, and Modern Warfare 3's own changes refilter.
+            run("git", "branch", "-f", "shared", shared, cwd=base)
         mirrors, replaced = {}, []
         for game in self.games:
-            clone, readme = self.clone(game), GAMES[game][1]
+            clone = self.clone(game)
             public = self.public_main(clone)
             mirror_hidden, extra = hidden, ()
             if self.includes(game):
                 # A game that is not released: its mirror is filtered on its own, with that game's files and lines.
                 mirror_hidden = filter_private(clone, private, include=self.includes(game))
                 self.strip_blobs(clone)
-                self.own_readme(clone, readme)
-                extra = tuple(other for other in READMES if other != "README.md")
+                self.own_files(clone, game)
+                extra = tuple(other for other in READMES if other != "README.md") + tuple(RECOMPS.values())
             elif game != "mw3":
-                run("git", "fetch", "--no-tags", self.clone("mw3"), "refilter", cwd=clone)
+                run("git", "fetch", "--no-tags", self.clone("mw3"), "shared", cwd=clone)
                 run("git", "checkout", "-q", "-B", "refilter", shared, cwd=clone)
-                self.own_readme(clone, readme)
-                extra = tuple(other for other in READMES if other != "README.md")
+                self.own_files(clone, game)
+                extra = tuple(other for other in READMES if other != "README.md") + tuple(RECOMPS.values())
+            else:
+                self.own_files(clone, game, readme=False)
+                extra = tuple(RECOMPS.values())
             new = run("git", "rev-parse", "refilter", cwd=clone)
             since = public
             if public and subprocess.run(["git", "merge-base", "--is-ancestor", public, "refilter"], cwd=clone).returncode:
