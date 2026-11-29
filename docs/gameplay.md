@@ -135,6 +135,21 @@ play: while spectating (`pm_type` 5) or following another player it clears every
 rumble each frame. A headless test has to spawn first (`MW2_WALK_PATH`) and then
 fire (`MW2_INPUT_SCRIPT`).
 
+Call of Duty 4's campaign keeps its rumble option as `gpad_rumble` in the
+profile's second title blob (`saves/profile.bin`, setting `0x63E83FFF`); a
+profile made on this machine has it at `"0"`, so a test sets it to `"1"`
+there first. `MW2_RUMBLE_TRACE=1` logs every `XamInputSetState` with the
+time since the input script's start and both speeds. One M4 shot in The Bog
+at 60 frames a second is 30 frames of speeds: the heavy motor at `FFFF` for
+100 ms, then both falling, and rest at about 500 ms.
+
+On Android the runtime passes on a change of either speed only, and the app
+drives the phone's vibrator from the faster motor (`RumbleMotor.kt`): a rise
+starts a vibration at once, rest cancels at once, a fall is applied at most
+every 50 ms with the running vibration carrying on in between, and a held
+speed is started again before its 160 ms vibration ends, for up to a second
+after the title last changed it.
+
 ## Signing in
 
 Every player is a profile of this machine: a line of `saves/profiles.txt`,

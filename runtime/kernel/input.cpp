@@ -1044,6 +1044,12 @@ PPC_FUNC(__imp__XamInputSetState)
     if (user >= 4) { ctx.r3.u64 = X_ERROR_DEVICE_NOT_CONNECTED; return; }
     auto* v = GuestPtr<XInputVibration>(ctx.r5.u32);
     if (!v) { ctx.r3.u64 = X_ERROR_BAD_ARGUMENTS; return; }
+    // MW2_RUMBLE_TRACE: every call, with the time since the input script's
+    // start, so two builds' rumble can be laid side by side.
+    if (diag::Flag("MW2_RUMBLE_TRACE"))
+        LOGI("rumble: controller %u at %.3f s motors %04X/%04X", user,
+             std::chrono::duration<double>(std::chrono::steady_clock::now() - g_scriptStart).count(),
+             unsigned(v->left), unsigned(v->right));
 #ifdef MW2_ANDROID
     // The phone's vibrator, or a pad that has motors of its own: the app
     // decides which, and whether the player wanted either.

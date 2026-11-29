@@ -141,7 +141,9 @@ class GameActivity : AppCompatActivity(), NativeListener {
     private var inFront = false
     private val handler = Handler(Looper.getMainLooper())
     private var vibrator: Vibrator? = null
-    private var lastRumble = 0
+    // The title's motor speeds as vibrations (RumbleMotor), on the main thread.
+    private val rumble = RumbleMotor()
+    private val rumbleTick = Runnable { driveRumble() }
 
     private val statsValues = FloatArray(BootCompile.STATS_VALUES)
     private var started = false
@@ -2346,25 +2348,32 @@ class GameActivity : AppCompatActivity(), NativeListener {
 
     override fun onRumble(user: Int, lowFrequency: Int, highFrequency: Int) {
         if (!prefs.vibration || user != 0) return
+        // The runtime calls only on a change; how often the vibration
+        // changes with it is RumbleMotor's.
         val strength = max(lowFrequency, highFrequency)
-        // Only on a change, and the runtime only calls on a change, so this
-        // is not a vibration started sixty times a second.
-        if (strength == lastRumble) return
-        lastRumble = strength
-        val device = vibrator ?: return
         handler.post {
-            try {
-                if (strength <= 0) {
-                    device.cancel()
-                } else {
-                    val amplitude = (strength * 255 / 65535).coerceIn(1, 255)
-                    device.vibrate(VibrationEffect.createOneShot(160, amplitude))
-                }
-            } catch (_: Throwable) {
-                // A phone that refuses to vibrate is not a reason to stop
-                // playing.
-            }
+            rumble.set(SystemClock.uptimeMillis(), strength)
+            driveRumble()
         }
+    }
+
+    // On the main thread: what RumbleMotor says to do now, and a call back
+    // for when it next has something to do.
+    private fun driveRumble() {
+        val device = vibrator ?: return
+        val action = rumble.poll(SystemClock.uptimeMillis())
+        try {
+            when {
+                action == RumbleMotor.CANCEL -> device.cancel()
+                action > 0 -> device.vibrate(VibrationEffect.createOneShot(RumbleMotor.ONE_SHOT_MILLIS, action))
+            }
+        } catch (_: Throwable) {
+            // A phone that refuses to vibrate is not a reason to stop
+            // playing.
+        }
+        handler.removeCallbacks(rumbleTick)
+        val next = rumble.nextAt()
+        if (next != RumbleMotor.NOT_YET) handler.postAtTime(rumbleTick, next)
     }
 
     /**
