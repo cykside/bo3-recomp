@@ -202,6 +202,9 @@ namespace kernel
 
     // Once a frame: hands the title the searches that finished.
     void FinishSearches();
+    // Once a frame: answers the probes of machines that found a session of
+    // this one's, and ends this machine's own (XNetQosLookup, T_QOS_DATA).
+    void AnswerQos();
 
     // Called by generated stubs; logs the first hit and counts the rest.
     void Unimplemented(const char* name);

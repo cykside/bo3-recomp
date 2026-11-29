@@ -456,7 +456,12 @@ namespace
     // protocol, the map packs, the playlists' version and the room for a party.
     // What Live kept with a session comes from these on the console too.
     constexpr uint32_t kPartyRoom = 0x1000001A;
+#ifdef T_SEARCH_COMPARES
+    // The title whose plain search compares numbers of its own (title.h).
+    constexpr uint32_t kSearched[] = { T_SEARCH_COMPARES, kPartyRoom };
+#else
     constexpr uint32_t kSearched[] = { 0x800B, 0x800A, 0x0006, 0x10000014, 0x10000015, 0x10000017, kPartyRoom };
+#endif
     std::map<uint32_t, uint32_t> g_searchedNumbers;
     std::mutex g_listingLock;              // held from choosing what to list to telling the service
     std::array<uint8_t, 8> g_joinable{};   // the id of the session last handed to the service
@@ -854,6 +859,10 @@ namespace
     // later or not at all (0x800B once it is in a game), and a listing
     // without a number that is asked for is refused.
     constexpr uint32_t kWeighed[] = { 0x800A, 0x0006, 0x10000014, 0x10000017 };
+#ifdef T_SEARCH_COMPARES
+    // What a plain search of this title compares, of all it passes (title.h).
+    constexpr uint32_t kPlain[] = { T_SEARCH_COMPARES };
+#endif
     Reply XgiSessionSearch(uint32_t buffer, uint32_t length, uint32_t overlapped, bool weighted)
     {
         const uint32_t size = weighted ? 9 : 6;   // the word the size of the results is in
@@ -871,6 +880,9 @@ namespace
         const auto* properties = GuestPtr<uint8_t>(words[weighted ? 7 : 4]);
         const auto* contexts = GuestPtr<be32>(words[weighted ? 8 : 5]);
         const auto compared = [&](uint32_t id) {
+#ifdef T_SEARCH_COMPARES
+            if (!weighted) return std::find(std::begin(kPlain), std::end(kPlain), id) != std::end(kPlain);
+#endif
             return !weighted || std::find(std::begin(kWeighed), std::end(kWeighed), id) != std::end(kWeighed);
         };
         for (uint32_t i = 0; contexts && i < (counts & 0xFFFF); i++)

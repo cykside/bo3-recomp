@@ -176,6 +176,7 @@ void online::Frame()
     auto* service = Get();
     if (!service) return;
     kernel::FinishSearches();
+    kernel::AnswerQos();
     if (Trace())
     {
         // That the title's main thread still runs, as when the app is behind

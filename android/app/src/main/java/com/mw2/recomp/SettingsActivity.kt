@@ -328,9 +328,10 @@ class SettingsActivity : AppCompatActivity() {
         playerName.setText(prefs.playerName)
         playerName.hint = prefs.defaultPlayerName
         playerName.doAfterTextChanged { prefs.playerName = it.toString() }
-        // How the multiplayer reaches other players (GameActivity sets
-        // MW2_NETWORK from it); the campaign has no network.
-        if (Title.MULTIPLAYER.carried) {
+        // How the game reaches other players (GameActivity sets MW2_NETWORK
+        // from it): the multiplayer, and a campaign with a co-operative
+        // mode; another campaign has no network.
+        if (Title.MULTIPLAYER.carried || Title.coopOnline) {
             findViewById<android.view.View>(R.id.network_mode_group).visibility = android.view.View.VISIBLE
             val modes = mapOf(
                 Prefs.NETWORK_ONLINE to R.id.network_online,

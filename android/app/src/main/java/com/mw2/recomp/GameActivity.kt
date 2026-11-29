@@ -76,6 +76,13 @@ class GameActivity : AppCompatActivity(), NativeListener {
     private val isMultiplayer: Boolean
         get() = title == Title.MULTIPLAYER
 
+    /**
+     * A run that reaches other players: a multiplayer, or the campaign
+     * executable of an app whose co-operative modes are in it.
+     */
+    private val hasNetwork: Boolean
+        get() = isMultiplayer || Title.coopOnline
+
     /** A multiplayer run of an app whose multiplayer has bots. */
     private val hasBots: Boolean
         get() = isMultiplayer && Title.hasBots
@@ -1433,9 +1440,10 @@ class GameActivity : AppCompatActivity(), NativeListener {
         NativeBridge.nativeSetOption("MW2_LAN_ACCEPT", if (prefs.lanAccept) "1" else "")
         NativeBridge.nativeSetOption("MW2_LAN_IFACE", prefs.lanIface)
         // Which online service carries the title's network (Settings,
-        // NETWORK): a relay server, the local network, or none. The campaign
-        // apps have none. A public relay asks for no password.
-        if (isMultiplayer) {
+        // NETWORK): a relay server, the local network, or none. A campaign
+        // has none, but for the one whose executable holds a co-operative
+        // mode (Title.coopOnline). A public relay asks for no password.
+        if (hasNetwork) {
             val backend = prefs.networkBackend
             NativeBridge.nativeSetOption("MW2_NETWORK", backend)
             NativeBridge.nativeSetOption("MW2_SERVER", if (backend == "server") prefs.relayAddress else "")
@@ -1553,7 +1561,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
         // (runtime/online/service.cpp, online::Live) -- its private match
         // had a lobby nobody could be asked into or find.
         if (isMw2Multiplayer ||
-            (isMultiplayer && (prefs.liveSignIn || prefs.networkBackend == "server"))) {
+            (hasNetwork && (prefs.liveSignIn || prefs.networkBackend == "server"))) {
             rows.add(GameMenu.Entry(getString(R.string.invite_players)) { menu.close(); inviteNetworkPlayer() })
             rows.add(GameMenu.Entry(getString(R.string.join_game)) { menu.close(); pickNetworkPeer() })
         }

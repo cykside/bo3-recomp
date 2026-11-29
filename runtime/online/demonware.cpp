@@ -54,6 +54,7 @@
 #include <iterator>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -525,14 +526,21 @@ namespace
     // bytes of name, its size as stored, its size, and where it starts; each
     // a zlib stream (824E64D8), into 0x40000 bytes. The whole archive must fit
     // 0x10000 bytes. The title looks for contracts.info, playlists_mp.info,
-    // motd-mp-<language>.txt and liveblurb-mp-<language>.txt, and does
-    // without any that is not there: the playlists are all that is here.
+    // motd-mp-<language>.txt and liveblurb-mp-<language>.txt. Its menu waits
+    // for the first two (IsDemonwareFetchingDone, 823CD398: the flags 824E6DC8
+    // and 824E6DF0 set as each is read) and says the same "not available"
+    // with either missing; the other two it does without. There are no
+    // contracts here, so that file is a comment.
     bool OnlineWad(const Bytes& text, Bytes& file)
     {
         constexpr size_t kHeader = 16, kEntry = 44, kName = 32, kLargest = 0x10000, kBlock = 0xFFFF;
-        constexpr size_t kStream = 2 + 5 + 4;
-        constexpr char kPlaylistsName[kName] = "playlists_mp.info";
-        if (text.empty() || text.size() > kBlock || kHeader + kEntry + kStream + text.size() > kLargest) return false;
+        constexpr size_t kStream = 2 + 5 + 4, kFiles = 2;
+        constexpr char kNames[kFiles][kName] = { "contracts.info", "playlists_mp.info" };
+        constexpr std::string_view kContracts = "// No contracts are offered here.\n";
+        const Bytes texts[kFiles] = { Bytes(kContracts.begin(), kContracts.end()), text };
+        size_t at = kHeader + kFiles * kEntry;
+        if (text.empty() || text.size() > kBlock || at + kFiles * kStream + kContracts.size() + text.size() > kLargest)
+            return false;
         const auto big32 = [&](size_t value)
         {
             for (int shift = 24; shift >= 0; shift -= 8) file.push_back(uint8_t(value >> shift));
@@ -540,13 +548,17 @@ namespace
         file.clear();
         big32(0x543377AB);
         big32(uint32_t(std::time(nullptr)));
-        big32(1);
+        big32(kFiles);
         big32(0);
-        file.insert(file.end(), kPlaylistsName, kPlaylistsName + kName);
-        big32(kStream + text.size());
-        big32(text.size());
-        big32(kHeader + kEntry);
-        AppendStored(file, text);
+        for (size_t index = 0; index < kFiles; index++)
+        {
+            file.insert(file.end(), kNames[index], kNames[index] + kName);
+            big32(kStream + texts[index].size());
+            big32(texts[index].size());
+            big32(at);
+            at += kStream + texts[index].size();
+        }
+        for (const Bytes& each : texts) AppendStored(file, each);
         return true;
     }
 #endif
