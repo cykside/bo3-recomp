@@ -25,4 +25,13 @@ namespace mouse_look
     // was made, on the steady clock in nanoseconds, for MW2_TRACE_LOOK.
     // From any thread.
     void TurnExactly(float right, float down, long long since);
+
+    // Whether a turn handed to TurnExactly has to be on the right stick as
+    // well, in this executable: the title's view takes the angle, and what
+    // reads the stick instead of the view (a gun a level's script turns,
+    // Advanced Warfare's rail guns) takes the stick.
+    bool StickToo();
+    // The right stick the title reads this frame is such a turn's: the view
+    // is not turned by it a second time. From the thread that reads the pad.
+    void StickIsTurn();
 }

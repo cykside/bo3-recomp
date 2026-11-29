@@ -703,6 +703,15 @@
 #define T_AimAssist_UpdateInput 82108970   // (input, output)
 #define T_DATA_AimAssistState     0x828372B0u
 #define T_AIMASSIST_FOV_SCALE     T_AIM_TURN_RATE_SCALE
+// The right stick as AimAssist_UpdateGamePadInput is handed it: the pitch
+// axis at +12 of its input and the yaw axis at +24, between the angles and
+// their limits (CL_GamepadMove, sub_8223E968, fills them in). A finger's
+// turn is on the stick as well as in the angles here (mouse_look.cpp), for
+// what reads the stick and not the view: the rail guns at the end of Armada
+// (sanfran_b) turned by the stick alone (C0020). The multiplayer's two
+// executables lay the input out the same and were not run with it.
+#define T_AIM_INPUT_PITCH_AXIS    12u
+#define T_AIM_INPUT_YAW_AXIS      24u
 
 #elif defined(COD4_TITLE) && defined(COD4_TITLE_MP)
 

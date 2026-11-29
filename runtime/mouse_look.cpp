@@ -30,12 +30,23 @@
 // swipe turned the view by a different angle each time. Their turn is scaled
 // by the sight's zoom alone: how far a swipe turns is the app's setting, not
 // the Sensitivity option the title has for its stick.
+//
+// Not everything a player turns is the view. The rail guns at the end of
+// Advanced Warfare's Armada are turned by the level's script from the right
+// stick: the view's angles went on counting a finger's swipes and the guns
+// stood still (C0020). Where the stick's place in the input is known
+// (T_AIM_INPUT_YAW_AXIS), a finger's turn is on the stick too
+// (android/input.cpp makes it, as it does where no view is being worked
+// out), so the title's command carries it for whoever reads the stick; and
+// the hook hands AimAssist_UpdateGamePadInput a stick at rest for that
+// frame, so the view is turned by the angle alone, as before.
 
 #include <ppc_recomp_shared.h>
 #include "title.h"
 #include "mouse_look.h"
 #include "log.h"
 
+#include <atomic>
 #include <bit>
 #include <chrono>
 #include <cstdint>
@@ -74,6 +85,8 @@ namespace
         float exactRight = 0, exactDown = 0;    // a finger's and the gyroscope's
         long long since = 0;            // when the oldest of those was made
         Clock::time_point taken{};      // when the hook last looked
+        // The right stick read for this frame is a finger's turn (StickIsTurn).
+        std::atomic<bool> stickIsTurn{ false };
     } g;
 
     float Real(uint8_t* base, uint32_t address)
@@ -118,12 +131,29 @@ void mouse_look::TurnExactly(float right, float down, long long since)
     g.exactDown += down;
 }
 
+#ifdef T_AIM_INPUT_YAW_AXIS
+bool mouse_look::StickToo() { return true; }
+void mouse_look::StickIsTurn() { g.stickIsTurn.store(true, std::memory_order_relaxed); }
+#else
+bool mouse_look::StickToo() { return false; }
+void mouse_look::StickIsTurn() {}
+#endif
+
 GUEST_HOOK(T_AimAssist_UpdateInput)
 {
     const uint32_t input = ctx.r3.u32, output = ctx.r4.u32;
-    GUEST_ORIG(T_AimAssist_UpdateInput)(ctx, base);
     // The mouse and the touch controls are the first player's.
     const uint32_t localClient = LocalClient(base, input);
+#ifdef T_AIM_INPUT_YAW_AXIS
+    // A stick that is a finger's turn is at rest as far as the view goes:
+    // the angle below is the whole of that turn.
+    if (localClient == 0 && g.stickIsTurn.exchange(false, std::memory_order_relaxed))
+    {
+        PPC_STORE_U32(input + T_AIM_INPUT_PITCH_AXIS, 0);
+        PPC_STORE_U32(input + T_AIM_INPUT_YAW_AXIS, 0);
+    }
+#endif
+    GUEST_ORIG(T_AimAssist_UpdateInput)(ctx, base);
     if (localClient != 0) return;
 
     float right, down, exactRight, exactDown;
@@ -195,5 +225,7 @@ bool mouse_look::There() { return false; }
 void mouse_look::Turn(float, float) {}
 bool mouse_look::Taking() { return false; }
 void mouse_look::TurnExactly(float, float, long long) {}
+bool mouse_look::StickToo() { return false; }
+void mouse_look::StickIsTurn() {}
 
 #endif

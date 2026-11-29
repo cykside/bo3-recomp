@@ -421,6 +421,17 @@ namespace
             mouse_look::Turn(mouse.dx * degrees, mouse.dy * degrees);
             return b;
         }
+        // MW2_TOUCH_LOOK=1: the counts turn the view as a finger on a phone's
+        // look area does (android/input.cpp): an angle the title's Sensitivity
+        // option does not scale, wherever the title is working a view out,
+        // and the stick below as well where the executable wants both.
+        static const bool asTouch = diag::Flag("MW2_TOUCH_LOOK");
+        const bool exactly = asTouch && mouse_look::Taking();
+        if (exactly)
+        {
+            mouse_look::TurnExactly(mouse.dx * degrees, mouse.dy * degrees, 0);
+            if (!mouse_look::StickToo()) return b;
+        }
         look.x += mouse.dx;
         look.y += mouse.dy;
         const auto now = std::chrono::steady_clock::now();
@@ -430,7 +441,12 @@ namespace
         // spread over the moment between two reads they would be a full stick.
         if (look.reading && since < 0.002f)
         {
-            if (look.turning) { rx = look.rx; ry = look.ry; }
+            if (look.turning)
+            {
+                rx = look.rx;
+                ry = look.ry;
+                if (exactly) mouse_look::StickIsTurn();
+            }
             return b;
         }
         // The first read, or the first after a pause (the window was away, a
@@ -465,6 +481,7 @@ namespace
         look.rx = rx = int16_t(std::lround(sx * stick));
         look.ry = ry = int16_t(std::lround(-sy * stick));
         look.turning = true;
+        if (exactly) mouse_look::StickIsTurn();
         return b;
     }
 #endif

@@ -19,7 +19,9 @@
 // Where the title is not working a view out (a menu, an executable whose
 // view has not been found) the degrees still become a stick, as the mouse's
 // do on Windows (kernel/input.cpp): the rate that turns that far in the
-// frame, beyond the title's dead zone, with no smoothing.
+// frame, beyond the title's dead zone, with no smoothing. In Advanced
+// Warfare's campaign they become that stick beside the angle too, for what a
+// level turns by the stick and not by the view (mouse_look.h, StickToo).
 #ifdef MW2_ANDROID
 
 #include "android.h"
@@ -74,7 +76,7 @@ namespace
     } g_stick;
 
     // A turn in degrees, to the title's view where it is taking one and to
-    // the stick where it is not.
+    // the stick where it is not, or where the stick is wanted as well.
     void Turn(float right, float down, long long when)
     {
         static const bool trace = diag::Flag("MW2_TRACE_LOOK");
@@ -82,7 +84,7 @@ namespace
         if (mouse_look::Taking())
         {
             mouse_look::TurnExactly(right, down, when);
-            return;
+            if (!mouse_look::StickToo()) return;
         }
         std::lock_guard lock(g_lookLock);
         g_stick.right += right;
@@ -103,6 +105,9 @@ namespace
             // using both is not fighting them.
             out.rightX = int16_t(std::clamp<int32_t>(int32_t(out.rightX) + g_stick.x, -32768, 32767));
             out.rightY = int16_t(std::clamp<int32_t>(int32_t(out.rightY) + g_stick.y, -32768, 32767));
+            // Where the view has the same turn as an angle, the stick is not
+            // to turn it again.
+            if (mouse_look::Taking()) mouse_look::StickIsTurn();
         };
         // The title asks for every user's state one after another, and may
         // ask twice a frame: the later reads answer as the first did, and
