@@ -1396,8 +1396,7 @@ namespace
         {
             // Reads nothing. Evaluating source 3 anyway would report an addressing
             // mode this instruction does not use.
-            Module::Emit(m_module.Code(), Op::Store,
-                         { m_predicate, m_module.ConstantFalseValue() });
+            StorePredicate(m_module.ConstantFalseValue());
             Id maximum = m_module.ConstantF(3.402823466e+38f);          // FLT_MAX
             Module::Emit(m_module.Code(), Op::Store, { m_previousScalar, maximum });
             m_havePreviousScalar = true;
@@ -1541,7 +1540,7 @@ namespace
             case ScalarOpcode::SetpGe: set = Emit(Op::FOrdGreaterThanEqual, m_bool, { x, zero }); break;
             default:                   set = Emit(Op::FOrdEqual, m_bool, { x, zero }); break;
             }
-            Module::Emit(m_module.Code(), Op::Store, { m_predicate, set });
+            StorePredicate(set);
             // setp_rstr keeps the source when the predicate does not hold.
             Id otherwise = opcode == ScalarOpcode::SetpRstr ? x : m_module.ConstantF(1.0f);
             r = Emit(Op::Select, m_float, { set, zero, otherwise });
@@ -1572,7 +1571,7 @@ namespace
             Id one = m_module.ConstantF(1.0f);
             Id zero = m_module.ConstantF(0.0f);
             Id isOne = Emit(Op::FOrdEqual, m_bool, { x, one });
-            Module::Emit(m_module.Code(), Op::Store, { m_predicate, isOne });
+            StorePredicate(isOne);
             Id isZero = Emit(Op::FOrdEqual, m_bool, { x, zero });
             Id notOne = Emit(Op::Select, m_float, { isZero, one, x });
             r = Emit(Op::Select, m_float, { isOne, zero, notOne });
@@ -1583,7 +1582,7 @@ namespace
             Id zero = m_module.ConstantF(0.0f);
             Id decremented = Emit(Op::FSub, m_float, { x, m_module.ConstantF(1.0f) });
             Id set = Emit(Op::FOrdLessThanEqual, m_bool, { decremented, zero });
-            Module::Emit(m_module.Code(), Op::Store, { m_predicate, set });
+            StorePredicate(set);
             r = Emit(Op::Select, m_float, { set, zero, decremented });
             break;
         }
@@ -2428,7 +2427,12 @@ namespace
         return m_condition ? Emit(Op::LogicalAnd, m_bool, { m_condition, wanted }) : wanted;
     }
 
-    // Suppressed under the condition in force exactly as a register write is.
+    // Suppressed under the condition in force exactly as a register write is:
+    // the hardware does not run an instruction whose predicate fails, so a
+    // predicated setp leaves the predicate as it was. (Call of Duty 4's sun
+    // shadow chooses its cascade with a setp_ne inside the predicated half:
+    // stored regardless, it sent the pixels of the near cascade through the
+    // far one's blend as well.)
     void Translator::StorePredicate(Id value)
     {
         if (m_condition)
