@@ -1,0 +1,16 @@
+Call of Duty 4: Modern Warfare for Android v0.1.11
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- On a first visit, an object whose shaders are still compiling is drawn as it was a frame before, instead of vanishing for a few frames (the held weapon when its lighting changes).
+- PC: setup.cmd started with nobody at the keyboard takes its default answers instead of stopping at the first question.
+
+Known issues
+- Adreno 8xx hasn't been tried on a device yet.
+- Gyro aiming hasn't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Map packs are experimental.
+- Multiplayer over the internet needs a relay server; see the README.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.

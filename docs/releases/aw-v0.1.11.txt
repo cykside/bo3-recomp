@@ -1,0 +1,18 @@
+Call of Duty: Advanced Warfare for Android v0.1.11
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Settings, Voice language: the story films, Irons's speeches and the menus in Spanish (Spain or Latin America), French, German, Italian, Brazilian Portuguese, Polish or Russian, from your install disc. The squad's chatter, the radio in missions and multiplayer stay English, as the discs have them.
+- On a first visit, an object whose shaders are still compiling is drawn as it was a frame before, instead of vanishing for a few frames (the held weapon when its lighting changes).
+- PC: setup.cmd started with nobody at the keyboard takes its default answers instead of stopping at the first question.
+
+Known issues
+- Exo Zombies' own Xbox Live Find Match lists the multiplayer playlists, not a zombies one.
+- If you remove the title update after playing Xbox Live with it, the disc's Xbox Live may refuse your stats; reinstall the update.
+- Adreno 8xx hasn't been tried on a device yet.
+- Gyro aiming hasn't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Map packs are experimental.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
