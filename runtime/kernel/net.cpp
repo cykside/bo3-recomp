@@ -647,15 +647,15 @@ PPC_FUNC(__imp__NetDll_bind)
     if (s == socket_t(INVALID_SOCKET) || !ReadSockAddr(ctx.r5.u32, addr))
     { t_lastError = 10022; ctx.r3.u64 = uint32_t(-1); return; }
 
-#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP)
-    // MW3's multiplayer reaches the network through an online service only,
-    // lan or server (online/service.cpp), whose peers are the copies its
-    // hardening was read for (docs/security.md). With none its sockets are
-    // real ones, bound here to the loopback address, so that nothing on the
-    // network reaches the title's packet parsers. Advanced Warfare's
-    // multiplayer is kept the same way: its parsers were not read at all.
+    // With no online service (none) the title's sockets are real ones, bound
+    // here to the loopback address whatever address the title asked for: its
+    // system link stays on this machine (docs/multiplayer.md), nothing on the
+    // network reaches its packet parsers, read for hardening in MW3's
+    // multiplayer only (docs/security.md), and Windows has no listener on
+    // the network to ask the player about. A network is the player's choice:
+    // lan or server, whose transports open the host's sockets themselves
+    // (online/udp.h) and leave these unbound.
     addr.sin_addr.s_addr = htonl(kLoopback);
-#endif
     bool bound = true;
     if (!online::Get() && ::bind(s, reinterpret_cast<sockaddr*>(&addr), sizeof addr) != 0)
     {
@@ -788,7 +788,6 @@ PPC_FUNC(__imp__NetDll_sendto)
         ctx.r3.u64 = ctx.r6.u32;
         return;
     }
-#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP)
     // With no service, only what the title sends itself leaves the socket
     // (see NetDll_bind); like UDP, the rest is lost, not an error.
     if (ntohl(addr.sin_addr.s_addr) != kLoopback)
@@ -797,7 +796,6 @@ PPC_FUNC(__imp__NetDll_sendto)
         ctx.r3.u64 = ctx.r6.u32;
         return;
     }
-#endif
     ssize_t sent = ::sendto(s, buffer, ctx.r6.u32, 0,
                             reinterpret_cast<sockaddr*>(&addr), sizeof addr);
     if (sent < 0) { t_lastError = LastHostError(); ctx.r3.u64 = uint32_t(-1); return; }

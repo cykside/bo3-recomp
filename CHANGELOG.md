@@ -18,6 +18,21 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   the reports) ([android.md](docs/android.md#the-guided-setup-setupkt-setupactivitykt)).
 
 ### Fixed
+- **A game with no network chosen listens on the loopback only, and Windows
+  no longer asks about it.** With `MW2_NETWORK` unset or `none`, every
+  title's sockets were bound to the address it asked for, 0.0.0.0 (Call of
+  Duty 4's multiplayer: UDP 31000, 31001 and 31013), so Windows Firewall
+  asked about each new build that started, and the network could reach the
+  packet parsers of a game that had chosen none. Only Modern Warfare 3's and
+  Advanced Warfare's multiplayer kept them on 127.0.0.1; now every title
+  does, and drops what it sends anywhere else, as they did: system link
+  with `none` stays on the machine, as documented. lan, server and steam
+  are unchanged (`NetDll_bind`, `NetDll_sendto`,
+  [multiplayer.md](docs/multiplayer.md)). Call of Duty 4's multiplayer on the
+  PC, from a new path with no firewall rule: 127.0.0.1 only, no prompt, a
+  System Link game created and Backlot loaded; through the relay, a second
+  copy listed the first's System Link game, joined, and both spawned in one
+  Team Deathmatch.
 - **Rumble on the phone's vibrator follows the shot and holds through
   sustained fire (C0031).** The title sets the motors every frame. The app
   started a new 160 ms vibration for every change (24 for one M4 shot in
