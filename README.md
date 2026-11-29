@@ -1,0 +1,246 @@
+[![Join our Discord](https://img.shields.io/badge/Discord-join%20our%20server-5865F2?logo=discord&logoColor=white)](https://yassin.app/discord) **Help, news and requests: [join our Discord](https://yassin.app/discord).**
+
+# BO3 Recompiled: Call of Duty: Black Ops III on Android
+
+A native Android port of *Call of Duty: Black Ops III*, recompiled from
+**your own Xbox 360 disc and title update**: the multiplayer and the zombies
+in one app. It is not an emulator and nothing is streamed: the console's code
+is translated ahead of time by [XenonRecomp](https://github.com/hedge-dev/XenonRecomp)
+and compiled for your device, with a small runtime standing in for the console
+(Vulkan graphics, audio, controllers). It is the newest of the five ports and
+the least played: **read [Known limits](#known-limits) before you start**.
+
+> **Unofficial fan project.** Not affiliated with or endorsed by Activision,
+> Treyarch or Microsoft. This repository contains no game data, no executables
+> and no code made from them. You bring your own disc image and your own
+> console's title update; everything built from them stays on your own
+> devices. **Never upload or share the game code package, the APKs built from
+> it, the extracted files or the generated code**: they contain the game.
+
+Other games: [Modern Warfare 3](https://github.com/yassinsolim/mw3-recomp)
+(also builds for Windows) · [Modern Warfare 2](https://github.com/yassinsolim/mw2-recomp) ·
+[Call of Duty 4](https://github.com/yassinsolim/cod4-recomp) ·
+[Advanced Warfare](https://github.com/yassinsolim/aw-recomp)
+
+## Quick start
+
+No PC is needed to build, but you need two things off your own Xbox 360:
+
+- your *Black Ops III* disc as an `.iso` file (8.7 GB), on the device (the
+  Downloads folder is fine) or on its SD card;
+- the folder `Content\0000000000000000\4156091D` from the console's hard
+  drive (4 GB with two map packs, 2 GB without), which holds the free **title
+  update 5** (in `000B0000`) and **Compatibility Packs 1 and 2** (in
+  `00000002`, beside your map packs). The disc alone has no maps: the console
+  downloads these with the update, and the game is built from them.
+  [How to copy them off the console](#copying-the-title-update-off-your-console).
+
+1. **Install the app** from [Releases](https://github.com/yassinsolim/bo3-recomp/releases/latest)
+   and open it. It opens on **Set up the game**.
+2. **Pick your disc image.** An `.iso` in Downloads is usually found by
+   itself: tap **USE THIS FILE**. Otherwise tap **CHOOSE THE .ISO FILE** and
+   tap it. The app checks that it is the right game, and only reads it.
+3. **Add your title update.** Tap **CHOOSE THE 4156091D FOLDER** and pick the
+   folder you copied off the console (or **Choose the files** and select
+   them). The app copies this game's packages, checks each against its own
+   hashes, and says by name what is still missing or what is not a Black
+   Ops III package.
+4. **Build the game.** Tap **BUILD THE GAME** and wait: about 9 minutes on
+   the AYN Thor and 14 on the Retroid Pocket Flip 2. The multiplayer and the
+   zombies are built together. The first time, Android asks to allow
+   notifications and to install the app's build tools: the screen says what
+   to tap. Keep the charger in; you can leave the app, and a notification
+   shows how far it is.
+5. **Play.** Map packs in the folder you chose are added already; tap
+   **CONTINUE WITHOUT DLC** or add more, then **PLAY**. **PLAY** starts the
+   multiplayer; **ZOMBIES** is under *Play options*.
+
+SETUP_SCREENSHOTS
+
+The app updates itself. If an update needs the game built again, the app
+does it by itself in the background, or the large button says **UPDATE THE
+GAME**; nothing is asked for again.
+
+Once the game is built you can uninstall **CoD recompilation build tools**
+in Android Settings to save space. All five ports share it: uninstall it only
+when none of them is building. If a later update needs the game built again,
+the app downloads the tools again and Android asks you to install them.
+
+## Official downloads
+
+- The only official APKs are on this project's [GitHub releases page](https://github.com/yassinsolim/bo3-recomp/releases).
+- APKs re-uploaded elsewhere (file hosts, Reddit, Discord mirrors) are not ours. They may be modified or out of date, so we can't help with problems they cause.
+- The game is never provided. Build it from your own disc image and your own console's title update. We don't link to download sites, and we can't help with downloaded copies.
+- Reporting a problem: [open an issue](https://github.com/yassinsolim/bo3-recomp/issues/new/choose) and attach the log (LOG -> SHARE in the app, or **REPORT A PROBLEM**).
+- Help, news and requests: our Discord [yassin.app/discord](https://yassin.app/discord). For bugs, attach your log (LOG -> SHARE).
+- Privacy: nothing about you or your phone is sent anywhere unless you turn on anonymous performance reports, which are off until you say yes. What they hold, and what is never sent: [PRIVACY.md](PRIVACY.md).
+
+## FAQ
+
+**Why does it want my title update?** On the Xbox 360 the disc of *Black Ops
+III* has only the game's core files: its multiplayer maps, the zombies and
+the menus came with title update 5 and Compatibility Packs 1 and 2, which the
+console downloads. Both of the app's halves are built from the disc's
+executables as the update patches them, and the packs are read where they
+lie. Without Compatibility Pack 2 the multiplayer only says that required
+content has to be downloaded; the app names any pack still missing.
+
+**Build or install?** Neither is a choice: tap the one large button (**SET UP
+THE GAME**, later **CONTINUE SETUP**). It asks for your `.iso`, then your
+title update, then builds the game. The game plays from the `.iso` where it
+is; the update and packs are copied into the app.
+
+**Where's my .iso?** The app contains no game and downloads none. The `.iso`
+is the copy you made of your own disc. Put it on the device, in Downloads or
+on the SD card, and keep it there. If the app says a file is another game or
+a version it does not support, it is not the disc this app is for (see
+[What you need](#what-you-need)).
+
+**It's slow, or the screen is black.** Open the app, tap **LOG**, then
+**SHARE**, and choose **Share the log file**. Then tap **REPORT A PROBLEM**
+(or [open an issue](https://github.com/yassinsolim/bo3-recomp/issues/new/choose))
+and attach that file.
+
+## What you need
+
+- **Your own *Call of Duty: Black Ops III* Xbox 360 disc as an `.iso`** (the
+  USA/Europe release of 2015, 8.7 GB). Normal PC disc drives can't read Xbox
+  360 discs, so the dump has to come from a drive that can. Any other disc is
+  refused rather than built wrong.
+- **Title update 5 and Compatibility Packs 1 and 2** from your console's
+  hard drive (below). Map packs (The Giant, Awakening) are optional.
+- **An Android 10 or newer device with a Snapdragon 865 or better**, 8 GB of
+  RAM recommended. Tested: AYN Thor (Snapdragon 8 Gen 2) and Retroid Pocket
+  Flip 2 (Snapdragon 865). Mali GPUs are untested with this game.
+- **Space:** the `.iso` stays where it is; the title update and packs take
+  2 to 4 GB in the app, and the build needs about 1 GB free while it works.
+
+## Copying the title update off your console
+
+Either way the files are only read, and they stay yours.
+
+- **With the drive in a PC.** Take the hard drive out of the console,
+  connect it with a SATA-to-USB adapter, and open it with a tool that reads
+  the console's FATX format (FATXplorer, Xplorer360 and others). Copy the
+  folder `Content\0000000000000000\4156091D` from its data partition to the
+  phone. Windows offers to format the drive when it is connected: do not.
+  This gets everything, the title update included.
+- **With a USB drive.** On the console: Settings, Storage, the hard drive,
+  Games and Apps, *Black Ops III*; copy its items (the Compatibility Packs
+  and map packs) to a USB drive the console formatted, and open that drive
+  on a PC with Horizon, USB XTAF Explorer or a similar tool. The title
+  update may not be listed there; then use the way above.
+
+More on the files and what the app checks: [docs/dlc.md](docs/dlc.md).
+
+## Supported devices and what to expect
+
+| Device | Tested? | What to expect in Black Ops III |
+|---|---|---|
+| AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 120 Hz) | **yes, every release** | 56 to 59 FPS (the game's own 60 at most) |
+| Retroid Pocket Flip 2 (Snapdragon 865, Adreno 650, 60 Hz) | **yes, every release** | 56 to 59 FPS |
+| Any other Snapdragon (Adreno 6xx, 7xx, 8xx) | no | Unknown. Tell us with a performance report |
+| Mali, Xclipse, PowerVR | no | Unknown |
+
+## What works
+
+WHAT_WORKS
+
+## Known limits
+
+This is a first release. What has **not** been shown:
+
+- **The game makes 60 frames a second at most**, as it did on the console;
+  a 120 Hz screen does not make it faster.
+- **The zombies were played to round 1 and 2 by a test drive**, not through
+  by a person; Der Eisendrache was never started on a device.
+- **A thin streak from a zombie's head** shows for one frame now and then in
+  Shadows of Evil (one to nine frames in a match of 4,000 on the Flip 2).
+- **Online play is the project's own server or your own network**, not Xbox
+  LIVE.
+- **Only two devices have run it.** Anything that is not a Snapdragon with an
+  Adreno GPU may not start at all.
+
+What has been checked and what is open, in detail:
+[docs/BO3-BRINGUP.md](docs/BO3-BRINGUP.md).
+
+## Graphics settings
+
+**Settings → Graphics** has the same five presets as the other ports
+(Automatic, Battery saver, Balanced, Best looking, Custom), each with a line
+that says what it does, and **Advanced…** has each setting by itself. In a
+game, **Menu → Graphics** has the same. The small line in the top left
+corner is the performance counter: frames a second, the time a frame takes
+and what holds it back.
+
+## Touch controls
+
+No controller is needed: the stick at the bottom left moves, dragging on the
+right half of the screen looks, and **Menu → Edit controls** moves, resizes
+or hides any button. **Menu → Touch look and gyroscope** sets how fast the
+view turns and the optional gyroscope. How it works:
+[docs/android.md](docs/android.md#looking-by-touch).
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "Still needed: Title update 5" | The update is the file in `4156091D\000B0000` on the console's hard drive. Copy the whole `4156091D` folder and choose it again |
+| "Still needed: Compatibility Pack 2" (or 1) | They are in `4156091D\00000002` beside the map packs. Add the folder or the files again |
+| "… is damaged" or "… is incomplete: copy it again from your console" | The copy of that one file went wrong. Copy it again from the console and add it again |
+| "None of those files is a Black Ops III package" | The files have no extension and names of letters and digits, in `Content\0000000000000000\4156091D` |
+| "This is …, but not a version of the disc this app supports" | The `.iso` is not the USA/Europe disc this port was made for |
+| "Your .iso file is not where it was" | The SD card is out, or the `.iso` was moved: put it back, or tap the large button and pick it again |
+| The build stopped or failed | Tap **Retry**: what was done is kept. If it fails again, tap **Share log** and attach the file to an issue |
+| Black screen | Within half a minute the app says why: try the other driver it offers and send **Share log** |
+| Low frame rate or choppy sound | **Menu → Share performance report** after a minute of play |
+
+<details>
+<summary><b>For developers</b></summary>
+
+This is the same code as [mw3-recomp](https://github.com/yassinsolim/mw3-recomp);
+the repositories differ only in which app their releases carry.
+
+- How it works: [docs/BO3-BRINGUP.md](docs/BO3-BRINGUP.md),
+  [docs/ANDROID-ARCHITECTURE.md](docs/ANDROID-ARCHITECTURE.md),
+  [docs/runtime.md](docs/runtime.md), [docs/rendering.md](docs/rendering.md).
+- The app and the game code are two packages, checked against each other when
+  the game starts: [docs/game-library.md](docs/game-library.md). The app
+  carries no game code; `tools/check_runtime_apk.py` refuses one that does.
+- Releasing: [docs/android-releases.md](docs/android-releases.md). Changes:
+  [CHANGELOG.md](CHANGELOG.md).
+- `tools/check_no_game_files.py` refuses commits that carry game data. Never
+  commit or publish anything from `bo3/`, `ppc_*/`, `out/` or a build folder.
+- Building on a PC (`setup.ps1 -Game bo3`) does not exist for this game yet:
+  the app builds it.
+
+</details>
+
+## Credits
+
+The same as [mw3-recomp's](https://github.com/yassinsolim/mw3-recomp#credits):
+[mw2-recompiled](https://github.com/PaulCombal/mw2-recompiled),
+mw2-android and [flavinxs0/mw2-android](https://github.com/flavinxs0/mw2-android),
+[XenonRecomp](https://github.com/hedge-dev/XenonRecomp),
+[Xenia](https://github.com/xenia-project/xenia), [LLVM](https://github.com/llvm/llvm-project),
+[libadrenotools](https://github.com/bylaws/libadrenotools) and
+[Mesa Turnip](https://gitlab.freedesktop.org/mesa/mesa). The reading of the
+game's DLC licence follows Black Ops II's port
+([spartansprm/BO2-Android-xbox360](https://github.com/spartansprm/BO2-Android-xbox360));
+no code was copied. Licences: [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Licence
+
+The code in this repository is licensed under the
+[GNU General Public License v3.0 only](LICENSE), as the projects it derives
+from are. Third-party components keep their own licences
+([THIRD_PARTY.md](THIRD_PARTY.md)).
+
+## Disclaimer
+
+This is an unofficial fan project. It is not affiliated with, endorsed by or
+sponsored by Activision, Treyarch or Microsoft. *Call of Duty* and *Call of
+Duty: Black Ops III* are trademarks of Activision Publishing, Inc.; *Xbox 360*
+and *Xbox LIVE* are trademarks of Microsoft. No game content is distributed
+here: you need your own legally obtained copy of the game and its title
+update, and what you build from them is for your own use only.
