@@ -668,6 +668,7 @@ void vk::renderer::Shutdown()
     g.awaited = {};
     for (State::Drawn& drawn : g.drawn) drawn = {};
     g.shaders.clear();
+    g.readBackSlots.clear();
     for (auto& stage : g.lastShader)
         for (auto& last : stage) last = {};
     g.targets.clear();

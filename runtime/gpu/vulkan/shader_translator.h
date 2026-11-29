@@ -44,6 +44,11 @@ namespace shader
         // record, one a slot and two for a volume
         // (bindings::kRecordPixelTexels).
         uint32_t textureTexels = 0;
+        // The slots of a pixel program whose fetches undo the console's
+        // gamma curve where the slot's handle says so
+        // (bindings::kHandlePiecewise): `readBack` as asked of Translate, of
+        // the slots it samples. No other fetch has anything for it.
+        uint32_t readBack = 0;
         uint32_t vertexFetchMask = 0;       // fetch constant groups read
         // A group of six dwords is either one texture constant or three vertex
         // ones, so the group mask alone names slots the program never reads --
@@ -158,12 +163,15 @@ namespace shader
     // `words` is the program in host byte order, `count` its length in dwords.
     // `scaled`: the render targets may be larger than the title's, and the
     // shader reads the record's bindings::kRecordScaled.
+    // `readBack`: the slots a pixel program is to undo the console's gamma
+    // curve in (Translation::readBack).
     Translation Translate(Type type, const uint32_t* words, size_t count, bool scaled = false,
                           PixelRecord record = PixelRecord::Subgroup,
                           PixelConstants constants = PixelConstants::Arena,
                           VertexOrder order = VertexOrder::Guest,
                           VertexArena arena = VertexArena::Storage,
-                          PixelArena pixels = PixelArena::Storage);
+                          PixelArena pixels = PixelArena::Storage,
+                          uint32_t readBack = 0);
 
     std::string Describe(const Translation& result);
 }

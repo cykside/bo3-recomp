@@ -91,17 +91,22 @@ namespace vk::renderer::detail
     //
     // `fetches` is the texture fetch window, six dwords a slot: the register
     // file's, or the one a stand-in was last drawn with (State::Drawn).
-    void TexturesFor(const uint32_t* fetches, const shader::Translation& vertex,
-                     const shader::Translation& pixel, uint32_t* record, uint32_t (&scaled)[2])
+    //
+    // Returns the slots the pixel program samples a copy in that is read
+    // back through the console's gamma curve and does not undo the curve in
+    // (NoteReadBack): there the copy is bound through its sRGB view.
+    uint32_t TexturesFor(const uint32_t* fetches, const shader::Translation& vertex,
+                         const shader::Translation& pixel, uint32_t* record, uint32_t (&scaled)[2])
     {
         const uint32_t mask = vertex.textureMask | pixel.textureMask;
         scaled[0] = scaled[1] = 0;
         // A bit for each slot whose copy the program linearises itself
-        // (bindings::kPiecewiseReadBack).
-        uint32_t piecewise = 0;
-        const auto note = [&](uint32_t slot, uint32_t copyScale, bool undone) {
+        // (bindings::kPiecewiseReadBack), and for each it would have to.
+        uint32_t piecewise = 0, sampledAsSrgb = 0;
+        const auto note = [&](uint32_t slot, uint32_t copyScale, bool readBack, bool undone) {
             if (copyScale) scaled[copyScale == g.scale ? 0 : 1] |= 1u << slot;
             if (undone) piecewise |= 1u << slot;
+            else if (readBack) sampledAsSrgb |= 1u << slot;
         };
         Stopwatch watch(g.textureNanoseconds);
         uint64_t ids[vk::textures::kSlots]{};
@@ -125,9 +130,14 @@ namespace vk::renderer::detail
             // an earlier draw bound in another, which the slot's own memory
             // has no way to know.
             State::TextureSlot& kept = g.textureSlots[slot];
+            // A copy read back through the console's curve is bound as the
+            // program reads it: an answer for a program that undoes the
+            // curve in the slot is none for one that does not.
+            const bool undoes = pixel.readBack >> slot & 1;
             const auto answers = [&](const State::TextureSlot& entry) {
                 return entry.valid && entry.epoch == epoch && entry.resolveEpoch == g.resolveEpoch &&
-                       std::memcmp(entry.fetch, fetch.d, sizeof entry.fetch) == 0;
+                       std::memcmp(entry.fetch, fetch.d, sizeof entry.fetch) == 0 &&
+                       (!entry.readBack || entry.piecewise == undoes);
             };
             bool known = false;
             if (!g.drawRecord)
@@ -144,17 +154,18 @@ namespace vk::renderer::detail
             {
                 g.textureSlotsKept++;
                 ids[slot] = kept.id;
-                note(slot, kept.copyScale, kept.piecewise);
+                note(slot, kept.copyScale, kept.readBack, kept.piecewise);
                 if constexpr (diag::kOn)
                     if (!kept.copyScale && ids[slot] && g.currentSamples > 1)
                         ids[slot] = vk::textures::NoteDrawnInWorld(ids[slot]);
                 continue;
             }
             g.textureSlotsLookedUp++;
-            const auto keep = [&](uint64_t id, uint32_t copyScale, bool undone) {
+            const auto keep = [&](uint64_t id, uint32_t copyScale, bool readBack, bool undone) {
                 std::memcpy(kept.fetch, fetch.d, sizeof kept.fetch);
                 kept.id = id;
                 kept.copyScale = copyScale;
+                kept.readBack = readBack;
                 kept.piecewise = undone;
                 kept.epoch = epoch;
                 kept.resolveEpoch = g.resolveEpoch;
@@ -204,12 +215,14 @@ namespace vk::renderer::detail
                 // And so is whether it is the depth's copy or the colour's
                 // (ResolveKey), and the copy's volume.
                 const bool linearise = !volume && !newest->depth && fetch.Linearises() && newest->gammaView;
-                // Sampled as stored, the curve undone by the program: the
-                // plain view, which is the entry a fetch that asks for
-                // nothing has too.
-                const bool undone = bindings::PiecewiseReadBack(bindings::kPiecewiseReadBack, fetch.Linearises(),
-                                                                newest->gammaView != VK_NULL_HANDLE, newest->depth,
-                                                                volume);
+                // Read back through the console's curve: sampled as stored,
+                // the plain view, which is the entry a fetch that asks for
+                // nothing has too, where the pixel program undoes the curve
+                // in this slot; through the sRGB view until it does.
+                const bool readBack = bindings::PiecewiseReadBack(bindings::kPiecewiseReadBack, fetch.Linearises(),
+                                                                  newest->gammaView != VK_NULL_HANDLE, newest->depth,
+                                                                  volume);
+                const bool undone = readBack && undoes;
                 const uint64_t key = ResolveKey(fetch.BaseAddress(), newest->depth) |
                                      (uint64_t(ring->newest + 1) << 32) |
                                      (uint64_t(linearise && !undone ? 1 : 0) << 34) |
@@ -221,14 +234,14 @@ namespace vk::renderer::detail
                                           newest->width * newest->scale, newest->height * newest->scale);
                 if (ids[slot])
                 {
-                    note(slot, newest->scale, undone);
-                    keep(ids[slot], newest->scale, undone);
+                    note(slot, newest->scale, readBack, undone);
+                    keep(ids[slot], newest->scale, readBack, undone);
                     if (g.drawRecord) NoteDrawTexture(slot, fetch, ids[slot], true);
                     continue;
                 }
             }
             ids[slot] = vk::textures::Upload(fetch, nullptr);
-            keep(ids[slot], 0, false);
+            keep(ids[slot], 0, false, false);
             // MW2_MARK_EMPTY: the world pass is the multisampled one; the
             // interface and the post chain are not. A texture read from an empty
             // block matters when a draw into the world binds it.
@@ -279,6 +292,7 @@ namespace vk::renderer::detail
             const uint32_t slot = uint32_t(std::countr_zero(bits));
             record[vertexWords + slot] = vk::textures::Handle(ids[slot], vertex.textureKinds[slot]);
         }
+        return sampledAsSrgb & pixel.textureMask;
     }
 
     // The draws the recorder holds back, to be made with one call; on the
@@ -534,6 +548,20 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     const Shader* pixel = ShaderFor(shader::Type::Pixel, call.pixelHash,
                                     call.pixelCode, call.pixelWords);
     if (!vertex || !pixel) { Skip("shader not translated"); return; }
+    // A pixel program whose draws read a copy back through the console's
+    // gamma curve is drawn with the one built to undo the curve in those
+    // slots (bindings::ReadBackProgram); were that one not usable, with its
+    // own, which reads the copy through the sRGB view.
+    uint64_t pixelName = call.pixelHash;
+    if (pixel->readBack)
+    {
+        const uint64_t name = bindings::ReadBackProgram(call.pixelHash, pixel->readBack);
+        if (const Shader* undoes = ShaderFor(shader::Type::Pixel, name, call.pixelCode, call.pixelWords))
+        {
+            pixel = undoes;
+            pixelName = name;
+        }
+    }
     for (uint32_t watched = 0; watched < g.watchedShaderCount; watched++)
     {
         State::WatchedShader& shader = g.watchedShaders[watched];
@@ -955,7 +983,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
 
     PipelineKey key;
     key.vertexShader = call.vertexHash;
-    key.pixelShader = depthOnly ? NoPixelHash() : call.pixelHash;
+    key.pixelShader = depthOnly ? NoPixelHash() : pixelName;
     key.colourFormat = uint32_t(colourTarget->format);
     key.depthFormat = uint32_t(depthTarget->format);
     key.topology = uint32_t(topology);
@@ -1141,7 +1169,9 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     std::memset(values, 0, recordWords * 4);
     uint32_t scaledSlots[2]{};
     gpu::detail::SetCurrentDrawStage("Draw_TexturesFor");
-    TexturesFor(fetches, vertex->translation, pixel->translation, values, scaledSlots);
+    if (const uint32_t sampledAsSrgb = TexturesFor(fetches, vertex->translation, pixel->translation, values,
+                                                   scaledSlots))
+        NoteReadBack(*pixel, sampledAsSrgb);
 
     VkViewport viewport{};
     ViewportOf(r, scissor, viewport);

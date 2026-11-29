@@ -53,13 +53,15 @@ namespace
     public:
         Translator(shader::Type type, const uint32_t* words, size_t count, bool scaled,
                    shader::PixelRecord record, shader::PixelConstants constants,
-                   shader::VertexOrder order, shader::VertexArena arena, shader::PixelArena pixels)
+                   shader::VertexOrder order, shader::VertexArena arena, shader::PixelArena pixels,
+                   uint32_t readBack)
             : m_type(type), m_words(words), m_count(count), m_scaled(scaled),
               m_waterfall(type == shader::Type::Pixel && record == shader::PixelRecord::Subgroup),
               m_uniformConstants(type == shader::Type::Pixel && constants == shader::PixelConstants::Uniform),
               m_exchange(order == shader::VertexOrder::Guest),
               m_texels(type == shader::Type::Vertex && arena == shader::VertexArena::Texels),
-              m_pixelTexels(pixels == shader::PixelArena::Texels) {}
+              m_pixelTexels(pixels == shader::PixelArena::Texels),
+              m_readBack(type == shader::Type::Pixel ? readBack : 0) {}
 
         shader::Translation Run();
 
@@ -168,6 +170,9 @@ namespace
         // program then finds its own slots' words further on in the record
         // (bindings::kRecordTexelVertexTextures).
         bool m_pixelTexels;
+        // The slots asked to undo the console's gamma curve
+        // (shader::Translation::readBack, which has those of them sampled).
+        uint32_t m_readBack;
 
         Module m_module;
         shader::Translation m_result;
@@ -2162,7 +2167,10 @@ namespace
                              { handle, m_module.ConstantU((1u << bindings::kHandleImageBits) - 1) });
         Id samplerIndex = Emit(Op::ShiftRightLogical, m_uint,
                                { handle, m_module.ConstantU(bindings::kHandleImageBits) });
-        if (bindings::kPiecewiseReadBack)
+        // A slot read back through the console's curve has a bit above the
+        // sampler's index (bindings::kHandlePiecewise).
+        const bool readBack = m_result.readBack >> slot & 1;
+        if (readBack)
             samplerIndex = Emit(Op::BitwiseAnd, m_uint,
                                 { samplerIndex, m_module.ConstantU(bindings::kSamplerCount - 1) });
         const uint32_t kind = m_result.textureKinds[slot];
@@ -2321,8 +2329,11 @@ namespace
         // a pixel shader's colour goes through into a gamma target, below
         // (pwl::Linear). The filter has run by then, over stored values
         // where the console's runs over linear ones; within a piece of the
-        // curve the two are the same.
-        if (bindings::kPiecewiseReadBack && m_type == shader::Type::Pixel)
+        // curve the two are the same. Only in the slots a draw was seen to
+        // bind such a copy in (Translation::readBack): on every fetch of
+        // every pixel program it was a tenth more of the graphics chip's
+        // time a frame on an Adreno 740 and half as long again to compile.
+        if (readBack)
         {
             Id float3 = m_module.Float3();
             Id bool3 = m_module.Vector(m_module.Bool(), 3);
@@ -3364,6 +3375,7 @@ namespace
         if (m_count < 3) { m_result.error = "program is too short"; return m_result; }
         if (!DecodeControlFlow()) return m_result;
         Analyze();
+        m_result.readBack = m_readBack & m_result.textureMask;
         DeclareInterface();
         EmitBody();
         if (!m_result.error.empty()) return m_result;
@@ -3375,9 +3387,9 @@ namespace
 
 shader::Translation shader::Translate(Type type, const uint32_t* words, size_t count,
                                       bool scaled, PixelRecord record, PixelConstants constants,
-                                      VertexOrder order, VertexArena arena, PixelArena pixels)
+                                      VertexOrder order, VertexArena arena, PixelArena pixels, uint32_t readBack)
 {
-    Translator translator(type, words, count, scaled, record, constants, order, arena, pixels);
+    Translator translator(type, words, count, scaled, record, constants, order, arena, pixels, readBack);
     return translator.Run();
 }
 

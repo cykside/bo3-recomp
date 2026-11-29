@@ -471,7 +471,16 @@ A resolve does not end the submission unless the slot's arena share is half used
   a texture of the title's through an sRGB format, and a resolve's copy
   through an sRGB view, or, where `bindings::kPiecewiseReadBack` is on, as it
   is stored with the pixel shader undoing the console's curve (the handle's
-  top bit in the draw's record asks for it). The curve is not sRGB
+  top bit in the draw's record asks for it). Only the pixel programs that
+  read such a copy have the instructions for it, after the fetches of the
+  slots they read it in: a draw that binds such a copy where its program
+  does not undo the curve is drawn through the sRGB view that once, and the
+  program is built again for those slots and drawn with from then on, under
+  a name that is the microcode's hash plus the slots
+  (`bindings::ReadBackProgram`; the log's "reads a copy back through the
+  console's gamma curve", seven programs in Modern Warfare 2's `roadkill`).
+  The shader cache keeps that program under its name, so the next run has
+  it from the start. The curve is not sRGB
   (`runtime/gpu/vulkan/pwl_gamma.h`, `ctest`'s `pwl-gamma`): the bright half
   agrees within a seventh, the dark half comes back from an sRGB view at a
   third to four fifths of what was drawn (stored 10 of 255 is linear 0.0098

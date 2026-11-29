@@ -69,9 +69,37 @@ namespace vk::renderer::detail
         }
     }
 
+    // Under g_shadersMutex: draws of the pixel program `program` were seen
+    // to read a copy back through the console's curve in `slots`.
+    uint32_t AddReadBack(uint64_t program, uint32_t slots)
+    {
+        uint32_t& known = g.readBackSlots[program];
+        known |= slots;
+        if (const auto loaded = g.shaders.find(program); loaded != g.shaders.end()) loaded->second.readBack = known;
+        return known;
+    }
+
+    void NoteReadBack(const Shader& pixel, uint32_t slots)
+    {
+        const uint64_t program = vk::renderer::ShaderHash(pixel.code.data(), pixel.code.size());
+        slots |= pixel.translation.readBack;
+        std::lock_guard lock(g_shadersMutex);
+        if (const auto known = g.readBackSlots.find(program);
+            known != g.readBackSlots.end() && !(slots & ~known->second))
+            return;
+        const uint32_t all = AddReadBack(program, slots);
+        LOGI("renderer: pixel shader %016llX reads a copy back through the console's gamma curve in slots %08X:"
+             " built again to undo it there, as %016llX", (unsigned long long)program, all,
+             (unsigned long long)bindings::ReadBackProgram(program, all));
+    }
+
     // A shader the title has not drawn with before here: taken from the ones
     // compiled when it was loaded (TakePrepared), or translated and compiled
-    // now -- a stall, which is why the load-time path exists.
+    // now -- a stall, which is why the load-time path exists. `hash` is the
+    // microcode's, or for a pixel program built to undo the console's gamma
+    // curve in some slots the name that says which (bindings::ReadBackProgram):
+    // from a draw of a program known to read such a copy (Shader::readBack),
+    // or from the shader cache, which then tells the program as loaded.
     const Shader* ShaderFor(shader::Type type, uint64_t hash, const uint32_t* code, size_t words)
     {
         if (!code || !words) return nullptr;
@@ -91,12 +119,15 @@ namespace vk::renderer::detail
         static const bool traced = diag::Flag("MW2_TRACE_SHADER_LOADS");
         if (traced)
             LOGI("shader drawn: %s %016llX", type == shader::Type::Pixel ? "pixel" : "vertex", (unsigned long long)hash);
+        uint32_t readBack = 0;
+        const uint64_t program = vk::renderer::ShaderHash(code, words);
+        if (type != shader::Type::Pixel || !bindings::ReadBackSlots(hash, program, readBack)) readBack = 0;
         Shader entry;
-        if (!TakePrepared(hash, entry))
+        if (readBack || !TakePrepared(hash, entry))
         {
             stutters::Timed timed(stutters::kShaders);
             const auto translateStart = std::chrono::steady_clock::now();
-            entry = BuildShader(type, code, words);
+            entry = BuildShader(type, code, words, readBack);
             const uint64_t took = uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
                 std::chrono::steady_clock::now() - translateStart).count());
             g.translateMicroseconds += took;
@@ -112,6 +143,9 @@ namespace vk::renderer::detail
                                       : entry.translation.error.c_str());
         std::lock_guard lock(g_shadersMutex);
         auto& stored = g.shaders.emplace(hash, std::move(entry)).first->second;
+        if (readBack) AddReadBack(program, readBack);
+        else if (const auto known = g.readBackSlots.find(hash); known != g.readBackSlots.end())
+            stored.readBack = known->second;
         return ok ? &stored : nullptr;
     }
 

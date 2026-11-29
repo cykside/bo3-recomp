@@ -69,8 +69,11 @@ namespace vk::shaders
         int fromCache = -1;
     };
     // Any thread: the device, layout and cache are vk::pipeline's.
-    // `scaled`: either scale is past 1 (shader::Translate).
-    Built Build(shader::Type type, const uint32_t* code, size_t words, bool scaled, VkFormat depthFormat);
+    // `scaled`: either scale is past 1 (shader::Translate). `readBack`: the
+    // slots a pixel program undoes the console's gamma curve in
+    // (bindings::ReadBackProgram); none for a program as the title loads it.
+    Built Build(shader::Type type, const uint32_t* code, size_t words, bool scaled, VkFormat depthFormat,
+                uint32_t readBack = 0);
     void Destroy(Built& built);
 }
 #endif

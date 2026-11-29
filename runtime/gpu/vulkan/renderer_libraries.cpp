@@ -233,11 +233,11 @@ namespace
 
 namespace vk::renderer::detail
 {
-    Shader BuildShader(shader::Type type, const uint32_t* code, size_t words)
+    Shader BuildShader(shader::Type type, const uint32_t* code, size_t words, uint32_t readBack)
     {
         // The launcher built every shader the same way before the game first
         // ran, into the pipeline cache this one starts with (shader_build.h).
-        vk::shaders::Built built = vk::shaders::Build(type, code, words, g.shadowScale > 1, g.depthFormat);
+        vk::shaders::Built built = vk::shaders::Build(type, code, words, g.shadowScale > 1, g.depthFormat, readBack);
         if (built.library)
         {
             g_fromCache[built.fromCache + 1].fetch_add(1, std::memory_order_relaxed);

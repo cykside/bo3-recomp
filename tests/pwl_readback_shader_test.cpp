@@ -5,11 +5,17 @@
 // resolve's 8-bit colour copy fetched with `gamma` signs, the texel comes out
 // bit for bit as the sampler gave it; with it set, the colour is pwl::Linear's
 // and the alpha is untouched. And the rule that sets the bit
-// (bindings::PiecewiseReadBack). In a title without the switch the module has
-// none of it.
+// (bindings::PiecewiseReadBack).
 //
-// The pixel shader is written here, not a title's: one 2D fetch of slot 0
-// into r0, and r0 to the colour.
+// And that only the fetches of the slots asked for have any of it
+// (shader::Translation::readBack): a program asked for none is the one
+// translated before there was a read-back, a program with two fetches asked
+// for one slot tests one handle; and the name a program built for some slots
+// goes by (bindings::ReadBackProgram), from which the slots are had again.
+//
+// The pixel shaders are written here, not a title's: one 2D fetch of slot 0
+// into r0, and r0 to the colour; and the same with a fetch of slot 1 after
+// the first.
 #include "bindings.h"
 #include "pwl_gamma.h"
 #include "shader_translator.h"
@@ -40,6 +46,40 @@ namespace
         0x38080001, 0x1F1FF688, 0x00004000,
         0xC80F8000, 0x00000000, 0xE2000000,
     };
+    // alloc colours; exec_end 1, 3 (two fetches, then an ALU);
+    // tfetch r0.xyzw, r0, tf0 2d; tfetch r0.xyzw, r0, tf1 2d; max export0.xyzw, r0, r0.
+    const uint32_t kTwoFetches[12] = {
+        0x00000000, 0x3001C400, 0x20000005,
+        0x38080001, 0x1F1FF688, 0x00004000,
+        0x38180001, 0x1F1FF688, 0x00004000,
+        0xC80F8000, 0x00000000, 0xE2000000,
+    };
+
+    shader::Translation Translate(const uint32_t* program, size_t words, uint32_t readBack)
+    {
+        return shader::Translate(shader::Type::Pixel, program, words, false, shader::PixelRecord::Subgroup,
+                                 shader::PixelConstants::Arena, shader::VertexOrder::Guest,
+                                 shader::VertexArena::Storage, shader::PixelArena::Storage, readBack);
+    }
+
+    // How many handles a module tests for the bit, and how many samples it takes.
+    void Count(const std::vector<uint32_t>& spirv, uint32_t& tests, uint32_t& samples)
+    {
+        tests = samples = 0;
+        std::vector<uint32_t> bit;   // the ids of the constant kHandlePiecewise
+        for (int pass = 0; pass < 2; pass++)
+            for (size_t at = 5; at < spirv.size();)
+            {
+                const uint32_t count = spirv[at] >> 16, op = spirv[at] & 0xFFFF;
+                if (!count || at + count > spirv.size()) { tests = samples = UINT32_MAX; return; }
+                if (!pass && op == 43 && count == 4 && spirv[at + 3] == vk::bindings::kHandlePiecewise)
+                    bit.push_back(spirv[at + 2]);
+                if (pass && op == 199)
+                    for (uint32_t id : bit) tests += spirv[at + 4] == id;
+                if (pass && (op == 87 || op == 88)) samples++;
+                at += count;
+            }
+    }
 
     // SPIR-V's numbers for the instructions the block is made of.
     enum : uint32_t
@@ -134,8 +174,53 @@ int main()
               "which fetch is read back through the curve, case " + std::to_string(bits));
     }
 
-    const shader::Translation translated = shader::Translate(shader::Type::Pixel, kProgram, std::size(kProgram));
-    Check(translated.ok, "the pixel shader translates: " + translated.error);
+    // The name of a program built to undo the curve in some slots: its
+    // microcode's hash and the slots, either of which the other gives back.
+    for (uint64_t hash : { 0ull, 0x9E3779B97F4A7C15ull, 0xFFFFFFFFFFFFFFF0ull })
+        for (uint32_t slots : { 0u, 1u, 0x8000u, 0x80000001u, 0xFFFFFFFFu })
+        {
+            uint32_t back = 1234;
+            Check(bindings::ReadBackSlots(bindings::ReadBackProgram(hash, slots), hash, back) && back == slots,
+                  "a program's name gives its slots back");
+            Check((bindings::ReadBackProgram(hash, slots) == hash) == !slots, "only the title's own program has its hash for a name");
+        }
+    uint32_t none = 0;
+    Check(!bindings::ReadBackSlots(0x1000, 0x1001, none), "a name below the hash is not of that microcode");
+    Check(!bindings::ReadBackSlots(0x100000000ull + 7, 7, none), "nor one further above it than the slots reach");
+
+    // Asked for no slot, or for one it does not sample, a program has nothing
+    // of the read-back: no handle tested, and the same module either way.
+    uint32_t tests = 0, samples = 0;
+    const shader::Translation plain = Translate(kProgram, std::size(kProgram), 0);
+    Check(plain.ok, "the pixel shader translates: " + plain.error);
+    if (!plain.ok) return 1;
+    Count(plain.spirv, tests, samples);
+    Check(tests == 0 && samples == 1 && plain.readBack == 0, "a program asked for no slot tests no handle for the bit");
+    Check(plain.spirv == shader::Translate(shader::Type::Pixel, kProgram, std::size(kProgram)).spirv,
+          "which is the program as it is translated unasked");
+    const shader::Translation unsampled = Translate(kProgram, std::size(kProgram), 0xFFFFFFFEu);
+    Check(unsampled.ok && unsampled.readBack == 0 && unsampled.spirv == plain.spirv,
+          "slots a program does not sample change nothing of it");
+    // Two fetches: only the fetch of a slot asked for tests its handle.
+    for (uint32_t slots = 0; slots < 4; slots++)
+    {
+        const shader::Translation two = Translate(kTwoFetches, std::size(kTwoFetches), slots);
+        Check(two.ok, "the pixel shader with two fetches translates: " + two.error);
+        if (!two.ok) return 1;
+        Count(two.spirv, tests, samples);
+        Check(samples == 2 && two.textureMask == 3 && two.readBack == slots &&
+                  tests == uint32_t((slots & 1) + (slots >> 1)),
+              "two fetches, slots " + std::to_string(slots) + ": a handle is tested for each slot asked for and no other");
+    }
+    // A vertex program is never given the bit and has nothing for it.
+    const shader::Translation vertex = shader::Translate(shader::Type::Vertex, kProgram, std::size(kProgram), false,
+                                                         shader::PixelRecord::Subgroup, shader::PixelConstants::Arena,
+                                                         shader::VertexOrder::Guest, shader::VertexArena::Storage,
+                                                         shader::PixelArena::Storage, 1);
+    Check(vertex.readBack == 0, "a vertex program undoes the curve in no slot");
+
+    const shader::Translation translated = Translate(kProgram, std::size(kProgram), 1);
+    Check(translated.ok && translated.readBack == 1, "the pixel shader translates for slot 0: " + translated.error);
     if (!translated.ok) return 1;
 
     Machine machine;
@@ -162,20 +247,14 @@ int main()
     };
 
     // The fetch, and the handle's test for the bit.
-    uint32_t texel = 0, handle = 0, samples = 0, tests = 0;
+    uint32_t texel = 0, handle = 0;
+    tests = samples = 0;
     for (const Instruction& i : all)
     {
         if (i.op == kImageSampleImplicitLod || i.op == kImageSampleExplicitLod) { texel = i.words[1]; samples++; }
         if (i.op == kBitwiseAnd && isConstant(i.words[3], bindings::kHandlePiecewise)) { handle = i.words[2]; tests++; }
     }
     Check(samples == 1, "one fetch, one sample");
-    if (!bindings::kPiecewiseReadBack)
-    {
-        Check(tests == 0, "a title without the switch tests no handle for the bit");
-        if (g_failures) return 1;
-        std::printf("pwl read-back shader: ok (this title reads its copies through the sRGB view)\n");
-        return 0;
-    }
     Check(tests == 1, "the handle is tested for the bit once a fetch");
 
     // What the fetch's value is from there on: three components of a

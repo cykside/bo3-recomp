@@ -59,7 +59,8 @@ namespace vk::bindings
     // Its top bit, in a pixel's slot: what is sampled is a resolve's copy
     // that the fetch constant asks to have linearised, and the program undoes
     // the console's piecewise gamma itself (kPiecewiseReadBack). The
-    // sampler's index ends below it.
+    // sampler's index ends below it. Only a program built to look for it in
+    // that slot is given it (ReadBackProgram).
     constexpr uint32_t kHandlePiecewise = 1u << 31;
     // A surface a title draws as 8_8_8_8_GAMMA holds the console's
     // piecewise-linear curve (the pixel shader writes it), and the title reads
@@ -82,16 +83,40 @@ namespace vk::bindings
 #else
     constexpr bool kPiecewiseReadBack = true;
 #endif
-    // Which slot's handle has kHandlePiecewise: what is bound is a resolve's
-    // colour copy that has an sRGB twin (an 8-bit one; not its depth, not
-    // its volume) and the fetch constant's signs say `gamma`. Every other
-    // fetch -- a texture of the title's, a copy fetched as it is stored, a
-    // float or 2_10_10_10 copy -- has the bit clear, and the program's
-    // texel is then the sampler's, bit for bit
-    // (tests/pwl_readback_shader_test.cpp).
+    // Which fetch is read back so: what is bound is a resolve's colour copy
+    // that has an sRGB twin (an 8-bit one; not its depth, not its volume)
+    // and the fetch constant's signs say `gamma`. Its slot's handle has
+    // kHandlePiecewise once the pixel program undoes the curve in that slot
+    // (ReadBackProgram); until then, and for every vertex program, it is
+    // bound through the sRGB view. Every other fetch -- a texture of the
+    // title's, a copy fetched as it is stored, a float or 2_10_10_10 copy --
+    // has the bit clear, and the program's texel is then the sampler's, bit
+    // for bit (tests/pwl_readback_shader_test.cpp).
     constexpr bool PiecewiseReadBack(bool on, bool gammaSigns, bool srgbTwin, bool depth, bool volume)
     {
         return on && gammaSigns && srgbTwin && !depth && !volume;
+    }
+    // The curve is undone only by the pixel programs that read such a copy,
+    // in the slots they read it in: a handful of a title's hundreds (the
+    // glow's passes), where the instructions after every fetch of every
+    // program were a tenth more of an Adreno 740's time a frame in Modern
+    // Warfare 2 and half as long again to compile. Which those are is not in
+    // the microcode: a draw that binds such a copy where its program does
+    // not undo the curve says so (the renderer's NoteReadBack), and the
+    // program is built again to undo it in those slots
+    // (shader::Translation::readBack) and drawn with from then on. That one
+    // goes by the name here, the microcode's hash and the slots, wherever a
+    // shader is named: the pipelines' keys, and the shader cache, whose
+    // entry holds the microcode, so the next run has the slots from the name.
+    constexpr uint64_t ReadBackProgram(uint64_t hash, uint32_t slots) { return hash + slots; }
+    // The slots in `name`, which is of the microcode hashing to `hash`: none
+    // for the program as the title loads it. False when it is not a name of
+    // that microcode at all.
+    constexpr bool ReadBackSlots(uint64_t name, uint64_t hash, uint32_t& slots)
+    {
+        const uint64_t over = name - hash;
+        slots = uint32_t(over);
+        return over >> 32 == 0;
     }
 
     // Set 2: the frame arena as an array of dwords, where the constant blocks

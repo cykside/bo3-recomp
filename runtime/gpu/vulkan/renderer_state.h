@@ -181,6 +181,12 @@ namespace vk::renderer::detail
         VkPipeline library = VK_NULL_HANDLE;
         shader::Type type = shader::Type::Vertex;
         std::vector<uint32_t> code;     // kept so the shader cache can be written
+        // Of a pixel program as the title loads it: the slots a draw was
+        // seen to bind a copy in that is read back through the console's
+        // gamma curve (State::readBackSlots). Its draws are made with the same
+        // microcode built to undo the curve in them
+        // (bindings::ReadBackProgram). The consumer's thread only.
+        uint32_t readBack = 0;
     };
 
     // What a pipeline's output stage is built from: the blend, the write mask,
@@ -602,6 +608,11 @@ namespace vk::renderer::detail
         static constexpr uint32_t kDrawnBits = 14, kDrawnPlaces = 8;
         Drawn drawn[1u << kDrawnBits];
         std::unordered_map<uint64_t, Shader> shaders;
+        // The pixel programs whose draws were seen to bind a copy that is
+        // read back through the console's gamma curve, by their microcode's
+        // hash, and in which slots (NoteReadBack; Shader::readBack is this
+        // for a shader that is loaded). Under the shaders' lock.
+        std::unordered_map<uint64_t, uint32_t> readBackSlots;
         // The usable shaders of each type ShaderFor answered with lately, by
         // their hash: draws come in runs with the same pair, a pass goes
         // round a few dozen pairs, and an entry stays where it is until the
@@ -745,7 +756,11 @@ namespace vk::renderer::detail
             uint64_t id, epoch, resolveEpoch;
             uint32_t copyScale;   // the scale of the resolve's copy bound, 0 for none
             bool valid;
-            bool piecewise;       // the program undoes the copy's gamma (bindings::kPiecewiseReadBack)
+            // The fetch is of a copy read back through the console's gamma
+            // curve (bindings::PiecewiseReadBack), and what was bound for
+            // it: the copy as stored, for a program that undoes the curve
+            // in the slot (`piecewise`), or else its sRGB view.
+            bool readBack, piecewise;
         };
         TextureSlot textureSlots[vk::textures::kSlots]{};
         // The last answers for any slot, by a hash of the fetch: 64 entries.
@@ -1199,6 +1214,11 @@ namespace vk::renderer::detail
 
     // ---- renderer_pipelines.cpp ----
     const Shader* ShaderFor(shader::Type type, uint64_t hash, const uint32_t* code, size_t words);
+    // A draw with `pixel` bound, in `slots`, a copy that is read back
+    // through the console's gamma curve and that the program does not undo
+    // it in: the title's program of that microcode is drawn from now on
+    // with one that does (Shader::readBack).
+    void NoteReadBack(const Shader& pixel, uint32_t slots);
     VkPrimitiveTopology TopologyFor(uint32_t primitive);
     // Every piece of a pipeline's state, filled in for one key. A whole
     // pipeline takes all of it; each library takes the part that is its own.
@@ -1223,8 +1243,9 @@ namespace vk::renderer::detail
 
     // ---- renderer_libraries.cpp ----
     // Translates a shader and compiles it: module and, where the device has
-    // them, its stage's pipeline library. Any thread.
-    Shader BuildShader(shader::Type type, const uint32_t* code, size_t words);
+    // them, its stage's pipeline library. `readBack`: the slots a pixel
+    // program undoes the console's gamma curve in. Any thread.
+    Shader BuildShader(shader::Type type, const uint32_t* code, size_t words, uint32_t readBack = 0);
     // A shader compiled since the title loaded it, moved into `out`; waits for
     // one still compiling. False if it was never handed over.
     bool TakePrepared(uint64_t hash, Shader& out);
