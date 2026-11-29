@@ -16,6 +16,7 @@ run. This is a diagnostic check, not proof of menu boot or gameplay.
 Your game files never leave your machine and are never committed: `mw3/` is
 git-ignored.
 
+
 ## What you need
 
 - Ubuntu 24.04, or Windows with WSL running Ubuntu 24.04. WSL 1 has the

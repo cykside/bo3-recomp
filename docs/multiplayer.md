@@ -144,10 +144,16 @@ only, and is not signed in to Live: its players meet in System Link
 `MW2_NETWORK` from Settings, NETWORK: Online (a relay, or the local network
 when no relay address is given), LAN or Off.
 
-With `none` there is no service, and the title's sockets are host UDP sockets, enough
-for system link on one machine. Only one copy can have the title's ports then;
+With `none` there is no service, and the title's sockets are host UDP sockets
+bound to the loopback address (127.0.0.1) whatever address the title asks for,
+enough for system link on one machine; what the title sends anywhere else is
+dropped. Nothing listens on the network, so nothing there reaches the title's
+packet parsers and Windows Firewall has nothing to ask about when a new build
+starts. Only one copy can have the title's ports then;
 a second one's binds fail, which the title takes for a fatal error and restarts
 on, so `NetDll_bind` leaves its sockets unbound and it plays without a network.
+The services that reach other machines, lan and server, open the host's sockets
+on every address (`online/udp.h`), and only when the player chose them.
 
 The player's rank is the profile's, whichever service he plays through
 ([gameplay.md](gameplay.md#signing-in)): the offline stats under his offline
