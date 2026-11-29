@@ -210,10 +210,12 @@ std::shared_ptr<ReadVolume> ReadVolume::OpenDisc(const std::string& source, std:
     }
 #if defined(BO3_TITLE)
     // Black Ops III's disc keeps its sound banks two folders down
-    // (snd\en\<bank>), and the title lists a folder before it reads from it
-    // (files.cpp), as it does a package's: so the files further down are
-    // here too, and every folder knows what it holds.
+    // (snd\en\<bank>): the files further down are here too.
     for (const auto& file : listing->DeepFiles()) volume->entries_[Key(file.name)] = Entry{ file.size, file.offset };
+#endif
+#if defined(BO3_TITLE)
+    // Black Ops III lists a folder before it reads from it (files.cpp), as it
+    // does a package's: so every folder knows what it holds.
     for (const auto* files : { &listing->Files(), &listing->FolderFiles(), &listing->DeepFiles() })
         for (const auto& file : *files)
         {
