@@ -193,3 +193,17 @@ found where images are kept or asked for.
 What the setting gives, then: the story films and the menus in the
 language (Settings says so). The chatter, the levels' text and radio, and
 the multiplayer are English.
+
+Seen on the AYN Thor on 28 November with the test app: a game set up as
+v0.1.9 leaves it (the install disc's packages, no language folder), Voice
+language → Español (España) found the install disc's image in Download and
+copied its eight language folders in under a second ("The language folders
+are copied"). The next start read `spanish\`, answered `spa_seoul.ff` with
+English's, and showed BRILLO, the save-device dialog and the pause menu in
+Spanish; Seoul's film said "Llegamos a este mundo con los ojos cerrados"
+(transcribed from `MW2_AUDIO_DUMP`); the drop pod's radio was English
+("Copy that, Badger 0-1, adjusting your trajectory"). The drop pod, from
+second 70 to 205, ran at 119.8 frames a second told Spanish and 120.0 told
+English. Fusion opened with `spa_fusion.ff` answered with English's;
+title update 17's multiplayer looked for `spa_code_post_gfx_mp.ff`, did not
+find it, and took a System Link match on Riot in English.

@@ -125,6 +125,19 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   setup accepts.
 
 ### Added
+- **Advanced Warfare: a voice language in Settings (C0023).** Settings →
+  Voice language offers the install disc's Spanish (Spain and Latin
+  America), French, German, Italian, Brazilian Portuguese, Polish and
+  Russian: the story films and the game's menus in that language. The
+  squad's battle chatter, the levels' text, the radio during missions and
+  multiplayer stay English, as the discs have them only in English, and the
+  setting says so. The installer now copies the install disc's language
+  folders (about 7 MB each); a game installed before that gets them copied
+  from the install disc when a language is chosen, with nothing
+  reinstalled. Seen on the AYN Thor told Spanish: Seoul's film in Spanish,
+  the menus in Spanish, the drop pod's radio in English, 119.8 frames a
+  second against 120.0 told English in the same scene
+  ([docs/languages.md](docs/languages.md)).
 - **The release tool keeps a game that is not released out of the public
   repositories.** Its files are named in a list the filter drops with them,
   its lines in shared files are marked and taken out, a commit message that
