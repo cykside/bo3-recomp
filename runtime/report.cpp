@@ -337,12 +337,14 @@ bool report::TimesKept() { return g_timesKept.load(std::memory_order_relaxed); }
 
 void report::Add(Cost cost, uint64_t microseconds)
 {
+    // The time is kept for what a device sustains too (adaptive.h), which
+    // leaves a first visit's compiling out of it; the counts are the report's.
+    if (On() || TimesKept()) Spent(kCompiling, microseconds * 1000);
     if (!On()) return;
     std::lock_guard lock(s.lock);
     s.costCount[cost]++;
     s.costMicroseconds[cost] += microseconds;
     s.costLongest[cost] = std::max(s.costLongest[cost], microseconds);
-    Spent(kCompiling, microseconds * 1000);
 }
 
 void report::Write()

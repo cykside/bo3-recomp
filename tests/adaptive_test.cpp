@@ -6,6 +6,8 @@
 //     and is not given them again for a minute -- two, the second time.
 //   * 62 frames a second under 120 become 60; 85 stay under 120, since 60
 //     would give up a quarter of them; 25 under 120 go straight to 30.
+//   * A window late only by what its compiling took (a place seen for the
+//     first time) is neither a miss nor calm.
 //   * The rate goes down only once the scene is at its smallest where the
 //     chip is what is late, and whatever the scene where it is not.
 //   * It comes back up after thirty seconds with room for the faster rate,
@@ -150,6 +152,30 @@ int main()
         Run(governor, Window(119, 7.0, 4.0), 2);
         Check(!Run(governor, Window(62, 15.0, 4.0, false, true), 8) && governor.Target() == 120,
               "the ten seconds are in a row");
+    }
+    {
+        // A place seen for the first time: 15.4 ms a frame, 6.5 of them
+        // compiling, are 8.9 without it, and nine tenths of 120 are 9.26.
+        Governor governor;
+        governor.Start({ 120, 60, 30 }, true, true);
+        adaptive::Measured compiling = Window(65, 6.6, 12.6);
+        compiling.compilingMs = 6.5;
+        Check(!Run(governor, compiling, 60) && governor.Target() == 120,
+              "a minute late by what its compiling took alone keeps the rate");
+        compiling.compilingMs = 5.0;
+        Check(Run(governor, compiling, 10) && governor.Target() == 60,
+              "late past what the compiling took: ten seconds, held to 60");
+    }
+    {
+        Governor governor;
+        governor.Start({ 120, 60, 30 }, true, true);
+        adaptive::Measured compiling = Window(65, 6.6, 12.6);
+        compiling.compilingMs = 6.5;
+        Run(governor, Window(62, 4.0, 15.0), 6);
+        Run(governor, compiling, 20);
+        Check(!governor.Feed(Window(62, 4.0, 15.0)) && governor.Target() == 120,
+              "compiling windows between misses neither count nor end the run of them: eight seconds");
+        Check(governor.Feed(Window(62, 4.0, 15.0)) && governor.Target() == 60, "and ten");
     }
 
     // ---- and up again ----------------------------------------------------------

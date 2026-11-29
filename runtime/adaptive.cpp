@@ -287,6 +287,7 @@ void adaptive::Frame(bool world, const Scene& scene)
         window.rendererMs = std::max(0.0, took(report::kExecuting) - took(report::kGpuWait) -
                                               took(report::kDisplayWait) - took(report::kRecorderWait)) /
                             1e6 / double(w.frames);
+        window.compilingMs = took(report::kCompiling) / 1e6 / double(w.frames);
         window.sceneWhole = !scene.dynamic || w.deepest == 0;
         window.sceneAtFloor = !scene.dynamic || scene.level + 1 >= scene.levels;
     }

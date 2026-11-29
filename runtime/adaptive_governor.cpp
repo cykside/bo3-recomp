@@ -85,6 +85,7 @@ bool adaptive::Governor::Feed(const Measured& window)
 
     if (window.fps < kMiss * target)
     {
+        if (CompilingAlone(window, target)) return false;
         m_missed += seconds;
         m_missedFrames += window.fps * seconds;
         m_shadowsCalm = m_upCalm = 0;
