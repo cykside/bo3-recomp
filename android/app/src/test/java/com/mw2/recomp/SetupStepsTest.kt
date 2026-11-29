@@ -5,8 +5,9 @@ import org.junit.Test
 
 /**
  * The guided setup's steps for an app that takes its player's map packs and
- * for one that does not (Dlc.offered): the second is never asked for them,
- * and counts two steps where the first counts three.
+ * for one that does not (Dlc.offered), with and without a title update the
+ * game is none without (TitleUpdate.required): an app without packs is never
+ * asked for them, and the last step's number is the count's.
  */
 class SetupStepsTest {
     @Test
@@ -23,16 +24,21 @@ class SetupStepsTest {
 
     @Test
     fun theStepsAreCountedWithoutThePacks() {
-        assertEquals(3, Setup.steps(dlcOffered = true))
-        assertEquals(2, Setup.steps(dlcOffered = false))
+        assertEquals(3, Setup.steps(dlcOffered = true, updateRequired = false))
+        assertEquals(2, Setup.steps(dlcOffered = false, updateRequired = false))
+        assertEquals(4, Setup.steps(dlcOffered = true, updateRequired = true))
         for (offered in listOf(true, false)) {
-            assertEquals(1, Setup.number(Setup.Step.DISC, offered))
-            assertEquals(1, Setup.number(Setup.Step.SECOND_DISC, offered))
-            assertEquals(2, Setup.number(Setup.Step.BUILD, offered))
-            // The last step's number is the count's: "step 2 of 2" is never "3 of 2".
-            assertEquals(Setup.steps(offered), Setup.number(Setup.Step.DONE, offered))
+            for (update in listOf(true, false)) {
+                assertEquals(1, Setup.number(Setup.Step.DISC, offered, update))
+                assertEquals(1, Setup.number(Setup.Step.SECOND_DISC, offered, update))
+                assertEquals(if (update) 3 else 2, Setup.number(Setup.Step.BUILD, offered, update))
+                // The last step's number is the count's: "step 2 of 2" is never "3 of 2".
+                assertEquals(Setup.steps(offered, update), Setup.number(Setup.Step.DONE, offered, update))
+            }
         }
-        assertEquals(3, Setup.number(Setup.Step.DLC, dlcOffered = true))
+        assertEquals(2, Setup.number(Setup.Step.UPDATE, dlcOffered = true, updateRequired = true))
+        assertEquals(3, Setup.number(Setup.Step.DLC, dlcOffered = true, updateRequired = false))
+        assertEquals(4, Setup.number(Setup.Step.DLC, dlcOffered = true, updateRequired = true))
     }
 
     @Test
