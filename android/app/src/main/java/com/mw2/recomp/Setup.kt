@@ -103,7 +103,14 @@ object Setup {
     /** Whether the game can be played: nothing is left for the guided setup to do. */
     fun complete(context: Context): Boolean = filesReady(context) && updateReady(context) && codeReady(context)
 
-    /** The step the player is at. [DLC] is put once, in a first setup (Prefs.setupFinished). */
+    /**
+     * The step after the build: the map packs' [Step.DLC], once, in a first
+     * setup ([setupFinished] is Prefs.setupFinished), for a game whose app
+     * takes packs ([dlcOffered], Dlc.offered); the setup is over otherwise.
+     */
+    fun afterBuild(setupFinished: Boolean, dlcOffered: Boolean): Step = if (!setupFinished && dlcOffered) Step.DLC else Step.DONE
+
+    /** The step the player is at. */
     fun step(context: Context): Step {
         val prefs = Prefs(context)
         val lost = lostDisc(context)
@@ -113,20 +120,26 @@ object Setup {
             !filesReady(context, lost) -> Step.SECOND_DISC
             !updateReady(context) -> Step.UPDATE
             !codeReady(context) -> Step.BUILD
-            !prefs.setupFinished -> Step.DLC
-            else -> Step.DONE
+            else -> afterBuild(prefs.setupFinished, Dlc.offered)
         }
     }
 
-    /** How many steps the player is shown: the disc, the title update where the game needs one, the build and the map packs. */
-    val STEPS: Int = if (TitleUpdate.required) 4 else 3
+    /**
+     * How many steps the player is shown: the disc, the title update where
+     * the game needs one, the build, and the map packs where the app takes
+     * them.
+     */
+    fun steps(dlcOffered: Boolean, updateRequired: Boolean = TitleUpdate.required): Int =
+        2 + (if (updateRequired) 1 else 0) + (if (dlcOffered) 1 else 0)
 
-    /** The step's number as the player counts them, Advanced Warfare's second disc being part of the first. */
-    fun number(step: Step): Int = when (step) {
+    val STEPS: Int = steps(Dlc.offered)
+
+    /** The step's number as the player counts them, Advanced Warfare's second disc being part of the first; the last for a setup that is over. */
+    fun number(step: Step, dlcOffered: Boolean = Dlc.offered, updateRequired: Boolean = TitleUpdate.required): Int = when (step) {
         Step.DISC, Step.SECOND_DISC -> 1
         Step.UPDATE -> 2
-        Step.BUILD -> STEPS - 1
-        Step.DLC, Step.DONE -> STEPS
+        Step.BUILD -> if (updateRequired) 3 else 2
+        Step.DLC, Step.DONE -> steps(dlcOffered, updateRequired)
     }
 
     /**

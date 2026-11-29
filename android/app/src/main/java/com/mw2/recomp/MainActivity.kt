@@ -644,7 +644,7 @@ class MainActivity : AppCompatActivity() {
         // the entry itself: the multiplayer is the disc's until they are
         // there, and the title would not say why.
         TitleUpdate.refresh(this)
-        dlcButton.visibility = if (installed) android.view.View.VISIBLE else android.view.View.GONE
+        dlcButton.visibility = if (installed && Dlc.offered) android.view.View.VISIBLE else android.view.View.GONE
         dlcButton.text = TitleUpdate.missingPacks.size.let { missing ->
             if (missing == 0) getString(R.string.entry_dlc) else getString(R.string.entry_dlc_missing, missing)
         }
