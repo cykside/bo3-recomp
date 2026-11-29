@@ -421,6 +421,12 @@ them: controller 0 is the first active one, its profile is signed in, and
    and Exo Survival under Xbox LIVE and Combat Readiness Program on the
    devices: both were seen on Windows only ("The multiplayer", below, has
    what works).
+3. The disc's Xbox Live after title update 17's: both titles keep one
+   `mpdata` per player, and once the update's Xbox Live has written it the
+   disc's multiplayer stops at `Com_Error ... Cannot set data ... we don't
+   have stats yet` on both phones. Only a player who removes the update
+   after playing its Xbox Live meets it; a known issue of v0.1.10 ("Xbox
+   Live with the title update", below).
 
 ## After merging `android` in (24 November 2026)
 
@@ -1604,6 +1610,17 @@ build, a new profile each, driven by `MW2_INPUT_LIVE`:
 | Title update 17, Local Play | the lobby, Start Game: Retreat, Team Deathmatch, the loadout |
 | Title update 17, Exo Zombies, System Link, Bots 6 | Outbreak, round 1, the three bots buy their weapons |
 | Title update 17, Exo Zombies, Xbox Live | no longer stays at "Connecting to Xbox Live": PLAY/XBOX LIVE opens (Find Match, Private Match, Leaderboards, Story, Store). Its Find Match lists the multiplayer's two playlists, there being no zombies playlist in the list; not taken further |
+
+On the phones (v0.1.10's gates, `d543867`; a `.vq` build beside the
+owner's app, the owner's title update 17 and packs; evidence in
+`private-captures\aw-v0.1.10`):
+
+| | AYN Thor | Retroid Pocket Flip 2 |
+|---|---|---|
+| Title update 17, Find Match through `mw3.yassin.app`, the two phones together | the Thor hosts the lobby, the Flip finds it (`dw: the search found 1 sessions`); both play the same Team Deathmatch from 9:52 to 8:41, 118.8 to 119.0 FPS | 59.8 to 60.0 FPS |
+| Title update 17, Local Play, Bots 6 | Retreat, Team Deathmatch, in play with the bots scoring, 118.4 FPS | the same, 59.8 FPS |
+| Title update 17, Exo Zombies, System Link, Bots 6 | Outbreak, round 2, the three bots buy their weapons, 118.5 FPS | the same, 60.0 FPS |
+| The disc's Xbox Live after title update 17's | `Com_Error ... Cannot set data ... we don't have stats yet`: both titles keep one `mpdata` per player (open, the list at the top) | the same |
 
 `tests/demonware_test.cpp` builds twice, as the disc's and as the update's
 (`demonware-aw17`): each asks for the files under its executable's names,

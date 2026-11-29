@@ -1,0 +1,16 @@
+Call of Duty: Advanced Warfare for Android v0.1.10
+
+A fix for Xbox Live with the title update; nothing is rebuilt. Update the app and play: your game code, saves and settings are kept.
+
+New
+- Fixed: with the title update added (Add DLC), choosing Xbox Live showed "The Call of Duty: Advanced Warfare service is not available at this time". Xbox Live and Find Match with the title update work again.
+
+Known issues
+- Exo Zombies' own Xbox Live Find Match lists the multiplayer playlists, not a zombies one.
+- If you remove the title update after playing Xbox Live with it, the disc's Xbox Live may refuse your stats; reinstall the update.
+- Adreno 8xx hasn't been tried on a device yet.
+- Gyro aiming hasn't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Map packs are experimental.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
