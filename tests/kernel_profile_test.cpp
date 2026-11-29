@@ -25,6 +25,8 @@ namespace kernel
     }
 }
 namespace signin { Player At(uint32_t) { return {}; } }
+static int g_freshReads = 0;
+namespace safe_area { void FreshProfile() { ++g_freshReads; } }
 
 int main()
 {
@@ -43,18 +45,21 @@ int main()
     put(settings + 40, 1); put(settings + 56, integerId);
     base[settings + 64] = 1;
     put(settings + 72, 0x12345678);
-    ctx.r3.u64 = 0; ctx.r4.u64 = 0; ctx.r5.u64 = 2;
-    ctx.r6.u64 = settings; ctx.r7.u64 = 0;
-    __imp__XamUserWriteProfileSettings(ctx, base);
-    assert(ctx.r3.u32 == X_ERROR_SUCCESS);
-    assert(std::filesystem::exists(kernel::SaveRoot() / "profile.bin"));
-
     put(ids, binaryId); put(ids + 4, integerId); put(ids + 8, 0x10040003);
     auto read = [&](uint32_t buffer) {
         ctx.r3.u64 = 0; ctx.r4.u64 = 0; ctx.r5.u64 = 0; ctx.r6.u64 = 0;
         ctx.r7.u64 = 3; ctx.r8.u64 = ids; ctx.r9.u64 = size; ctx.r10.u64 = buffer;
         __imp__XamUserReadProfileSettings(ctx, base);
     };
+    // A profile with nothing of the title's in it is a first run's.
+    read(0);
+    assert(g_freshReads == 1);
+    ctx.r3.u64 = 0; ctx.r4.u64 = 0; ctx.r5.u64 = 2;
+    ctx.r6.u64 = settings; ctx.r7.u64 = 0;
+    __imp__XamUserWriteProfileSettings(ctx, base);
+    assert(ctx.r3.u32 == X_ERROR_SUCCESS);
+    assert(std::filesystem::exists(kernel::SaveRoot() / "profile.bin"));
+
     read(0);
     assert(ctx.r3.u32 == 122);
     assert(uint32_t(*GuestPtr<be32>(size)) == 8 + 3 * 40 + sizeof bytes);
@@ -75,6 +80,8 @@ int main()
     assert(uint32_t(*GuestPtr<be32>(second + 32)) == 0x12345678);
     assert(uint32_t(*GuestPtr<be32>(missing)) == 0);
     assert(base[missing + 24] == 0);
+    // Once the title has written its settings, a read is no first run's.
+    assert(g_freshReads == 1);
     // Delete only this test's newly-created file and now-empty private directory.
     std::filesystem::remove(kernel::SaveRoot() / "profile.bin");
     std::filesystem::remove(kernel::SaveRoot());

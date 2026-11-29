@@ -596,6 +596,12 @@
 // most callers in the executable (874, all in the interpreter's library); it
 // formats into the state, adds where the script was, and raises.
 #define T_Lua_Error            8214C1F0
+// The first run's safe-area screen (first_run_safe_area.cpp): Lua
+// (ui/lui/bootscreenmargins.lua, `boot_screen_margins`), opened by Brightness'
+// A; it starts from profileMenuOption_safeAreaHorz and _Vert and keeps them
+// with profile_menuDvarsFinish, as Brightness does on every step. 1 puts its
+// arrows at the screen's edges.
+#define T_SAFE_AREA_FRESH_PROFILE "set profileMenuOption_safeAreaHorz 1;set profileMenuOption_safeAreaVert 1;profile_menuDvarsFinish"
 // The streamed images' pool moves a block by having the GPU copy it (a vertex
 // shader's memory export, which the renderer drops), so the copy is made
 // here, at its draw (image_move.cpp). (destination, source, size, last):
@@ -1658,6 +1664,20 @@
 // around it; only the critical-section index differs (28 -> 26).
 #define T_Cbuf_AddText         8228CA48
 
+// The first run's safe-area screens (first_run_safe_area.cpp), as Modern
+// Warfare 2's: Script_Open (sub_822E1B60, in the table at 82024BB0) finds the
+// menu (Menus_FindByName, sub_822D3B38: the context's menus at +52, as many
+// as +732 says, a menu's name in its second word) and opens it.
+#define T_Menus_Open            822DF500   // (context, menu)
+#define T_MENUS_OPEN_CONTEXT    r3
+#define T_MENUS_OPEN_MENU       r4
+#define T_UI_MENUS              52u
+#define T_UI_MENU_COUNT         732u
+#define T_MENU_NAME             4u
+#define T_SAFE_AREA_MENU        "margin_horizontal"
+#define T_SAFE_AREA_NEXT        "offensive_warning"
+#define T_SAFE_AREA_WHOLE_SCREEN "set profileMenuOption_safeAreaHorz 1;set profileMenuOption_safeAreaVert 1;profile_menuDvarsFinish;resetViewport"
+
 // Located, not enabled: each reads fields of the title's own structures at MW2
 // offsets, which have not been re-derived (MW2's +21628 is +21908 on the device).
 //   T_Memcard_InitializeSystem   8232EC08
@@ -2405,6 +2425,21 @@
 #define T_AIMASSIST_FOV_SCALE     288u
 #define T_CL_ControllerOf       82141340   // (local client) -> its controller
 #define T_Gamepad_Settings      8213AF78   // (controller) -> its settings, the Sensitivity option at +4
+
+// The first run's safe-area screens (first_run_safe_area.cpp). The menus'
+// `open` (Script_Open, sub_822CFBF8, in the script commands' table at
+// 8203D038) goes through Menus_OpenByName (sub_822CD888) to Menus_Open;
+// Menus_FindByName (sub_822C6928) walks the context's menus at +52, as many
+// as +564 says, comparing each menu's name, its first word.
+#define T_Menus_Open            822CD6A8   // (context, menu)
+#define T_MENUS_OPEN_CONTEXT    r3
+#define T_MENUS_OPEN_MENU       r4
+#define T_UI_MENUS              52u
+#define T_UI_MENU_COUNT         564u
+#define T_MENU_NAME             0u
+#define T_SAFE_AREA_MENU        "margin_horizontal"
+#define T_SAFE_AREA_NEXT        "offensive_warning"
+#define T_SAFE_AREA_WHOLE_SCREEN "set profileMenuOption_safeAreaHorz 1;set profileMenuOption_safeAreaVert 1;profile_menuDvarsFinish;resetViewport"
 
 #endif
 
