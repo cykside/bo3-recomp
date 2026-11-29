@@ -32,14 +32,21 @@
 // the Sensitivity option the title has for its stick.
 //
 // Not everything a player turns is the view. The rail guns at the end of
-// Advanced Warfare's Armada are turned by the level's script from the right
-// stick: the view's angles went on counting a finger's swipes and the guns
-// stood still (C0020). Where the stick's place in the input is known
-// (T_AIM_INPUT_YAW_AXIS), a finger's turn is on the stick too
+// Advanced Warfare's Armada are turned by the level's script, and what the
+// script asks for is the rate the right stick is turning the view at, which
+// the title keeps beside its aim assist (sub_82106260 hands it out): the
+// view's angles went on counting a finger's swipes and the guns stood still
+// (C0020). Where the function that works that rate out is known
+// (T_AimAssist_TurnByStick), a finger's turn is on the stick too
 // (android/input.cpp makes it, as it does where no view is being worked
-// out), so the title's command carries it for whoever reads the stick; and
-// the hook hands AimAssist_UpdateGamePadInput a stick at rest for that
-// frame, so the view is turned by the angle alone, as before.
+// out). That function runs with the stick, so the rate is the stick's for
+// whoever asks; the angles it turned are then put back, so the view is
+// turned by the finger's angle alone, as before; and the rest of the aim
+// assist is handed a stick at rest, as it was before the finger's turn was
+// on the stick at all (it pulls towards a target only under a moving stick).
+// A stick the player is holding over is never such a turn: it turns the view
+// and the guns as it always did, and the finger's or the gyroscope's turn
+// beside it is the angle alone.
 
 #include <ppc_recomp_shared.h>
 #include "title.h"
@@ -85,8 +92,13 @@ namespace
         float exactRight = 0, exactDown = 0;    // a finger's and the gyroscope's
         long long since = 0;            // when the oldest of those was made
         Clock::time_point taken{};      // when the hook last looked
-        // The right stick read for this frame is a finger's turn (StickIsTurn).
+#ifdef T_AimAssist_TurnByStick
+        // The right stick the title was last handed is a finger's turn (StickIsTurn).
         std::atomic<bool> stickIsTurn{ false };
+        // What such a stick turned the angles by and had put back, since the
+        // last line of MW2_TRACE_LOOK; the title's thread's.
+        float putBackRight = 0, putBackDown = 0;
+#endif
     } g;
 
     float Real(uint8_t* base, uint32_t address)
@@ -131,29 +143,37 @@ void mouse_look::TurnExactly(float right, float down, long long since)
     g.exactDown += down;
 }
 
-#ifdef T_AIM_INPUT_YAW_AXIS
-bool mouse_look::StickToo() { return true; }
-void mouse_look::StickIsTurn() { g.stickIsTurn.store(true, std::memory_order_relaxed); }
-#else
-bool mouse_look::StickToo() { return false; }
-void mouse_look::StickIsTurn() {}
+#ifdef T_AimAssist_TurnByStick
+void mouse_look::StickIsTurn(bool is) { g.stickIsTurn.store(is, std::memory_order_relaxed); }
+
+GUEST_HOOK(T_AimAssist_TurnByStick)
+{
+    const uint32_t input = ctx.r3.u32, output = ctx.r4.u32;
+    if (LocalClient(base, input) != 0 || !g.stickIsTurn.load(std::memory_order_relaxed))
+    {
+        GUEST_ORIG(T_AimAssist_TurnByStick)(ctx, base);
+        return;
+    }
+    // The stick is a finger's turn: its rate is kept, its angles are not,
+    // and what AimAssist_UpdateGamePadInput calls after this has no stick.
+    const uint32_t pitch = PPC_LOAD_U32(output + kOutputPitch), yaw = PPC_LOAD_U32(output + kOutputYaw);
+    GUEST_ORIG(T_AimAssist_TurnByStick)(ctx, base);
+    // Yaw counts up to the left, pitch downwards.
+    g.putBackRight += std::bit_cast<float>(yaw) - Real(base, output + kOutputYaw);
+    g.putBackDown += Real(base, output + kOutputPitch) - std::bit_cast<float>(pitch);
+    PPC_STORE_U32(output + kOutputPitch, pitch);
+    PPC_STORE_U32(output + kOutputYaw, yaw);
+    PPC_STORE_U32(input + T_AIM_INPUT_PITCH_AXIS, 0);
+    PPC_STORE_U32(input + T_AIM_INPUT_YAW_AXIS, 0);
+}
 #endif
 
 GUEST_HOOK(T_AimAssist_UpdateInput)
 {
     const uint32_t input = ctx.r3.u32, output = ctx.r4.u32;
+    GUEST_ORIG(T_AimAssist_UpdateInput)(ctx, base);
     // The mouse and the touch controls are the first player's.
     const uint32_t localClient = LocalClient(base, input);
-#ifdef T_AIM_INPUT_YAW_AXIS
-    // A stick that is a finger's turn is at rest as far as the view goes:
-    // the angle below is the whole of that turn.
-    if (localClient == 0 && g.stickIsTurn.exchange(false, std::memory_order_relaxed))
-    {
-        PPC_STORE_U32(input + T_AIM_INPUT_PITCH_AXIS, 0);
-        PPC_STORE_U32(input + T_AIM_INPUT_YAW_AXIS, 0);
-    }
-#endif
-    GUEST_ORIG(T_AimAssist_UpdateInput)(ctx, base);
     if (localClient != 0) return;
 
     float right, down, exactRight, exactDown;
@@ -207,6 +227,20 @@ GUEST_HOOK(T_AimAssist_UpdateInput)
     if (trace)
     {
         static float lastYaw = 0.0f, lastPitch = 0.0f;
+#ifdef T_AimAssist_TurnByStick
+        // With what the stick's own turn would have been, where a finger's
+        // turn is on the stick too.
+        if (yaw != lastYaw || pitch != lastPitch || g.putBackRight != 0.0f || g.putBackDown != 0.0f)
+        {
+            const bool exact = exactRight != 0.0f || exactDown != 0.0f;
+            LOGI("look: yaw %.4f pitch %.4f added %.4f %.4f zoom %.4f waited %.2f ms at %.2f ms, the stick's %.4f %.4f put back",
+                 yaw, pitch, addedRight, addedDown, scale, exact ? double(Nanoseconds(now) - since) / 1e6 : 0.0,
+                 double(Nanoseconds(now)) / 1e6, std::exchange(g.putBackRight, 0.0f),
+                 std::exchange(g.putBackDown, 0.0f));
+            lastYaw = yaw;
+            lastPitch = pitch;
+        }
+#else
         if (yaw != lastYaw || pitch != lastPitch)
         {
             const bool exact = exactRight != 0.0f || exactDown != 0.0f;
@@ -216,6 +250,7 @@ GUEST_HOOK(T_AimAssist_UpdateInput)
             lastYaw = yaw;
             lastPitch = pitch;
         }
+#endif
     }
 }
 
@@ -225,7 +260,5 @@ bool mouse_look::There() { return false; }
 void mouse_look::Turn(float, float) {}
 bool mouse_look::Taking() { return false; }
 void mouse_look::TurnExactly(float, float, long long) {}
-bool mouse_look::StickToo() { return false; }
-void mouse_look::StickIsTurn() {}
 
 #endif

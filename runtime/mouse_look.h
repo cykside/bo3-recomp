@@ -26,12 +26,21 @@ namespace mouse_look
     // From any thread.
     void TurnExactly(float right, float down, long long since);
 
-    // Whether a turn handed to TurnExactly has to be on the right stick as
-    // well, in this executable: the title's view takes the angle, and what
-    // reads the stick instead of the view (a gun a level's script turns,
-    // Advanced Warfare's rail guns) takes the stick.
-    bool StickToo();
-    // The right stick the title reads this frame is such a turn's: the view
-    // is not turned by it a second time. From the thread that reads the pad.
-    void StickIsTurn();
+    // In an executable whose title.h names T_AimAssist_TurnByStick (Advanced
+    // Warfare's campaign) a turn handed to TurnExactly is on the right stick
+    // as well: the title's view takes the angle, and what a level's script
+    // turns by the stick instead of the view (the rail guns of Armada) takes
+    // the stick. This says whether the right stick the title has just been
+    // handed is such a turn's, so the view is not turned by it a second
+    // time; told at every read of the first player's pad, by the thread that
+    // reads it. No other executable has it, or anything that calls it.
+    void StickIsTurn(bool is);
+    // The degrees a second of such a turn that are a full stick. The view is
+    // not turned by this stick, so it is scaled for what is: the rail guns
+    // turn about 20 degrees a second under a full stick and by its square
+    // under less (measured on Windows, sanfran_b), so a finger moving as fast
+    // as the guns can turn has all of them, and a slower one aims finely. By
+    // the view's own 260 degrees a second a whole screen's swipe moved them
+    // a degree or two.
+    constexpr float kStickTurn = 20.0f;
 }

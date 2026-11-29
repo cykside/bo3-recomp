@@ -21,12 +21,15 @@
 // do on Windows (kernel/input.cpp): the rate that turns that far in the
 // frame, beyond the title's dead zone, with no smoothing. In Advanced
 // Warfare's campaign they become that stick beside the angle too, for what a
-// level turns by the stick and not by the view (mouse_look.h, StickToo).
+// level turns by the stick and not by the view (mouse_look.h, StickIsTurn):
+// T_AimAssist_TurnByStick of title.h says which executable that is, and the
+// others are compiled as they were.
 #ifdef MW2_ANDROID
 
 #include "android.h"
 #include "../log.h"
 #include "../mouse_look.h"
+#include "../title.h"
 
 #include <algorithm>
 #include <atomic>
@@ -84,7 +87,9 @@ namespace
         if (mouse_look::Taking())
         {
             mouse_look::TurnExactly(right, down, when);
-            if (!mouse_look::StickToo()) return;
+#ifndef T_AimAssist_TurnByStick
+            return;
+#endif
         }
         std::lock_guard lock(g_lookLock);
         g_stick.right += right;
@@ -99,15 +104,33 @@ namespace
         std::lock_guard lock(g_lookLock);
         const auto now = Clock::now();
         const float since = g_stick.reading ? std::chrono::duration<float>(now - g_stick.read).count() : 0.0f;
-        auto merge = [&out]
+#ifdef T_AimAssist_TurnByStick
+        // Where the view has the same turn as an angle, the stick is for
+        // what a level turns by the stick alone, and the view is told at
+        // every read whether to leave the stick it is handed (mouse_look.h).
+        const bool angleToo = mouse_look::Taking();
+        bool stickIsTurn = false;
+        struct Tell
         {
+            const bool& is;
+            ~Tell() { mouse_look::StickIsTurn(is); }
+        } tell{ stickIsTurn };
+#else
+        constexpr bool angleToo = false;
+        [[maybe_unused]] bool stickIsTurn = false;
+#endif
+        auto merge = [&]
+        {
+            // A stick the player is holding over (a pad's, or the one on the
+            // screen) stays as it is and turns both, as it did before the
+            // finger's turn was on the stick at all: the gyroscope beside a
+            // pad's stick is not that stick's end.
+            if (angleToo && std::hypot(float(out.rightX), float(out.rightY)) > kDeadZone * 32767.0f) return;
             // Added to the right stick rather than replacing it, so a player
             // using both is not fighting them.
             out.rightX = int16_t(std::clamp<int32_t>(int32_t(out.rightX) + g_stick.x, -32768, 32767));
             out.rightY = int16_t(std::clamp<int32_t>(int32_t(out.rightY) + g_stick.y, -32768, 32767));
-            // Where the view has the same turn as an angle, the stick is not
-            // to turn it again.
-            if (mouse_look::Taking()) mouse_look::StickIsTurn();
+            stickIsTurn = angleToo;
         };
         // The title asks for every user's state one after another, and may
         // ask twice a frame: the later reads answer as the first did, and
@@ -129,7 +152,8 @@ namespace
         // turns in the frame: past 1 when the finger is quicker than that,
         // and the rest waits, a twentieth of a second of full stick at most.
         const int sights = g_aiming.load(std::memory_order_relaxed) ? 1 : 0;
-        const float across = kTurnAcross[sights] * seconds, upDown = kTurnUpDown[sights] * seconds;
+        const float across = (angleToo ? mouse_look::kStickTurn : kTurnAcross[sights]) * seconds;
+        const float upDown = (angleToo ? mouse_look::kStickTurn : kTurnUpDown[sights]) * seconds;
         float x = g_stick.right / across, y = g_stick.down / upDown;
         const float asked = std::hypot(x, y);
         const float given = std::min(asked, 1.0f);
