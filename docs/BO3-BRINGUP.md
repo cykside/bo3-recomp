@@ -969,6 +969,10 @@ changed here.
   `tools/flash_draws.py` could not name the draw: the mark fell on 6740
   (the lone frame is the one before the newest), so 6741 was the last frame
   kept, and the tool needs two on each side. Not fixed.
-- In `android`, and not released: nothing is published for this title, and
-  the release script leaves its paths out of every mirror
-  (`tools/release/release.py`, `UNRELEASED`).
+- Not released publicly yet. Its code is in the four public mirrors, but its
+  game data (`bo3/`, `ppc_bo3*`) is not. Its
+  own repository, `yassinsolim/bo3-recomp`, is private until the owner
+  releases it. Its first public release is v0.1.1 (a v0.1.0 was published
+  inside the private repository on 27 November for the owner to review).
+  The README (`README-BO3.md`) and the notes (`docs/releases/bo3-v0.1.1.txt`)
+  are on the branch `bo3-refresh`.

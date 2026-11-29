@@ -1,6 +1,6 @@
-Call of Duty: Black Ops III for Android v0.1.0
+Call of Duty: Black Ops III for Android v0.1.1
 
-The first release. The app builds the game on your device from your own Xbox 360 disc and your own title update 5 and Compatibility Packs 1 and 2.
+The first public release. The app builds the game on your device from your own Xbox 360 disc and your own title update 5 and Compatibility Packs 1 and 2.
 
 New
 - Set up the game in four steps: pick your disc's .iso, add the folder Content\0000000000000000\4156091D off your console's hard drive (the title update and Compatibility Packs), build the game (about 9 minutes on an AYN Thor, 14 on a Retroid Pocket Flip 2), then your map packs if you have any. Wrong or missing files are named on the screen.
