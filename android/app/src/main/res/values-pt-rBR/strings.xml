@@ -234,7 +234,7 @@
     <string name="audio_on">Som</string>
     <string name="voice_language">Idioma das vozes</string>
     <string name="voice_language_default">O do jogo (inglês)</string>
-    <string name="voice_language_hint">Do seu disco de instalação: os filmes da história e as falas do esquadrão em combate nesse idioma. É a configuração de idioma do próprio jogo, então os menus do jogo também mudam para esse idioma, seja qual for o idioma do celular. Os textos das fases e o rádio durante as missões estão no disco do jogo só em inglês e continuam em inglês.</string>
+    <string name="voice_language_hint">Do seu disco de instalação: os filmes da história nesse idioma. É a configuração de idioma do próprio jogo, então os menus do jogo também mudam para esse idioma, seja qual for o idioma do celular. As falas do esquadrão em combate, os textos das fases e o rádio durante as missões continuam em inglês (os discos só os têm em inglês), assim como o multijogador.</string>
     <string name="voice_language_needs_disc">As vozes deste idioma estão no disco de instalação, que o app não encontra neste aparelho. Escolha a imagem dele: só as pastas de idiomas são copiadas, alguns MB cada, e nada é reinstalado.</string>
     <string name="voice_language_choose_disc">Escolher o disco de instalação</string>
     <string name="voice_language_copying">Copiando as pastas de idiomas de %1$s…</string>

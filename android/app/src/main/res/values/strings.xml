@@ -261,7 +261,7 @@
     <string name="audio_on">Sound</string>
     <string name="voice_language">Voice language</string>
     <string name="voice_language_default">Game default (English)</string>
-    <string name="voice_language_hint">From your install disc: the story films and the squad\'s battle chatter in that language. It is the game\'s own language setting, so the game\'s menus change to that language too, whatever the phone\'s language. The levels\' text and the radio during missions are on the game disc in English only and stay English.</string>
+    <string name="voice_language_hint">From your install disc: the story films in that language. It is the game\'s own language setting, so the game\'s menus change to that language too, whatever the phone\'s language. The squad\'s battle chatter, the levels\' text and the radio during missions stay English (the discs have them in English only), and so does multiplayer.</string>
     <string name="voice_language_needs_disc">This language\'s voices are on the install disc, which is not on this device where the app can find it. Choose its image: only its language folders are copied, a few MB each, and nothing is reinstalled.</string>
     <string name="voice_language_choose_disc">Choose the install disc</string>
     <string name="voice_language_copying">Copying the language folders from %1$s…</string>

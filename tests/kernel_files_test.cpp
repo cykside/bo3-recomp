@@ -747,6 +747,29 @@ int main()
         assert(Open("D:\\spanish\\sub\\spa_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
         assert(contents("D:\\english\\eng_soundfile1.pak") == "english chatter");
         assert(Open("D:\\english\\eng_patch_seoul.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+        // A level's fastfile having been English's (spa_seoul.ff, above), the
+        // language's soundfile1.pak is read from English's where English's
+        // chatter begins, 3071908 bytes in, and stays its own below that.
+        {
+            constexpr uint32_t kChatterAt = 3071908;
+            const std::string spanishPack(kChatterAt + 1000, 'S'), englishPack(kChatterAt + 5000, 'E');
+            { std::ofstream(spanish / "spa_soundfile1.pak", std::ios::binary) << spanishPack; }
+            { std::ofstream(english / "eng_soundfile1.pak", std::ios::binary) << englishPack; }
+            Opened o = Create("update:\\spanish\\spa_soundfile1.pak", GENERIC_READ, FILE_OPEN);
+            assert(o.status == X_STATUS_SUCCESS);
+            assert(QueryInfo(o.handle, 5) == X_STATUS_SUCCESS && uint64_t(*GuestPtr<be64>(kInfo + 8)) == englishPack.size());
+            assert(Read(o.handle, 16, 100).information == 16 && Bytes(16) == std::string(16, 'S'));
+            assert(Read(o.handle, 16, kChatterAt - 8).information == 16 && Bytes(16) == std::string(8, 'S') + std::string(8, 'E'));
+            // Its own place follows: the next read carries on from there.
+            assert(Read(o.handle, 16).information == 16 && Bytes(16) == std::string(16, 'E'));
+            // Past the language's own end, English's to its end.
+            assert(Read(o.handle, 8192, kChatterAt + 2000).information == 3000 && Bytes(3000) == std::string(3000, 'E'));
+            CloseHandle(o.handle);
+            // English's own pack is English's as it is.
+            o = Create("D:\\english\\eng_soundfile1.pak", GENERIC_READ, FILE_OPEN);
+            assert(Read(o.handle, 16, 100).information == 16 && Bytes(16) == std::string(16, 'E'));
+            CloseHandle(o.handle);
+        }
 #endif
     }
 #endif

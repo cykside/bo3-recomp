@@ -141,21 +141,55 @@ amigo..."), then the drop pod's radio and the level's text in English, no
 `Com_Error`. Again on 28 November with `seoul_truck_push` (Seoul's streets,
 the film skipped with A): the pause menu and the save-device dialog in
 Spanish, `spa_soundfile48.pak` answered with English's, the objective and
-hints in English; `spa_soundfile1.pak` was never asked for in about 25
-minutes of Seoul, so the battle chatter played in a level is still not
-seen. Told French, German, Italian, Portuguese, Polish and Russian (and
-Spanish with Mexico's locale, 5 and 22), the title opened Seoul's film and
-`<xxx>_seoul.ff` was answered with English's, no `Com_Error`; with 5 and 22
-it reads `spanish\`, not `spanishna\`.
+hints in English. Told French, German, Italian, Portuguese, Polish and
+Russian (and Spanish with Mexico's locale, 5 and 22), the title opened
+Seoul's film and `<xxx>_seoul.ff` was answered with English's, no
+`Com_Error`; with 5 and 22 it reads `spanish\`, not `spanishna\`.
+
+**The battle chatter stays English.** The fastfiles, decompressed (their
+XMemCompress blocks, LZX with a 512 KB window, through libmspack), say what
+names the language pack's clips: a streamed sound's entry gives its pack
+(`soundfile1`, localised) and its place and length in it, in bytes. A
+language's `<xxx>_common.ff` names 21 clips of its own pack (the Intel
+menu's 15 audio logs, `ui_audio_log_01`..`15`, and 6 others). The squad's
+chatter (`dds_at0_thrt_left`, `dds_se0_order_combatmove`...) is named by
+each level's localised fastfile: `eng_seoul.ff` names 329 clips of
+`soundfile1` and 509 of `soundfile2` (the squad's own voices), and the same
+in Betrayal, Captured, Crash, Detroit, Baghdad, Fusion, Greece, Lab,
+Recovery and both San Francisco levels. The levels' fastfiles that would
+name the chatter in the language's own pack are on no disc. Every
+language's pack holds the same 350 lines in another order (Spanish's line
+k+6 is English's line k: "Fire! Fire!" / "¡Fuego! ¡Fuego!", "Man down!" /
+"¡Hombre abatido!"), at its own places; Polish's pack is English's, byte for
+byte. So `eng_seoul.ff`, answering for `spa_seoul.ff`, names places in
+English's pack, and read out of Spanish's those land in the middle of
+other lines (48 of the 329 on the start of a clip). Moving Spanish's lines
+to English's places was not done: the entry gives the length to read,
+English's, and 96 of the 329 Spanish lines are longer than that. Instead
+`files.cpp` (`kEnglishChatterAt`) answers a read of the language's
+`soundfile1.pak` from English's pack, once a level's fastfile has been
+English's, from where English's chatter begins (its 16th clip, 3071908
+bytes in); each language's own 21 clips end before that (French's last, at
+2832384), so the audio logs stay the language's. Seen on Windows the same
+day, Fusion started by `devmap` told Spanish: `spa_soundfile1.pak` opened
+with `eng_soundfile1.pak` beside it, and 14 reads of the chatter ("language:
+spa_soundfile1.pak: 10240 of 10240 bytes at 4847616 from English's pack"),
+English's lines "Keep firing!", "Enemies to the left!", "Target in the
+open!" among the clips read; the squad's own voices from `eng_soundfile2`.
 
 The multiplayer looks for `<xxx>_code_post_gfx_mp.ff`, which the install
 disc's folders have not (title update 17 has a `_patch_` of it alone).
 Answered with English's, the disc's multiplayer told Spanish stopped at a
 dirty disc; `LanguageName` takes a language as there for the multiplayer
 only when its `code_post_gfx_mp` is (`kernel_files_awmp_test`), so it stays
-English. A game copied in before the installer took the language folders
-needs no reinstall: choosing a voice language whose folder is missing
-(`GameLanguage.missingFolder`) copies the install disc's language folders
-alone (`install::InstallLanguagesFrom`), the disc found where images are
-kept or asked for. Not seen yet: Exo Zombies and a match told Spanish, a
-phone.
+English: told Spanish, the disc's multiplayer looked for
+`spa_code_post_gfx_mp.ff`, did not find it, and played Team Deathmatch on
+Retreat with six bots in English. A game copied in before the installer
+took the language folders needs no reinstall: choosing a voice language
+whose folder is missing (`GameLanguage.missingFolder`) copies the install
+disc's language folders alone (`install::InstallLanguagesFrom`), the disc
+found where images are kept or asked for.
+
+What the setting gives, then: the story films and the menus in the
+language (Settings says so). The chatter, the levels' text and radio, and
+the multiplayer are English.

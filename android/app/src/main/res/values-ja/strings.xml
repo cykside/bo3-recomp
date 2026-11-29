@@ -234,7 +234,7 @@
     <string name="audio_on">サウンド</string>
     <string name="voice_language">音声の言語</string>
     <string name="voice_language_default">ゲームの既定（英語）</string>
-    <string name="voice_language_hint">インストールディスクから、ストーリーのムービーと戦闘中の分隊の掛け声をその言語にします。これはゲーム自体の言語設定なので、端末の言語に関係なく、ゲームのメニューもその言語になります。各レベルのテキストとミッション中の無線はゲームディスクに英語でしか入っていないため、英語のままです。</string>
+    <string name="voice_language_hint">インストールディスクから、ストーリーのムービーをその言語にします。これはゲーム自体の言語設定なので、端末の言語に関係なく、ゲームのメニューもその言語になります。戦闘中の分隊の掛け声、各レベルのテキスト、ミッション中の無線はディスクに英語でしか入っていないため英語のままで、マルチプレイも英語です。</string>
     <string name="voice_language_needs_disc">この言語の音声はインストールディスクにありますが、この端末でアプリから見つかりません。ディスクのイメージを選んでください。コピーされるのは言語フォルダーだけ（それぞれ数MB）で、再インストールは不要です。</string>
     <string name="voice_language_choose_disc">インストールディスクを選ぶ</string>
     <string name="voice_language_copying">%1$s から言語フォルダーをコピーしています…</string>

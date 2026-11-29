@@ -234,7 +234,7 @@
     <string name="audio_on">Ses</string>
     <string name="voice_language">Seslendirme dili</string>
     <string name="voice_language_default">Oyunun varsayılanı (İngilizce)</string>
-    <string name="voice_language_hint">Kurulum diskinden: hikâye filmleri ve timin çatışmadaki konuşmaları o dilde. Bu, oyunun kendi dil ayarıdır; bu yüzden telefonun dili ne olursa olsun oyunun menüleri de o dile geçer. Bölümlerin metinleri ve görevlerdeki telsiz konuşmaları oyun diskinde yalnızca İngilizce olduğu için İngilizce kalır.</string>
+    <string name="voice_language_hint">Kurulum diskinden: hikâye filmleri o dilde. Bu, oyunun kendi dil ayarıdır; bu yüzden telefonun dili ne olursa olsun oyunun menüleri de o dile geçer. Timin çatışmadaki konuşmaları, bölümlerin metinleri ve görevlerdeki telsiz konuşmaları İngilizce kalır (disklerde yalnızca İngilizceleri var), çok oyunculu mod da öyle.</string>
     <string name="voice_language_needs_disc">Bu dilin sesleri kurulum diskinde ve uygulama bu cihazda onu bulamıyor. Diskin görüntüsünü seç: yalnızca dil klasörleri kopyalanır, her biri birkaç MB, ve hiçbir şey yeniden kurulmaz.</string>
     <string name="voice_language_choose_disc">Kurulum diskini seç</string>
     <string name="voice_language_copying">Dil klasörleri %1$s içinden kopyalanıyor…</string>

@@ -234,7 +234,7 @@
     <string name="audio_on">声音</string>
     <string name="voice_language">语音语言</string>
     <string name="voice_language_default">游戏默认（英语）</string>
-    <string name="voice_language_hint">来自你的安装光盘：剧情影片和战斗中小队的喊话使用该语言。这是游戏本身的语言设置，因此无论手机是什么语言，游戏菜单也会变成该语言。关卡文字和任务中的无线电在游戏光盘上只有英语，仍为英语。</string>
+    <string name="voice_language_hint">来自你的安装光盘：剧情影片使用该语言。这是游戏本身的语言设置，因此无论手机是什么语言，游戏菜单也会变成该语言。战斗中小队的喊话、关卡文字和任务中的无线电在光盘上只有英语，仍为英语；多人游戏也是英语。</string>
     <string name="voice_language_needs_disc">该语言的语音在安装光盘上，但应用在此设备上找不到它。请选择它的镜像：只复制其中的语言文件夹（每个几 MB），不会重新安装任何内容。</string>
     <string name="voice_language_choose_disc">选择安装光盘</string>
     <string name="voice_language_copying">正在从 %1$s 复制语言文件夹…</string>

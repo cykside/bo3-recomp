@@ -234,7 +234,7 @@
     <string name="audio_on">Audio</string>
     <string name="voice_language">Lingua delle voci</string>
     <string name="voice_language_default">Quella del gioco (inglese)</string>
-    <string name="voice_language_hint">Dal tuo disco di installazione: i filmati della storia e le voci della squadra in combattimento in quella lingua. È l\'impostazione della lingua del gioco stesso, quindi anche i menu del gioco passano a quella lingua, qualunque sia la lingua del telefono. I testi dei livelli e la radio durante le missioni sono sul disco di gioco solo in inglese e restano in inglese.</string>
+    <string name="voice_language_hint">Dal tuo disco di installazione: i filmati della storia in quella lingua. È l\'impostazione della lingua del gioco stesso, quindi anche i menu del gioco passano a quella lingua, qualunque sia la lingua del telefono. Le voci della squadra in combattimento, i testi dei livelli e la radio durante le missioni restano in inglese (i dischi li hanno solo in inglese), e così il multigiocatore.</string>
     <string name="voice_language_needs_disc">Le voci di questa lingua sono sul disco di installazione, che l\'app non trova su questo dispositivo. Scegli la sua immagine: vengono copiate solo le sue cartelle delle lingue, pochi MB ciascuna, e non si reinstalla nulla.</string>
     <string name="voice_language_choose_disc">Scegli il disco di installazione</string>
     <string name="voice_language_copying">Copia delle cartelle delle lingue da %1$s…</string>

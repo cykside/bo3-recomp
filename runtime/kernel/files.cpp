@@ -21,6 +21,7 @@
 #include "../movie_trace.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -92,6 +93,12 @@ namespace
         std::vector<Listed> listing;
         size_t listed = 0;
         bool listingRead = false;
+#ifdef AW_TITLE
+        // Another language's soundfile1.pak: where its bytes are read for
+        // levels whose fastfiles are English's, English's pack answers
+        // (ChatterFromEnglish).
+        std::shared_ptr<FileObject> english;
+#endif
 
         const char* TypeName() const override { return "file"; }
         ~FileObject() override
@@ -339,6 +346,9 @@ namespace
         return (!at.root.empty() && ResolveInsensitive(at.root, relative, resolved)) || InVolume(at, relative);
     }
 
+    // Set once a level's localised fastfile has been answered by English's.
+    std::atomic<bool> g_englishLevelZones{ false };
+
     std::string LanguageName(const Mount& at, const std::string& relative)
     {
         // <folder>\<three letters>_<name>, the folder not English's.
@@ -360,12 +370,46 @@ namespace
         static std::mutex lock;
         static unsigned answered = 0;
         std::lock_guard g(lock);
+        if (name.size() > 3 && Lower(name).compare(name.size() - 3, 3, ".ff") == 0) g_englishLevelZones = true;
         if (answered++ == 0)
             LOGI("language: %s has no %s; English's answers it, and every such file after it (the levels' text and "
                  "sound packs are English's alone)", folder.c_str(), relative.c_str());
         else if (diag::Flag("MW2_TRACE_FILES"))
             LOGK("language: %s -> %s", relative.c_str(), english.c_str());
         return english;
+    }
+
+    // The squad's battle chatter ("dds_*") is named by each level's localised
+    // fastfile, by where it lies in the language's soundfile1.pak. Every
+    // language's pack holds the same 350 lines, but at its own places: its
+    // common.ff names its own first 21 (the menu's 15 audio logs, 6 others),
+    // and the level fastfiles that would name its chatter are not on the
+    // discs. English's level fastfiles, answering for them (LanguageName),
+    // name English's places, and read out of another language's pack those
+    // land in the middle of other lines. So, once a level's fastfile has been
+    // English's, a read of the language's soundfile1.pak from where English's
+    // chatter begins (its 16th line, 3071908 bytes in) is answered by
+    // English's pack: the chatter is English, as the levels' radio is, and
+    // the menus' audio logs below stay the language's. Each language's own
+    // 21 lines end before that place (French's last, at 2832384); Polish's
+    // pack is English's, byte for byte.
+    constexpr uint64_t kEnglishChatterAt = 3071908;
+
+    bool IsLanguageChatterPack(const std::string& relative)
+    {
+        const size_t slash = relative.find('\\');
+        if (slash == std::string::npos || slash == 0 || Lower(relative.substr(0, slash)) == "english") return false;
+        static const std::string kPack = "_soundfile1.pak";
+        const std::string lower = Lower(relative);
+        return lower.size() == slash + 4 + kPack.size() && lower.compare(slash + 4, std::string::npos, kPack) == 0;
+    }
+
+    // Bytes of an open file at a place.
+    size_t ReadAt(FileObject& f, uint64_t at, uint8_t* out, size_t length)
+    {
+        if (f.entry) return f.volume->Read(f.descriptor, *f.entry, at, out, length);
+        Seek(f.handle, int64_t(at));
+        return std::fread(out, 1, length, f.handle);
     }
 #endif
 
@@ -504,6 +548,25 @@ namespace
         const fs::path& root = at.root;
 #ifdef AW_TITLE
         if (!writable) relative = LanguageName(at, relative);
+        // English's pack beside another language's (kEnglishChatterAt).
+        std::shared_ptr<FileObject> englishChatter;
+        if (!writable && IsLanguageChatterPack(relative) && Exists(at, relative))
+        {
+            uint32_t englishHandle = 0, englishInformation = 0;
+            const std::string englishPath = (device.empty() ? std::string() : device + ":") + "\\english\\eng_soundfile1.pak";
+            if (OpenFileCommon(operation, englishPath, desiredAccess, FILE_OPEN, options, englishHandle, englishInformation) ==
+                X_STATUS_SUCCESS)
+            {
+                englishChatter = LookupHandleAs<FileObject>(englishHandle);
+                CloseHandle(englishHandle);
+            }
+        }
+        auto attachEnglishChatter = [&englishChatter](FileObject& f)
+        {
+            if (!englishChatter) return;
+            f.english = englishChatter;
+            f.size = std::max(f.size, englishChatter->size);
+        };
 #endif
 
 #if defined(AW_TITLE) || defined(BO3_TITLE)
@@ -548,6 +611,9 @@ namespace
             f->size = entry->size;
             f->isDirectory = entry->directory;
             if (!entry->directory) f->descriptor = found.volume->Acquire();
+#ifdef AW_TITLE
+            attachEnglishChatter(*f);
+#endif
             information = FILE_OPENED;
             handleOut = InsertHandle(f);
             if (TraceFiles())
@@ -606,6 +672,9 @@ namespace
                 return X_STATUS_OBJECT_NAME_NOT_FOUND;
             }
             f->size = truncate ? 0 : fs::file_size(resolved, ec);
+#ifdef AW_TITLE
+            attachEnglishChatter(*f);
+#endif
             information = !existed ? FILE_CREATED
                         : truncate ? (disposition == FILE_SUPERSEDE ? FILE_SUPERSEDED : FILE_OVERWRITTEN)
                                    : FILE_OPENED;
@@ -741,6 +810,25 @@ PPC_FUNC(__imp__NtReadFile)
         if (bounce.size() < length) bounce.resize(length);
         size_t got;
         const double began = movies::On() ? movies::Clock() : 0.0;
+#ifdef AW_TITLE
+        const uint64_t from = offset >= 0 ? uint64_t(offset) : file->entry ? file->position : Tell(file->handle);
+        if (file->english && g_englishLevelZones && from + length > kEnglishChatterAt)
+        {
+            const size_t own = from < kEnglishChatterAt ? size_t(kEnglishChatterAt - from) : 0;
+            got = own ? ReadAt(*file, from, bounce.data(), own) : 0;
+            if (got == own)
+            {
+                std::lock_guard e(file->english->lock);
+                got += ReadAt(*file->english, from + own, bounce.data() + own, length - own);
+            }
+            if (file->entry) file->position = from + got;
+            else Seek(file->handle, int64_t(from + got));
+            if (TraceFiles())
+                LOGK("language: %s: %zu of %u bytes at %llu from English's pack", file->path.filename().string().c_str(),
+                     got - std::min(got, own), length, (unsigned long long)from);
+        }
+        else
+#endif
         if (file->entry)
         {
             const uint64_t at = offset >= 0 ? uint64_t(offset) : file->position;

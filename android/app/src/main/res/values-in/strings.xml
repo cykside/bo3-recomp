@@ -234,7 +234,7 @@
     <string name="audio_on">Suara</string>
     <string name="voice_language">Bahasa suara</string>
     <string name="voice_language_default">Bawaan game (Inggris)</string>
-    <string name="voice_language_hint">Dari disk instalasimu: film cerita dan obrolan pasukan saat bertempur dalam bahasa itu. Ini adalah pengaturan bahasa game itu sendiri, jadi menu game juga berganti ke bahasa itu, apa pun bahasa ponselnya. Teks level dan radio selama misi ada di disk game hanya dalam bahasa Inggris dan tetap bahasa Inggris.</string>
+    <string name="voice_language_hint">Dari disk instalasimu: film cerita dalam bahasa itu. Ini adalah pengaturan bahasa game itu sendiri, jadi menu game juga berganti ke bahasa itu, apa pun bahasa ponselnya. Obrolan pasukan saat bertempur, teks level, dan radio selama misi tetap bahasa Inggris (disknya hanya memuatnya dalam bahasa Inggris), begitu juga multipemain.</string>
     <string name="voice_language_needs_disc">Suara bahasa ini ada di disk instalasi, yang tidak ditemukan aplikasi di perangkat ini. Pilih image-nya: hanya folder bahasanya yang disalin, masing-masing beberapa MB, dan tidak ada yang diinstal ulang.</string>
     <string name="voice_language_choose_disc">Pilih disk instalasi</string>
     <string name="voice_language_copying">Menyalin folder bahasa dari %1$s…</string>

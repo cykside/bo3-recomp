@@ -234,7 +234,7 @@
     <string name="audio_on">Ton</string>
     <string name="voice_language">Sprachausgabe</string>
     <string name="voice_language_default">Spielstandard (Englisch)</string>
-    <string name="voice_language_hint">Von deiner Installationsdisc: die Story-Filme und die Gefechtsfunksprüche des Trupps in dieser Sprache. Es ist die Spracheinstellung des Spiels selbst, daher wechseln auch die Menüs des Spiels in diese Sprache, egal welche Sprache das Handy hat. Die Texte der Level und der Funk während der Missionen sind auf der Spieldisc nur auf Englisch und bleiben Englisch.</string>
+    <string name="voice_language_hint">Von deiner Installationsdisc: die Story-Filme in dieser Sprache. Es ist die Spracheinstellung des Spiels selbst, daher wechseln auch die Menüs des Spiels in diese Sprache, egal welche Sprache das Handy hat. Die Gefechtsfunksprüche des Trupps, die Texte der Level und der Funk während der Missionen bleiben Englisch (die Discs haben sie nur auf Englisch), ebenso der Mehrspielermodus.</string>
     <string name="voice_language_needs_disc">Die Stimmen dieser Sprache sind auf der Installationsdisc, die die App auf diesem Gerät nicht findet. Wähle ihr Image: Nur ihre Sprachordner werden kopiert, je ein paar MB, und nichts wird neu installiert.</string>
     <string name="voice_language_choose_disc">Installationsdisc wählen</string>
     <string name="voice_language_copying">Sprachordner werden von %1$s kopiert…</string>
