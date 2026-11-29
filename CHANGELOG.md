@@ -49,7 +49,22 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   or more. Call of Duty 4 and Advanced Warfare bind no such copy and their
   shaders are the same words as before. The curve's numbers are in one
   place for both directions, with a test (`ctest`'s `pwl-gamma`;
-  [docs/rendering.md](docs/rendering.md#gamma)).
+  [docs/rendering.md](docs/rendering.md#gamma)). Only the pixel shaders
+  that read such a copy undo the curve, in the slot they read it in
+  (seven in `roadkill`, two in `trainer`; `bindings::ReadBackProgram`):
+  undone after every fetch of every pixel shader, as it first was, the
+  two titles' shaders were 17.5% longer (the 1,656 of `trainer`), their
+  pipelines took half as long again to compile (`mw2-campaign` on a fresh
+  install: 14.0 s to 20.3 s on the AYN Thor, 26.9 s to 38.5 s on the
+  Retroid Pocket Flip 2) and the graphics chip a tenth longer a frame (4.7
+  to 5.2 ms, 10.7 to 11.3 ms); the Thor's release-gate runs were 113.4 and
+  113.6 frames a second against v0.1.15's 115.5 and 115.4. Now every
+  other shader is the one v0.1.15 had, bit for bit; on the
+  Flip 2 `mw2-campaign` compiles in 27.7 s at 10.9 ms a frame, and a
+  second start has them from the shader cache. The glow keeps what
+  it gained: of the light of the bright parts, the second blur holds 0.78
+  (0.56 through the sRGB view; `trainer` on Windows, the three copies of
+  a frame dumped by `MW2_DUMP_RESOLVES`).
 - **`setup\setup.cmd` with nobody at the keyboard no longer stops at its
   first question.** Started without `-Yes` from a scheduled task, another
   program or `powershell -NonInteractive`, the script took the run for an
