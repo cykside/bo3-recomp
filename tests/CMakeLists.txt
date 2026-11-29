@@ -153,6 +153,17 @@ add_executable(pwl-readback-shader-test
 target_include_directories(pwl-readback-shader-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME pwl-readback-shader COMMAND pwl-readback-shader-test)
 
+# ---- a vertex shader's position starts defined and clipped ----------------
+# A program that exports no position left it undefined, which a driver folds to
+# a NaN, and a Mali's compiler before r38 aborts the process on one (aw-recomp
+# #2): checked on the translator's module.
+add_executable(vertex-position-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/vertex_position_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(vertex-position-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME vertex-position COMMAND vertex-position-test)
+
 # ---- what a device sustains ------------------------------------------------
 # The rule that holds a run to the frame rate its device keeps and gives it
 # the sun's shadows when its frames have room for them (runtime/adaptive.h):

@@ -694,12 +694,17 @@ namespace
                                std::abs(int(p[2]) - e.b) <= 8;
             t.report.Line("pixel=%u,%u %02X%02X%02X want %02X%02X%02X %s: %s", e.x, e.y, p[0], p[1], p[2],
                           e.r, e.g, e.b, right ? "ok" : "WRONG", e.what);
-            if (!right && wrong.empty())
+            if (!right && wrong.size() < 380)
             {
+                // Every pixel that is wrong, not the first only: the log of a
+                // failed test has to say whether one draw failed or all of
+                // them (a Mali-G68 at r38p1 reported the blend alone, and a
+                // frame of all black would have read the same).
                 char text[200];
                 std::snprintf(text, sizeof text, "%s came out #%02X%02X%02X, not #%02X%02X%02X", e.what,
                               p[0], p[1], p[2], e.r, e.g, e.b);
-                wrong = text;
+                if (!wrong.empty()) wrong += "; ";
+                wrong += text;
             }
         }
         if (!wrong.empty()) return t.Fail("the test frame is wrong: %s", wrong.c_str());

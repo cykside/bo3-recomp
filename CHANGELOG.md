@@ -33,6 +33,24 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   System Link game created and Backlot loaded; through the relay, a second
   copy listed the first's System Link game, joined, and both spawned in one
   Team Deathmatch.
+- **A vertex program that exports no position no longer leaves it
+  undefined (aw-recomp #2; not confirmed on a Mali).** The translator
+  zeroed a vertex shader's interpolators and point size and not its
+  position, which the window transform at the end reads: a memory-export
+  program (it draws as a point list, and its writes are dropped) went to the
+  driver with a NaN position. A Mali-G610 at driver r32p1 (Dimensity 8100)
+  aborted the whole process on it, "LLVM ERROR: Cannot select ... In
+  function __start__position_shader", on the vertex program
+  798D0AC0CE591FE9 that Advanced Warfare, Modern Warfare 2 and Modern
+  Warfare 3 share (Mesa's dump of that module shows the position as a
+  constant `(nan, nan, nan, nan)`); the black screen and "not responding"
+  the player described fit that abort. The position now starts defined and
+  clipped, far outside the clip volume (`shader_translator.cpp`, `vertex-position` test).
+  Nobody here has a Mali-G610: what was checked is the module, not a phone.
+- **A failed driver self-test names every pixel that was wrong**, not the
+  first (`selftest.cpp`). A Galaxy A35's own Mali-G68 driver (r38p1) failed
+  "white blended over red came out #000000" and the log could not say whether
+  the other five checks passed.
 - **Rumble on the phone's vibrator follows the shot and holds through
   sustained fire (C0031).** The title sets the motors every frame. The app
   started a new 160 ms vibration for every change (24 for one M4 shot in

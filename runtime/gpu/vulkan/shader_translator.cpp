@@ -2968,6 +2968,25 @@ namespace
             for (uint32_t i = 0; i < kInterpolatorCount; i++)
                 if (m_interpolators[i])
                     Module::Emit(m_module.Code(), Op::Store, { m_interpolators[i], zero4 });
+            // A program that exports no position (a memory-export program: it
+            // draws as a point list and writes guest memory, which is dropped
+            // here) would leave it undefined, and the window transform below
+            // reads it. A driver folds an undefined value to a NaN, and a
+            // Mali's compiler before r38 aborts the whole process on one:
+            // "LLVM ERROR: Cannot select ... In function __start__position_shader",
+            // on a Mali-G610 at r32p1, in the vertex program 798D0AC0CE591FE9
+            // (aw-recomp #2). So it starts defined, and where nothing is drawn:
+            // far outside the clip volume in x and y, which the window
+            // transform (a scale and an offset of a few units) does not bring
+            // back and which is clipped whole whatever the hardware does with
+            // a position of zero or NaN.
+            if (m_position)
+            {
+                const Id away = m_module.ConstantF(1.0e30f);
+                Module::Emit(m_module.Code(), Op::Store,
+                             { m_position, Emit(Op::CompositeConstruct, m_float4,
+                                                { away, away, zero, m_module.ConstantF(1.0f) }) });
+            }
             if (m_pointSize)
                 Module::Emit(m_module.Code(), Op::Store, { m_pointSize, m_module.ConstantF(1.0f) });
         }
