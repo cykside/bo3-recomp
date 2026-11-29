@@ -572,41 +572,55 @@ namespace vk::renderer::detail
         // was last added to in; full at the first wait.
         struct PipelineWait { uint64_t left = 0, frame = 0; bool begun = false; };
         PipelineWait pipelineWait;
-        // MW2_ASYNC_PIPELINES: what each object of the scene was last drawn
-        // with, by a hash of its indices and output state (DrawnEntry,
-        // renderer_draw.cpp). An object drawn the frame before whose shaders
-        // change is drawn with the ones it had until its new pipeline is
-        // built, rather than skipped: skipped, it was gone from the screen
-        // for those frames. An object is looked for in the few places from
-        // the one the hash's top bits name, and a new one takes the place
-        // among them drawn longest ago, so the two thousand objects of a
-        // frame do not push out the last frame's before their draws come.
+        // MW2_ASYNC_PIPELINES: what each object of the scene was drawn with
+        // in this frame and in the one before, by a hash of its indices and
+        // output state (renderer_draw.cpp). An object drawn the frame
+        // before whose shaders change is drawn with the ones it had until
+        // its new pipeline is built, rather than skipped: skipped, it was
+        // gone from the screen for those frames.
         //
         // With the shaders go the pixel constants, booleans and loop counts
         // the object was drawn with: where they lie in the arena (from its
         // start, not a slot's), and the frame slot begun then
         // (`slotBegins`), so a stand-in reads them while that slot is not
         // yet written again; and the texture fetch constants of the slots
-        // its shaders sampled, `kDrawnTextures` at most (a pair that samples
-        // more is not kept for a stand-in: `textureMask` all ones; eight
-        // were too few for parts of the held weapon on Solar). The
-        // title sets a new pair's constants and textures, laid out for it:
-        // read by the old pair, the held weapon came out black, and with
-        // the old constants but the slots as they are now, a shining cyan.
-        static constexpr uint32_t kDrawnTextures = 16;
+        // its shaders sampled (`textureMask`, lowest first, six words each
+        // from `fetches` in the frame's `fetches`). The title sets a new
+        // pair's constants and textures, laid out for it: read by the old
+        // pair, the held weapon came out black, and with the old constants
+        // but the slots as they are now, a shining cyan.
+        //
+        // Every such draw is written, and read only by a draw whose
+        // pipeline is compiling, a few in a level: so a frame's draws are
+        // written one after the other and nothing is looked up as they
+        // are. `index` finds a draw of the frame before by its object, the
+        // last of them, and is made at the first draw that asks (open
+        // addressing; a place holds the draw's number plus one). Kept by
+        // object in one table instead, each of the 5,500 draws of a frame
+        // of Modern Warfare 2's campaign read and wrote a place of its own
+        // in 7.6 MB, on a thread that is busy all the time: 115.1 frames a
+        // second on the AYN Thor without the table against 113.5 with it.
         struct Drawn
         {
-            uint64_t id = 0, frame = 0;
+            uint64_t id = 0;
             const Shader* vertex = nullptr;
             const Shader* pixel = nullptr;
             VkPipeline pipeline = VK_NULL_HANDLE;
             uint64_t slotBegin = 0;
-            uint32_t pixelFloats = 0, pixelBytes = 0, booleans = 0, loops = 0;
-            uint32_t textureMask = 0;
-            uint32_t fetches[kDrawnTextures][6]{};   // the slots of textureMask, lowest first
+            uint32_t pixelFloats = 0, booleans = 0, loops = 0;
+            uint32_t textureMask = 0, fetches = 0;
         };
-        static constexpr uint32_t kDrawnBits = 14, kDrawnPlaces = 8;
-        Drawn drawn[1u << kDrawnBits];
+        struct DrawnFrame
+        {
+            std::vector<Drawn> draws;
+            // The draws' fetch constants: `fetchWords` of them in use. The
+            // vector only grows, so a draw writes its words and no others.
+            std::vector<uint32_t> fetches;
+            uint32_t fetchWords = 0;
+            std::vector<uint32_t> index;   // empty until asked for
+        };
+        DrawnFrame drawn[2];
+        uint32_t drawnNow = 0;             // which of the two this frame's draws are written to
         std::unordered_map<uint64_t, Shader> shaders;
         // The pixel programs whose draws were seen to bind a copy that is
         // read back through the console's gamma curve, by their microcode's

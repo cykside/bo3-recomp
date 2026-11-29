@@ -25,9 +25,8 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   textures it had until its own pipeline is built, with no wait
   (`State::drawn`, `NoStandIn`; `MW2_STAND_IN=0` is the old way). With
   the new shaders' pixel constants and textures the old pair drew the
-  weapon black, then cyan, so it reads those of its last frame (sixteen
-  texture slots kept per object; with eight, a part that sampled more was
-  still skipped once in three runs). On an AYN Thor, fresh installs,
+  weapon black, then cyan, so it reads those of its last frame (every
+  texture slot it sampled). On an AYN Thor, fresh installs,
   `aw-shadows`, five runs: no weapon part skipped, no black or cyan frame
   in the frame strips, 117.8–118.4 frames a second (v0.1.15: 117.6), the
   longest frame 77–111 ms (102), but for the suite's run, failed on pacing

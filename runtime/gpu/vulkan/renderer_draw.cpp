@@ -513,23 +513,29 @@ namespace vk::renderer::detail
         return nullptr;
     }
 
-    // The place of object `id` in State::drawn: its own, or else the one it
-    // is to take, drawn longest ago of those it may have. A place is never
-    // emptied, and an empty one is drawn longest ago of all, so no object
-    // lies past an empty place: the search ends at one.
-    State::Drawn& DrawnEntry(uint64_t id)
+    // The last draw of object `id` in the frame before this one
+    // (State::drawn), or null when it was not drawn in it.
+    const State::Drawn* DrawnBefore(uint64_t id)
     {
-        constexpr uint32_t mask = (1u << State::kDrawnBits) - 1;
-        const uint32_t home = uint32_t(id >> (64 - State::kDrawnBits));
-        State::Drawn* oldest = &g.drawn[home];
-        for (uint32_t i = 0; i < State::kDrawnPlaces; i++)
+        State::DrawnFrame& before = g.drawn[g.drawnNow ^ 1];
+        if (before.draws.empty()) return nullptr;
+        if (before.index.empty())
         {
-            State::Drawn& place = g.drawn[(home + i) & mask];
-            if (place.id == id) return place;
-            if (!place.id) return place;
-            if (place.frame < oldest->frame) oldest = &place;
+            before.index.assign(std::bit_ceil(before.draws.size() * 2), 0);
+            const size_t mask = before.index.size() - 1;
+            for (uint32_t draw = 0; draw < before.draws.size(); draw++)
+            {
+                const uint64_t object = before.draws[draw].id;
+                size_t place = (object >> 32) & mask;
+                while (before.index[place] && before.draws[before.index[place] - 1].id != object)
+                    place = (place + 1) & mask;
+                before.index[place] = draw + 1;
+            }
         }
-        return *oldest;
+        const size_t mask = before.index.size() - 1;
+        for (size_t place = (id >> 32) & mask; before.index[place]; place = (place + 1) & mask)
+            if (before.draws[before.index[place] - 1].id == id) return &before.draws[before.index[place] - 1];
+        return nullptr;
     }
 }
 
@@ -1043,9 +1049,9 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     uint32_t keptFetches[32 * 6];
     if (AsyncPipelines() && !noColour && !(vertex->library && pixel->library))
     {
-        State::Drawn* drawn = nullptr;
+        const bool object = call.indexed && depthState.ZEnable();
         uint64_t drawnId = 0;
-        if (call.indexed && depthState.ZEnable())
+        if (object)
         {
             const uint64_t words[] = {
                 uint64_t(call.indexAddress) | uint64_t(call.indexCount) << 32,
@@ -1053,89 +1059,93 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
                 uint64_t(key.blendControl) | uint64_t(key.colourMask) << 32 | uint64_t(key.topology) << 36 |
                     uint64_t(key.samples) << 48,
                 uint64_t(key.depthControl) | uint64_t(key.modeCntl) << 32 };
-            uint64_t hash = 0;
-            for (const uint64_t word : words) hash = (hash ^ word) * 0x9E3779B97F4A7C15ull;
-            drawnId = hash | 1;
-            drawn = &DrawnEntry(drawnId);
+            for (const uint64_t word : words) drawnId = (drawnId ^ word) * 0x9E3779B97F4A7C15ull;
         }
-        // Read before the pipeline is asked for: a draw with a stand-in
-        // does not wait for its own.
-        const bool onScreen = drawn && drawn->id == drawnId && drawn->frame + 1 >= g.frames &&
-                              (drawn->vertex != vertex || drawn->pixel != pixel);
-        const char* const noStandIn =
-            !onScreen      ? ""
-            : !StandIns() ? "MW2_STAND_IN=0"
-            : drawn->textureMask == UINT32_MAX
-                ? "they sample more slots than are kept"
-                : NoStandIn(drawn->vertex->translation, drawn->pixel->translation, vertex->translation,
-                            pixel->translation);
-        const bool standIn = !noStandIn;
         bool compiling = false;
         {
             Stopwatch watch(g.pipelineNanoseconds);
-            built = PipelineWhenReady(key, depthControl, modeCntl, !standIn, compiling);
+            built = PipelineWhenReady(key, depthControl, modeCntl, false, compiling);
         }
-        if (compiling && onScreen && g.awaited.onScreen.insert(key).second)
-            LOGI("renderer: %016llX/%016llX is new for an object on screen: %s%s",
-                 (unsigned long long)key.vertexShader, (unsigned long long)key.pixelShader,
-                 standIn ? "drawn with the shaders it had until its own pipeline is built" : "skipped: ",
-                 standIn ? "" : noStandIn);
-        if (compiling && standIn)
+        if (compiling)
         {
-            vertex = drawn->vertex;
-            pixel = drawn->pixel;
-            built = drawn->pipeline;
-            // The slots it sampled as they were then, the others as now.
-            std::memcpy(keptFetches, fetches, sizeof keptFetches);
-            uint32_t kept = 0;
-            for (uint32_t bits = drawn->textureMask; bits; bits &= bits - 1)
-                std::memcpy(&keptFetches[std::countr_zero(bits) * 6], drawn->fetches[kept++], 6 * 4);
-            fetches = keptFetches;
+            // Only now is the frame before looked into: a draw with a
+            // stand-in does not wait for its own pipeline, any other may.
+            const State::Drawn* const before = object ? DrawnBefore(drawnId) : nullptr;
+            const bool onScreen = before && (before->vertex != vertex || before->pixel != pixel);
+            const char* const noStandIn =
+                !onScreen     ? ""
+                : !StandIns() ? "MW2_STAND_IN=0"
+                              : NoStandIn(before->vertex->translation, before->pixel->translation,
+                                          vertex->translation, pixel->translation);
+            const bool standIn = !noStandIn;
+            if (!standIn)
             {
-                Stopwatch watch(g.constantsNanoseconds);
-                constants = WriteConstants(r, vertex->translation, pixel->translation, lowestVertex,
-                                           highestVertex, rectangles);
-                // Its own frame's slot is not begun again yet: copied from
-                // there into this one's, and from this copy the next frame.
-                if (constants.ok && drawn->slotBegin + kFrameSlots > g.slotBegins)
-                {
-                    const auto copy = [](uint32_t from, uint32_t bytes) {
-                        const uint32_t at = Allocate(bytes, kArenaConstants);
-                        if (at != UINT32_MAX) std::memcpy(ArenaAt(at), g.arenaMapped + from, bytes);
-                        return at;
-                    };
-                    if (drawn->pixelBytes) constants.pixelFloats = copy(drawn->pixelFloats, drawn->pixelBytes);
-                    constants.booleans = copy(drawn->booleans, 8 * 4);
-                    constants.loops = copy(drawn->loops, 32 * 4);
-                    constants.ok = constants.pixelFloats != UINT32_MAX && constants.booleans != UINT32_MAX &&
-                                   constants.loops != UINT32_MAX;
-                }
+                Stopwatch watch(g.pipelineNanoseconds);
+                built = PipelineWhenReady(key, depthControl, modeCntl, true, compiling);
             }
-            if (!constants.ok) { full = true; return; }
-            g.drawsAsBefore++;
+            if (compiling && onScreen && g.awaited.onScreen.insert(key).second)
+                LOGI("renderer: %016llX/%016llX is new for an object on screen: %s%s",
+                     (unsigned long long)key.vertexShader, (unsigned long long)key.pixelShader,
+                     standIn ? "drawn with the shaders it had until its own pipeline is built" : "skipped: ",
+                     standIn ? "" : noStandIn);
+            if (standIn)
+            {
+                vertex = before->vertex;
+                pixel = before->pixel;
+                built = before->pipeline;
+                // The slots it sampled as they were then, the others as now.
+                std::memcpy(keptFetches, fetches, sizeof keptFetches);
+                const uint32_t* kept = g.drawn[g.drawnNow ^ 1].fetches.data() + before->fetches;
+                for (uint32_t bits = before->textureMask; bits; bits &= bits - 1, kept += 6)
+                    std::memcpy(&keptFetches[std::countr_zero(bits) * 6], kept, 6 * 4);
+                fetches = keptFetches;
+                {
+                    Stopwatch watch(g.constantsNanoseconds);
+                    constants = WriteConstants(r, vertex->translation, pixel->translation, lowestVertex,
+                                               highestVertex, rectangles);
+                    // Its own frame's slot is not begun again yet: copied from
+                    // there into this one's, and from this copy the next frame.
+                    // The pixel constants' whole window, as a uniform block
+                    // reads it: a slot's share ends 4 KB short of its memory
+                    // (renderer.cpp).
+                    if (constants.ok && before->slotBegin + kFrameSlots > g.slotBegins)
+                    {
+                        const auto copy = [](uint32_t from, uint32_t bytes) {
+                            const uint32_t at = Allocate(bytes, kArenaConstants);
+                            if (at != UINT32_MAX) std::memcpy(ArenaAt(at), g.arenaMapped + from, bytes);
+                            return at;
+                        };
+                        if (pixel->translation.constantsRead || pixel->translation.addressedConstants)
+                            constants.pixelFloats = copy(before->pixelFloats, bindings::kFloatConstants * 16);
+                        constants.booleans = copy(before->booleans, 8 * 4);
+                        constants.loops = copy(before->loops, 32 * 4);
+                        constants.ok = constants.pixelFloats != UINT32_MAX && constants.booleans != UINT32_MAX &&
+                                       constants.loops != UINT32_MAX;
+                    }
+                }
+                if (!constants.ok) { full = true; return; }
+                g.drawsAsBefore++;
+            }
+            else if (compiling)
+            {
+                g.drawsAwaitingPipelines++;
+                g.onScreenDrawsSkipped += onScreen;
+                if (!key.colourMask || edramMode == gpu::EdramMode::DepthOnly) g.depthDrawsAwaitingPipelines++;
+                Skip("pipeline compiling in the background");
+                return;
+            }
         }
-        else if (compiling)
+        if (object && built)
         {
-            g.drawsAwaitingPipelines++;
-            g.onScreenDrawsSkipped += onScreen;
-            if (!key.colourMask || edramMode == gpu::EdramMode::DepthOnly) g.depthDrawsAwaitingPipelines++;
-            Skip("pipeline compiling in the background");
-            return;
-        }
-        // The pixel constants' whole window, as a uniform block reads it: a
-        // slot's share ends 4 KB short of its memory (renderer.cpp).
-        if (drawn && built)
-        {
-            *drawn = { drawnId, g.frames, vertex, pixel, built, g.slotBegins,
-                       g.arenaBase + constants.pixelFloats,
-                       pixel->translation.constantsRead || pixel->translation.addressedConstants
-                           ? bindings::kFloatConstants * 16 : 0,
-                       g.arenaBase + constants.booleans, g.arenaBase + constants.loops };
+            State::DrawnFrame& now = g.drawn[g.drawnNow];
             const uint32_t sampled = vertex->translation.textureMask | pixel->translation.textureMask;
-            drawn->textureMask = std::popcount(sampled) <= int(State::kDrawnTextures) ? sampled : UINT32_MAX;
-            uint32_t kept = 0;
-            for (uint32_t bits = drawn->textureMask == UINT32_MAX ? 0 : sampled; bits; bits &= bits - 1)
-                std::memcpy(drawn->fetches[kept++], &fetches[std::countr_zero(bits) * 6], 6 * 4);
+            if (now.fetches.size() < now.fetchWords + 32 * 6)
+                now.fetches.resize(std::max<size_t>(now.fetches.size() * 2, 1 << 16));
+            now.draws.push_back({ drawnId, vertex, pixel, built, g.slotBegins, g.arenaBase + constants.pixelFloats,
+                                  g.arenaBase + constants.booleans, g.arenaBase + constants.loops, sampled,
+                                  now.fetchWords });
+            for (uint32_t bits = sampled; bits; bits &= bits - 1, now.fetchWords += 6)
+                std::memcpy(now.fetches.data() + now.fetchWords, &fetches[std::countr_zero(bits) * 6], 6 * 4);
         }
     }
     else

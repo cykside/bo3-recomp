@@ -557,6 +557,11 @@ namespace vk::renderer::detail
         if (plan.Any()) RecordReadBack(present);
         if (!Submit(plan.Any())) { Skip("frame submission failed"); return; }
         g.frames++;
+        // This frame's draws are the frame before's from here (State::drawn).
+        g.drawnNow ^= 1;
+        g.drawn[g.drawnNow].draws.clear();
+        g.drawn[g.drawnNow].fetchWords = 0;
+        g.drawn[g.drawnNow].index.clear();
         vk::textures::NewFrame();
 
         // The title does not redraw the world every time it presents -- better than

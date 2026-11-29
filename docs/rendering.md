@@ -1273,10 +1273,16 @@ frames each time (134.7 s in the suite's run at `c41a440`; 127.2 s and
 157.9 s in one run at `15a8a62`), and the frame checker saw one in three
 runs. Waiting for the seven one by one would have been 30 to 90 ms each.
 
-So the renderer keeps what each object of the scene was last drawn with
-(`State::drawn`): an indexed draw with the depth test on, known by its
-indices, targets, blend and mask -- the indices tell one object from
-another, where the screen's passes and the interface share theirs. A draw
+So the renderer keeps what each object of the scene was drawn with in this
+frame and the one before (`State::drawn`): an indexed draw with the depth
+test on, known by its indices, targets, blend and mask -- the indices tell
+one object from another, where the screen's passes and the interface share
+theirs. The draws are written one after the other as they are made, and the
+frame before is looked into (`DrawnBefore`, by an index made then) only by a
+draw whose pipeline is compiling: kept by object in one table that every
+draw read and wrote, Modern Warfare 2's campaign, 5,500 draws a frame on a
+consumer thread that is busy all the time, lost 1.5 frames a second of 115
+on the AYN Thor. A draw
 of an object drawn the frame before whose pipeline is still compiling is
 drawn with the shaders and pipeline it had, until its own is built, and
 does not wait. Its vertex constants and fetch window are written again for
@@ -1284,14 +1290,14 @@ them, so the object is in its own place this frame. Its pixel constants,
 booleans and loop counts are those it was last drawn with, copied from
 that frame's slot of the arena (not yet written again: three slots), and
 so are the texture fetch constants of every slot the old pair samples
-(kept with the object, sixteen slots at most), a slot the new pair does not
+(kept with the draw), a slot the new pair does not
 sample too: the title sets the new pair's constants and textures, laid out
 for the new pair. Read by the old pair, they drew the held weapon black for
 a few frames; with the old constants but the slots as the new pair has
 them, a shining cyan. Its material and lighting are those of its last frame.
 `NoStandIn` says when the old pair cannot stand in, and the draw is skipped
 as before: they fetch the vertices from other slots or with other strides,
-write memory, sample more slots than are kept, or differ in killing pixels,
+write memory, or differ in killing pixels,
 writing the depth or the targets written. The log says the first time each
 pipeline is found missing for an object on screen and what was done, and
 its last line counts the draws made so and those of objects on screen
