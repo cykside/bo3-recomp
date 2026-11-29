@@ -1183,6 +1183,57 @@ namespace
         return {};
     }
 
+#if defined(BO3_TITLE)
+    // XStorageEnumerate, which Black Ops III asks for the one title file it
+    // wants before its online menus (content_ids_1_<region>.csv, the
+    // marketplace numbers of its compatibility packs, 826D9A00): the file
+    // named is listed as there, with the size the download will give, and the
+    // title then downloads it by the path listed (826D9B48). The results are
+    // XSTORAGE_ENUMERATE_RESULTS { total, returned, items } and one packed
+    // XSTORAGE_FILE_INFO, whose path follows it in the same buffer.
+    Reply StorageEnumerate(uint32_t message)
+    {
+        constexpr size_t kHeader = 12, kInfo = 65;
+        constexpr size_t kInfoTitle = 0, kInfoStored = 29, kInfoInstalled = 33, kInfoPathChars = 55, kInfoPath = 57;
+        StorageRequest request;
+        StorageFile file;
+        if (!ReadStorageRequest(message, request) || !StoragePath(request.path, file) || !file.title)
+        {
+            LOGW("online: storage enumeration of an unknown path \"%s\"", request.path.c_str());
+            return { kFunctionFailed, X_ONLINE_E_STORAGE_FILE_NOT_FOUND };
+        }
+        const size_t chars = request.path.size() + 1;
+        auto* results = GuestPtr<uint8_t>(request.results);
+        if (!results || request.resultsSize < kHeader + kInfo + chars * 2)
+            return { kFunctionFailed, 0x8007007A };   // HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER)
+        std::vector<uint8_t> shared;
+        std::error_code ec;
+        uint32_t size = 0;
+        auto* service = online::Get();
+        if (service && service->TitleFile(file.path.filename().string(), shared)) size = uint32_t(shared.size());
+        else if (const auto there = fs::file_size(file.path, ec); !ec) size = uint32_t(there);
+        std::memset(results, 0, kHeader + kInfo + chars * 2);
+        auto* header = reinterpret_cast<be32*>(results);
+        header[0] = 1;
+        header[1] = 1;
+        header[2] = request.results + uint32_t(kHeader);
+        uint8_t* info = results + kHeader;
+        const auto put32 = [&](size_t at, uint32_t value) {
+            for (int i = 0; i < 4; i++) info[at + i] = uint8_t(value >> (24 - 8 * i));
+        };
+        put32(kInfoTitle, kTitleId);
+        put32(kInfoStored, size);
+        put32(kInfoInstalled, size);
+        info[kInfoPathChars] = uint8_t(chars >> 8);
+        info[kInfoPathChars + 1] = uint8_t(chars);
+        put32(kInfoPath, request.results + uint32_t(kHeader + kInfo));
+        uint8_t* path = info + kInfo;
+        for (size_t i = 0; i + 1 < chars; i++) path[2 * i + 1] = uint8_t(request.path[i]);
+        LOGI("online: storage lists %s, %u bytes", request.path.c_str(), size);
+        return {};
+    }
+#endif
+
     Reply StorageUpload(uint32_t message)
     {
         StorageRequest request;
@@ -1259,6 +1310,9 @@ namespace
         {
         case 0x00050009: return StorageDownload(param1);
         case 0x0005000B: return StorageUpload(param1);
+#if defined(BO3_TITLE)
+        case 0x0005000A: return StorageEnumerate(param1);
+#endif
         case 0x00058004:   // XOnlineGetLogonID
             if (auto* id = GuestPtr<be32>(param1)) *id = 1;
             return {};
@@ -1340,12 +1394,18 @@ namespace
         if (app == kAppXLiveBase)
             return message == 0x00050009 || message == 0x0005000B || message == 0x00058004 ||
                    message == 0x00058006 || (message == 0x00058007 && online::demonware::Served()) ||
-                   message == 0x0005800E || message == 0x00058023 || message == 0x00058035;
+                   message == 0x0005800E || message == 0x00058023 || message == 0x00058035
+#if defined(BO3_TITLE)
+                   || message == 0x0005000A
+#endif
+                   ;
         return false;
     }
 
     Reply XamMessage(uint32_t app, uint32_t message, uint32_t param1, uint32_t param2, uint32_t overlapped = 0)
     {
+        if (online::Trace() && app == kAppXLiveBase)
+            LOGI("net-trace: live message %08x (%08x, %08x)", message, param1, param2);
         if (!Handled(app, message))
         {
             // Answered "success" with nothing written; named once so a run shows

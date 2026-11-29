@@ -8,6 +8,7 @@
 #include "../log.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 
 using namespace kernel;
@@ -164,7 +165,44 @@ PPC_FUNC(__imp__XamQueryLiveHiveA)
 }
 
 // XAuthStartup: the library that fetches Live's tokens for web services.
+#if defined(BO3_TITLE)
+// Black Ops III starts it for each logon to its publisher's servers and shuts
+// it down after: the title lends it 512,000 bytes at the start (the third
+// word of the settings, 82A27FB0), and frees them when the shutdown says
+// nobody else has it started and the system hands the bytes back
+// (82A28088). The title has room for one such block, so a second start
+// with the first never handed back is "Out of memory: filename 'XR'".
+namespace
+{
+    std::atomic<uint32_t> g_authStarts{ 0 }, g_authBuffer{ 0 };
+}
+
+PPC_FUNC(__imp__XampXAuthStartup)
+{
+    constexpr uint32_t kAlreadyStarted = 0x00158401;   // the title frees the block it brought
+    const auto* settings = GuestPtr<be32>(ctx.r3.u32);
+    if (g_authStarts.fetch_add(1) != 0) { ctx.r3.u64 = kAlreadyStarted; return; }
+    g_authBuffer = settings ? uint32_t(settings[2]) : 0;
+    ctx.r3.u64 = 0;
+}
+
+// (starts left, out)
+PPC_FUNC(__imp__XampXAuthShutdown)
+{
+    uint32_t left = g_authStarts.load();
+    while (left && !g_authStarts.compare_exchange_weak(left, left - 1)) {}
+    if (auto* out = GuestPtr<be32>(ctx.r3.u32)) *out = left ? left - 1 : 0;
+    ctx.r3.u64 = 0;
+}
+
+// The block the title lent, once: it is the title's to free.
+PPC_FUNC(__imp__XampXAuthGetTitleBuffer) { ctx.r3.u64 = g_authBuffer.exchange(0); }
+#else
 PPC_FUNC(__imp__XampXAuthStartup) { ctx.r3.u64 = 0; }
+// The other titles' are as they were: named when reached, answered zero.
+PPC_FUNC(__imp__XampXAuthShutdown) { kernel::Unimplemented("XampXAuthShutdown"); ctx.r3.u64 = 0; }
+PPC_FUNC(__imp__XampXAuthGetTitleBuffer) { kernel::Unimplemented("XampXAuthGetTitleBuffer"); ctx.r3.u64 = 0; }
+#endif
 
 // XamGetToken(user, url, its length, token out, overlapped): Live's token for
 // a web service, which the title would send with its HTTPS request. No

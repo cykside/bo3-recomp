@@ -33,6 +33,8 @@ namespace online::demonware
     constexpr uint32_t kServerAddress = 0xC6120001;
 #if defined(AW_TITLE_MP)
     constexpr uint16_t kLobbyPort = 1027;
+#elif defined(BO3_TITLE)
+    constexpr uint16_t kLobbyPort = 1029;
 #else
     constexpr uint16_t kLobbyPort = 1020;
 #endif

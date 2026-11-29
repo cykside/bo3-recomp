@@ -38,6 +38,7 @@
 #include "service.h"
 #include "../env.h"
 #include "../kernel/kernel.h"
+#include "../kernel/volume.h"
 #include "../log.h"
 #include "../title.h"
 
@@ -607,6 +608,48 @@ namespace
         return true;
     }
 
+#if defined(BO3_TITLE)
+    // ---- Black Ops III's -----------------------------------------------------
+    //
+    // Black Ops III asks for four files once it is logged on (task 21), by
+    // names with its update in them: <language>_core_mp_ffotd_ptu5_606.ff (the
+    // zombies' has zm), playlists_ptu5.gz, and motd- and
+    // featured_cards-<language>_ptu5.gz. Its online menus wait for the first
+    // two (8253EEE8: the playlists taken, and the fast file loaded, which
+    // 8256C420 only starts for one of more than no bytes); the other two are
+    // done without.
+    //
+    // The fast file of the day is a zone with the day's settings in it. None
+    // is published here, so the title gets a zone with nothing in it: the
+    // disc's own <language>_core_patch.ff, which is one, read where the
+    // player's game is.
+    bool DiscFile(const std::string& name, Bytes& bytes)
+    {
+        if (ReadFile(kernel::GameRoot() / name, bytes)) return true;
+        const auto& disc = kernel::Disc();
+        const auto* entry = disc ? disc->Find(name) : nullptr;
+        if (!entry || entry->directory || entry->size > kLargestFile) return false;
+        bytes.resize(size_t(entry->size));
+        const int descriptor = disc->Acquire();
+        const size_t got = disc->Read(descriptor, *entry, 0, bytes.data(), bytes.size());
+        disc->Release(descriptor);
+        return got == bytes.size();
+    }
+
+    bool PublisherFile(const std::string& name, Bytes& bytes)
+    {
+        const size_t language = name.find("_core_");
+        if (language != std::string::npos && name.find("_ffotd_") != std::string::npos && name.ends_with(".ff"))
+        {
+            if (DiscFile(name.substr(0, language) + "_core_patch.ff", bytes) && !bytes.empty() &&
+                bytes.size() <= kLargestFile)
+                return true;
+            LOGW("dw: the game has no %s_core_patch.ff to give as the fast file of the day",
+                 name.substr(0, language).c_str());
+        }
+        return false;
+    }
+#else
     bool PublisherFile(const std::string& name, Bytes& bytes)
     {
 #if defined(T_DW_WAD)
@@ -630,6 +673,7 @@ namespace
         return false;
 #endif
     }
+#endif
 
     // getPublisherFile(name), 82534778.
     void GetPublisherFile(Reader& in, Answer& answer)
@@ -648,8 +692,10 @@ namespace
         Listing listing(in);
         answer.note = listing.filter;
         if (!in.Ok()) { answer.error = kParamParseError; return; }
+#if !defined(BO3_TITLE)
         for (const char* name : { kPlaylistsFile, kSocialFile })
             if (Bytes bytes; PublisherFile(name, bytes)) listing.Add(name, 0, bytes.size(), answer);
+#endif
     }
 
     void Storage(const Player& player, uint8_t task, Reader& in, Answer& answer)
@@ -663,13 +709,19 @@ namespace
         case 6: ListPublisherFiles(in, answer); break;
         case 7: GetPublisherFile(in, answer); break;
         case 8: UpdateFile(player, in, answer); break;
-#if defined(AW_TITLE_MP)
+#if defined(AW_TITLE_MP) || defined(BO3_TITLE)
         // Advanced Warfare's library has the player's files under later
         // numbers (upload 821C4128, get 821C42A0, list 821C43E0), each with
         // a context name first, which is empty.
         case 10: in.String(kNameSize); UploadFile(player, in, answer); break;
         case 12: in.String(kNameSize); GetFile(player, in, answer); break;
         case 13: in.String(kNameSize); ListFiles(player, in, answer); break;
+#endif
+#if defined(BO3_TITLE)
+        // Black Ops III's has the publisher's files under later numbers too,
+        // with the same context name first.
+        case 20: in.String(kNameSize); ListPublisherFiles(in, answer); break;
+        case 21: in.String(kNameSize); GetPublisherFile(in, answer); break;
 #endif
         default: break;
         }
@@ -1046,6 +1098,14 @@ namespace
             Reader in(bytes + 2, size - 2);
             const uint8_t task = in.UByte8();
             if (!in.Ok()) { HangUp("sent a task with no number"); return; }
+            if (Traced())
+            {
+                // The start of the task's parameters, for reading a task nothing here answers yet.
+                char hex[3 * 96 + 1]{};
+                const size_t shown = std::min<size_t>(in.Left(), 96);
+                for (size_t i = 0; i < shown; i++) std::snprintf(hex + 3 * i, 4, "%02x ", bytes[3 + i]);
+                LOGI("dw: service %u task %u asks with %s", service, task, hex);
+            }
             Waiting& waiting = waiting_.emplace_back();
             waiting.service = service;
             waiting.task = task;
@@ -1118,7 +1178,7 @@ namespace
     };
 }
 
-#if defined(AW_TITLE_MP)
+#if defined(AW_TITLE_MP) || defined(BO3_TITLE)
 namespace
 {
     // ---- the auth server ---------------------------------------------------
@@ -1195,12 +1255,22 @@ namespace
         at += kTicketName + kSessionKeySize;   // the key: zeros, for a connection that is not encrypted
         const uint8_t serverTicket[kTicketSize]{};
 
+        // Black Ops III's reply parser (827B5F08, the same ticket) wants a
+        // second text beside the player's id, "extended_data", which it keeps
+        // (827C18C0) and nothing here gives a meaning: it is empty.
+#if defined(BO3_TITLE)
+        constexpr char kExtra[] = "{\\\"dpi\\\":\\\"%llu\\\",\\\"extended_data\\\":\\\"\\\"}";
+#else
+        constexpr char kExtra[] = "{\\\"dpi\\\":\\\"%llu\\\"}";
+#endif
+        char extra[96];
+        std::snprintf(extra, sizeof extra, kExtra, static_cast<unsigned long long>(xuid));
         char reply[1024];
         std::snprintf(reply, sizeof reply,
                       "{\"auth_task\":%u,\"code\":%u,\"iv_seed\":%u,\"client_ticket\":\"%s\","
-                      "\"server_ticket\":\"%s\",\"extra_data\":\"{\\\"dpi\\\":\\\"%llu\\\"}\"}",
+                      "\"server_ticket\":\"%s\",\"extra_data\":\"%s\"}",
                       task + 1, kAuthorised, seed, Base64(ticket, sizeof ticket).c_str(),
-                      Base64(serverTicket, sizeof serverTicket).c_str(), static_cast<unsigned long long>(xuid));
+                      Base64(serverTicket, sizeof serverTicket).c_str(), extra);
         LOGI("dw: the title logged on to the auth server");
         return reply;
     }
@@ -1210,8 +1280,13 @@ namespace
 bool online::demonware::Http(const std::string& host, const std::string& path, const std::string& body,
                              uint64_t xuid, std::string& reply)
 {
-#if defined(AW_TITLE_MP)
-    if (Served() && host.starts_with("aw-xbox360-auth3.") && path == "/auth/")
+#if defined(AW_TITLE_MP) || defined(BO3_TITLE)
+#if defined(BO3_TITLE)
+    constexpr char kAuthHost[] = "ops3-xbox360-auth3.";
+#else
+    constexpr char kAuthHost[] = "aw-xbox360-auth3.";
+#endif
+    if (Served() && host.starts_with(kAuthHost) && path == "/auth/")
     {
         reply = Authorise(body, xuid);
         return true;
@@ -1224,7 +1299,7 @@ bool online::demonware::Http(const std::string& host, const std::string& path, c
 
 bool online::demonware::Served()
 {
-#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP) || defined(T_DW_LOBBY)
+#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP) || defined(T_DW_LOBBY) || defined(BO3_TITLE)
     return online::Live();
 #else
     return false;
