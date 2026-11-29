@@ -114,15 +114,23 @@ class RumbleMotorTest {
     }
 
     @Test
-    fun aSpeedTheTitleHoldsKeepsTheMotorRunningForASecond() {
-        val run = play(listOf(0L to 0x8000), 2000)
+    fun sustainedFireKeepsTheMotorRunningUntilTheTitleLetsGo() {
+        // The Flip 2's 1.5 s burst: the heavy motor held at full speed for 1.5 s, then the fall.
+        val run = play(listOf(0L to 0xFFFF, 1500L to 0x6000, 1600L to 0), 2000)
+        for (now in 0 until 1600) assertTrue("idle at $now ms", run.running[now] > 0)
+        assertEquals(listOf(1600L), run.cancels)
+    }
+
+    @Test
+    fun aTitleThatStopsCallingIsLetGo() {
+        val until = RumbleMotor.HOLD_MILLIS + 1000
+        val run = play(listOf(0L to 0x8000), until)
         val amplitude = RumbleMotor.amplitudeOf(0x8000)
         assertTrue(run.starts.all { it.second == amplitude })
         for (now in 0 until RumbleMotor.HOLD_MILLIS.toInt()) assertTrue("idle at $now ms", run.running[now] > 0)
-        // Then it lets go: a title that stopped calling leaves the phone still.
         val last = run.starts.last().first
         assertTrue(last < RumbleMotor.HOLD_MILLIS)
-        for (now in (last + RumbleMotor.ONE_SHOT_MILLIS).toInt()..2000) assertEquals(0, run.running[now])
+        for (now in (last + RumbleMotor.ONE_SHOT_MILLIS).toInt()..until.toInt()) assertEquals(0, run.running[now])
     }
 
     @Test

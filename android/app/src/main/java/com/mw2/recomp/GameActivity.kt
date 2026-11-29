@@ -2297,6 +2297,10 @@ class GameActivity : AppCompatActivity(), NativeListener {
         NativeBridge.nativeSetPaused(true)
         overlay.releaseEverything()
         gyro.listen(false)
+        // A vibration the game was holding stops with it.
+        rumble.reset()
+        handler.removeCallbacks(rumbleTick)
+        try { vibrator?.cancel() } catch (_: Throwable) {}
         handler.removeCallbacks(statsTick)
         overlay.layout.save(this)
         // A game left in the background may be killed without another word.

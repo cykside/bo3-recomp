@@ -13,9 +13,12 @@ package com.mw2.recomp
  * applied at most every [STEP_MILLIS], the vibration already running carrying
  * on in between. A 360 motor keeps its speed until the next call; a one-shot
  * vibration ends by itself, so a speed held for longer than [ONE_SHOT_MILLIS]
- * is started again before it ends, for up to [HOLD_MILLIS] after the title
- * last changed it (a title that stops calling, paused or gone, does not leave
- * the phone buzzing).
+ * is started again before it ends: sustained fire holds the heavy motor at
+ * full speed for as long as the trigger is (1.5 s for a 1.5 s burst on the
+ * Flip 2), and the app's single 160 ms vibration left the rest of it still.
+ * The caller stops it when the game goes to the background ([reset]); a title
+ * that stops calling without that (hung) is let go [HOLD_MILLIS] after it
+ * last changed its speed.
  *
  * Pure arithmetic over times the caller gives: the caller tells [set] each
  * speed, asks [poll] what to do now, and calls again at [nextAt].
@@ -81,7 +84,7 @@ class RumbleMotor {
         const val RENEW_MILLIS = 120L
 
         /** How long a speed the title stopped changing is held for. */
-        const val HOLD_MILLIS = 1000L
+        const val HOLD_MILLIS = 10_000L
 
         const val NOTHING = -1
         const val CANCEL = 0

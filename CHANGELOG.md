@@ -5,18 +5,20 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 ## [Unreleased]
 
 ### Fixed
-- **Rumble on the phone's vibrator is a curve, not a stutter (C0031).** The
-  title sets the motors every frame, and a shot's rumble falls a little each
-  one: the app started a new 160 ms vibration for every change, 26 for one
-  M4 shot in Call of Duty 4's The Bog at 60 frames a second and about twice
-  that at 120, each stopping and restarting the motor, and a speed held
-  longer than 160 ms stopped. Now a rise starts at once, rest stops at once,
-  a fall is applied at most every 50 ms (10 vibrations for that shot), and a
-  held speed is renewed for up to a second (`RumbleMotor.kt`,
-  `RumbleMotorTest`). The title's own rumble did not change between v0.1.14
-  and v0.1.15: `MW2_RUMBLE_TRACE=1` logs every `XamInputSetState`, and the
-  same 12 shots traced with both builds' game code are the same frames and
-  speeds ([gameplay.md](docs/gameplay.md#controllers)).
+- **Rumble on the phone's vibrator follows the shot and holds through
+  sustained fire (C0031).** The title sets the motors every frame. The app
+  started a new 160 ms vibration for every change (24 for one M4 shot in
+  Call of Duty 4's The Bog on the Retroid Pocket Flip 2, each one replaced
+  17 ms in), and nothing while a speed held: a 1.5 s burst holds the heavy
+  motor at full speed for 1.5 s, and the phone vibrated for its first
+  160 ms and was still for the next 1.36 s. Now a rise starts at once, rest
+  stops at once, a fall is applied at most every 50 ms (8 vibrations for
+  that shot), and a held speed is renewed every 120 ms: the burst vibrates
+  for its whole 1.9 s on the Flip 2. A pause cancels it (`RumbleMotor.kt`,
+  `RumbleMotorTest`). The same in v0.1.14: the title's own rumble did not
+  change between v0.1.14 and v0.1.15 (`MW2_RUMBLE_TRACE=1` logs every
+  `XamInputSetState`; the same 12 shots traced with both builds' game code
+  are the same frames and speeds, [gameplay.md](docs/gameplay.md#controllers)).
 - **Black Ops III no longer writes past the end of a reservation.** Its
   console library's heap counts its blocks from 64 KB boundaries and wrote
   two bytes past its 704 KB reservation, into whatever lay behind it (in

@@ -147,8 +147,12 @@ On Android the runtime passes on a change of either speed only, and the app
 drives the phone's vibrator from the faster motor (`RumbleMotor.kt`): a rise
 starts a vibration at once, rest cancels at once, a fall is applied at most
 every 50 ms with the running vibration carrying on in between, and a held
-speed is started again before its 160 ms vibration ends, for up to a second
-after the title last changed it.
+speed is started again before its 160 ms vibration ends. Sustained fire holds
+the heavy motor at full speed as long as the trigger is held (1.5 s for a
+1.5 s burst in The Bog on the Flip 2), where the single 160 ms vibration of
+the app before left the phone still for the rest. A pause cancels the
+vibration; a title that stops calling without one is let go 10 s after it
+last changed its speed.
 
 ## Signing in
 
