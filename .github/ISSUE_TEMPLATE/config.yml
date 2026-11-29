@@ -1,6 +1,7 @@
 # Issues are filed with one of the two forms here (bug-report.yml,
 # performance-report.yml); each asks for the app's log. The same file is in
-# all five public repositories (tools/release/release.py keeps .github), and
+# every public repository (tools/release/release.py keeps .github; the lines
+# marked bo3 only in Black Ops III's), and
 # a contact link cannot be relative, so each game's FAQ is named.
 blank_issues_enabled: false
 contact_links:

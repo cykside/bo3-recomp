@@ -7,7 +7,7 @@ A native Android port of *Call of Duty: Black Ops III*, recompiled from
 in one app. It is not an emulator and nothing is streamed: the console's code
 is translated ahead of time by [XenonRecomp](https://github.com/hedge-dev/XenonRecomp)
 and compiled for your device, with a small runtime standing in for the console
-(Vulkan graphics, audio, controllers). It is the newest of the five ports and
+(Vulkan graphics, audio, controllers). It is the newest of the ports and
 the least played: **read [Known limits](#known-limits) before you start**.
 
 > **Unofficial fan project.** Not affiliated with or endorsed by Activision,
@@ -55,11 +55,11 @@ No PC is needed to build, but you need two things off your own Xbox 360:
    **CONTINUE WITHOUT DLC** or add more, then **PLAY**. **PLAY** starts the
    multiplayer; **ZOMBIES** is under *Play options*.
 
-| 2. Pick your disc image | 3. Add your title update | 4. Build the game |
+| Step 1: your disc image | Step 2: your title update | Step 3: the build |
 |---|---|---|
 | ![Step 1 of the setup: Pick your disc image](docs/images/readme/bo3-setup-1.png) | ![Step 2 of the setup: Add your title update, with what is still needed](docs/images/readme/bo3-setup-2.png) | ![Step 3 of the setup: Build the game, with one progress bar](docs/images/readme/bo3-setup-3.png) |
 
-| 5. Optional: your map packs | 5. Play |
+| Step 4: your map packs (optional) | Ready to play |
 |---|---|
 | ![Step 4 of the setup: Optional: add your map packs](docs/images/readme/bo3-setup-4.png) | ![The setup's last screen: Ready to play, with the button Play](docs/images/readme/bo3-setup-5.png) |
 
@@ -68,7 +68,7 @@ does it by itself in the background, or the large button says **UPDATE THE
 GAME**; nothing is asked for again.
 
 Once the game is built you can uninstall **CoD recompilation build tools**
-in Android Settings to save space. All five ports share it: uninstall it only
+in Android Settings to save space. All the ports share it: uninstall it only
 when none of them is building. If a later update needs the game built again,
 the app downloads the tools again and Android asks you to install them.
 
