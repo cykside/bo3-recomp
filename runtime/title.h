@@ -278,6 +278,7 @@
 #define T_DATA_LiveErrorText    0x83A0E430u
 #define T_DATA_LiveErrorPending 0x8358FC97u
 #define T_LIVE_ERROR_ROOM       0x400u
+#define T_Live_VerifySignedFile 8256A100  // the multiplayer's below
 #define T_D3D_Present          826EAD10   // the one caller of VdSwap
 #define T_D3D_ArenaWait        826F0530
 #define T_DEV_PresentInterval  14000u     // the flip packet writer, sub_826EA850
@@ -353,6 +354,13 @@
 #define T_DATA_LiveErrorText    0x839CB878u
 #define T_DATA_LiveErrorPending 0x8355EAAEu
 #define T_LIVE_ERROR_ROOM       0x400u
+// The publisher's signed files (live_storage_pub.cpp): (type, text, size),
+// the one user of "Failed to verify file type %i". The playlists, the message
+// of the day and the featured cards each come as a line -- six characters,
+// then an ECDSA signature in base64 -- and the text after it; the signature
+// is over the text's Tiger hash, checked against a 192-bit key in the
+// executable (82AF924C). It answers where the text starts, or 0.
+#define T_Live_VerifySignedFile 8256B550
 // Cbuf_AddText(local client, text): the "p<digit> " prefix parse (112, 80,
 // 48, 32) the other titles' have, then the text appended to the client's
 // buffer; "exec %s\n" and the button configurations are queued through it.

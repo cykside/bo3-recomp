@@ -6,6 +6,7 @@
 #include "objects.h"
 #include "../guest.h"
 #include "../log.h"
+#include "../platform.h"
 
 #include <algorithm>
 #include <atomic>
@@ -51,7 +52,8 @@ PPC_FUNC(__imp__XamShowMessageBoxUI)
 
 PPC_FUNC(__imp__KeBugCheck)
 {
-    LOGE("KeBugCheck(0x%X) -- the title stopped itself", ctx.r3.u32);
+    LOGE("KeBugCheck(0x%X) -- the title stopped itself (called from %08X)", ctx.r3.u32, uint32_t(ctx.lr));
+    platform::PrintBacktrace("KeBugCheck");
     kernel::ReportUnimplemented();
     std::exit(4);
 }
