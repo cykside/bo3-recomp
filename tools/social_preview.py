@@ -28,6 +28,10 @@ GAMES = [
     ('aw', 'AW', 'Call of Duty: Advanced Warfare', 'aw-recomp', (226, 120, 100)),
 ]
 
+# The frame rates a game's README measured, where they are not the line below.
+FPS = {
+}
+
 
 def font(name, size):
     return ImageFont.truetype(os.path.join(FONTS, name), size * S)
@@ -98,7 +102,7 @@ def make(short, name, full, repo, accent, out):
            font=font('BarlowSemiCondensed-Regular.ttf', 30), fill=GREY)
 
     chip = font('BarlowCondensed-Medium.ttf', 34)
-    said = 'AYN Thor 115-119 FPS   ·   Retroid Pocket Flip 2 about 60 FPS'
+    said = FPS.get(short, 'AYN Thor 115-119 FPS   ·   Retroid Pocket Flip 2 about 60 FPS')
     wide = d.textlength(said, font=chip) / S + 36
     d.rounded_rectangle([70 * S, 500 * S, (70 + wide) * S, 556 * S], radius=10 * S, outline=accent, width=2 * S)
     d.text((88 * S, 507 * S), said, font=chip, fill=WHITE)
