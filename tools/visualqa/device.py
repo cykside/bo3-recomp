@@ -188,11 +188,16 @@ class Device:
         return self.shell(f"[ -e '{path}' ] && echo yes").strip() == "yes"
 
     def disc_image(self, game, names):
-        """The first of a game's disc images that is in the phone's Download folder."""
+        """The first of a game's disc images that is in the phone's Download folder, or in a memory card's."""
         for name in names:
             path = f"/sdcard/Download/{name}"
             if self.has(path):
                 return path
+        # A phone whose own storage has no room for another image keeps it on the card.
+        for name in names:
+            found = self.shell(f"ls -d /storage/*-*/Download/'{name}' 2>/dev/null").splitlines()
+            if found and found[0].startswith("/storage/"):
+                return found[0].strip()
         return None
 
     def install(self, game, apks):
