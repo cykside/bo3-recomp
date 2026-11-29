@@ -153,10 +153,10 @@ add_executable(pwl-readback-shader-test
 target_include_directories(pwl-readback-shader-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME pwl-readback-shader COMMAND pwl-readback-shader-test)
 
-# ---- a vertex shader's position starts defined and clipped ----------------
-# A program that exports no position left it undefined, which a driver folds to
-# a NaN, and a Mali's compiler before r38 aborts the process on one (aw-recomp
-# #2): checked on the translator's module.
+# ---- a NaN vertex position is clipped where asked --------------------------
+# A title computes a NaN position to throw a vertex away; a Mali's compiler at
+# r32p1 aborts the process on the constant NaN it folds to (aw-recomp #2).
+# With finitePosition the module clips it; without, it is what it was.
 add_executable(vertex-position-test
     "${CMAKE_CURRENT_SOURCE_DIR}/vertex_position_test.cpp"
     "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"

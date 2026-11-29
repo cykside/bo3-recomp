@@ -16,7 +16,7 @@ The microcode is what MW2_DUMP_SHADERS and zone-shaders --dump write
 (vertex_<hash>.ucode / pixel_<hash>.ucode). Each is translated the ways the
 runtime gives a device (pipeline.cpp, CreateDevice):
 
-    vertex            the one vertex module
+    vertex            the one vertex module (a Mali's: --finite-position)
     subgroup-arena    pixel: one record a subgroup, float constants in the arena
     subgroup-uniform  pixel: one record a subgroup, float constants a uniform block
     pixel-uniform     pixel: a record a pixel (no fragment subgroup ballot),
@@ -37,7 +37,7 @@ import subprocess
 import sys
 
 VARIANTS = {
-    "vertex": [],
+    "vertex": ["--finite-position"],
     "subgroup-arena": [],
     "subgroup-uniform": ["--uniform-constants"],
     "pixel-uniform": ["--pixel-records", "--uniform-constants"],

@@ -165,13 +165,17 @@ namespace shader
     // shader reads the record's bindings::kRecordScaled.
     // `readBack`: the slots a pixel program is to undo the console's gamma
     // curve in (Translation::readBack).
+    // `finitePosition`: a vertex program's position with a NaN in it becomes
+    // one far outside the clip volume before the window transform, so that no
+    // driver compiles a constant NaN position (a Mali's aborts on one,
+    // aw-recomp #2). Off, the module is what it was without the option.
     Translation Translate(Type type, const uint32_t* words, size_t count, bool scaled = false,
                           PixelRecord record = PixelRecord::Subgroup,
                           PixelConstants constants = PixelConstants::Arena,
                           VertexOrder order = VertexOrder::Guest,
                           VertexArena arena = VertexArena::Storage,
                           PixelArena pixels = PixelArena::Storage,
-                          uint32_t readBack = 0);
+                          uint32_t readBack = 0, bool finitePosition = false);
 
     std::string Describe(const Translation& result);
 }

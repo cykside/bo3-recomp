@@ -33,22 +33,28 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   System Link game created and Backlot loaded; through the relay, a second
   copy listed the first's System Link game, joined, and both spawned in one
   Team Deathmatch.
-- **A vertex program that exports no position no longer leaves it
-  undefined (aw-recomp #2; not confirmed on a Mali).** The translator
-  zeroed a vertex shader's interpolators and point size and not its
-  position, which the window transform at the end reads: a memory-export
-  program (it draws as a point list, and its writes are dropped) went to the
-  driver with a NaN position. A Mali-G610 at driver r32p1 (Dimensity 8100)
-  aborted the whole process on it, "LLVM ERROR: Cannot select ... In
-  function __start__position_shader", on the vertex program
-  798D0AC0CE591FE9 that Advanced Warfare, Modern Warfare 2 and Modern
-  Warfare 3 share (Mesa's dump of that module shows the position as a
-  constant `(nan, nan, nan, nan)`); the black screen and "not responding"
-  the player described fit that abort. The position now starts defined and
-  clipped, far outside the clip volume (`shader_translator.cpp`, `vertex-position` test),
-  in the programs with no export to the position only: every other program
-  is translated word for word as before.
-  Nobody here has a Mali-G610: what was checked is the module, not a phone.
+- **A fix for the Mali-G610 black screen, untested on a Mali phone
+  (aw-recomp #2).** A Mali-G610 at driver r32p1 (Dimensity 8100) aborted the
+  whole process, "LLVM ERROR: Cannot select ... In function
+  __start__position_shader", building the vertex program 798D0AC0CE591FE9
+  that Advanced Warfare, Modern Warfare 2 and Modern Warfare 3 share; the
+  black screen and "not responding" the player described fit that abort.
+  The program sets r0.x to the largest float and exports the square root of
+  its negative to the position: a NaN the game makes on purpose to throw the
+  vertex away, which Mesa's dump of the module shows folded to a constant
+  `(nan, nan, nan, nan)`. On a Mali (vendor 0x13B5) the vertex shaders now
+  turn a position with a NaN in any component into one far outside the clip
+  volume before the window transform, tested on the bits so that no
+  fast-math rule can drop the test (`shader::Translate`'s `finitePosition`,
+  `vk::pipeline::FinitePosition`; `MW2_FINITE_POSITION=0|1` says otherwise,
+  either way; `translate-shader --finite-position`, and the `vertex` variant of
+  `tools/malioc_shaders.py`, give a Mali's module). Every other GPU gets the
+  modules it had, word for word: every captured vertex shader of Modern
+  Warfare 2, Call of Duty 4, Advanced Warfare and Black Ops III
+  translates to the same SPIR-V as before with the option off
+  (`vertex-position` test for the option itself). Nobody here has a
+  Mali-G610: what was checked is the module and PC runs with the option forced
+  on, not a phone.
 - **A failed driver self-test names every pixel that was wrong**, not the
   first (`selftest.cpp`). A Galaxy A35's own Mali-G68 driver (r38p1) failed
   "white blended over red came out #000000" and the log could not say whether

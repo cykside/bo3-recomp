@@ -44,7 +44,7 @@ namespace spirv
         VectorTimesScalar = 142, Dot = 148,
         Any = 154, All = 155,
         LogicalOr = 166, LogicalAnd = 167, LogicalNot = 168, Select = 169,
-        IEqual = 170, INotEqual = 171, SGreaterThan = 173,
+        IEqual = 170, INotEqual = 171, UGreaterThan = 172, SGreaterThan = 173,
         SGreaterThanEqual = 174, SLessThan = 177, SLessThanEqual = 178,
         FOrdEqual = 180, FOrdNotEqual = 182, FOrdLessThan = 184,
         FOrdGreaterThan = 186, FOrdLessThanEqual = 188,
