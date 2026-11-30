@@ -136,6 +136,12 @@ enum class Title(val library: String, val executable: String) {
          */
         val hasDetailBias: Boolean = isMw2 && BuildConfig.MW2_TU == "tu0"
 
+        /**
+         * The titles whose depth of field the app can turn off (MW2_DOF),
+         * and with it the Lowest graphics preset: those it was measured in.
+         */
+        val hasDepthOfFieldSwitch: Boolean = false
+
         /** The title an executable's name on the disc belongs to, if this app carries it. */
         fun forExecutable(name: String): Title? = carried.firstOrNull { it.executable == name }
     }

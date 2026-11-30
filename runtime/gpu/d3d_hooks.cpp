@@ -236,12 +236,43 @@ namespace
         if (why) LOGI("shadows: the sun casts none (sm_enable 0): %s", why);
         else LOGI("shadows: the sun casts them again (sm_enable 1)");
     }
+
+    // MW2_DOF=0: no depth of field (the title's r_dof_enable 0), which
+    // takes its blur passes out of the frame; unset and 1 leave it the
+    // title's. Said like the shadows: once the title presents, and again
+    // when the app's menu gives the switch another value
+    // (live::SetDepthOfField).
+    std::atomic<int> g_dofAsked{ kUnread };
+
+    void DepthOfField()
+    {
+#if !defined(BO3_TITLE)   // its console is not reached (WhyNoShadows)
+        static std::atomic<bool> told{ true };   // the title starts with it
+        int asked = g_dofAsked.load(std::memory_order_relaxed);
+        if (asked == kUnread)
+        {
+            const int given = env::Text("MW2_DOF") && !env::Flag("MW2_DOF") ? 0 : 1;
+            // A value set while this read the switch is the newer of the two.
+            if (g_dofAsked.compare_exchange_strong(asked, given, std::memory_order_relaxed)) asked = given;
+        }
+        const bool on = asked != 0;
+        if (told.exchange(on, std::memory_order_relaxed) == on) return;
+        console::RunNow(on ? "r_dof_enable 1" : "r_dof_enable 0");
+        if (on) LOGI("depth of field: the title's again (r_dof_enable 1)");
+        else LOGI("depth of field: none (r_dof_enable 0): MW2_DOF=0");
+#endif
+    }
 }
 
 void live::SetSunShadows(int asked)
 {
     g_shadowsAsked.store(asked < 0 ? kUnset : asked ? 1 : 0, std::memory_order_relaxed);
     adaptive::PlayerSetShadows(asked < 0);
+}
+
+void live::SetDepthOfField(bool on)
+{
+    g_dofAsked.store(on ? 1 : 0, std::memory_order_relaxed);
 }
 
 // D3D9's present. Its frame is retired the way the console retires it: the
@@ -253,6 +284,7 @@ GUEST_HOOK(T_D3D_Present)
     Pace(ctx.r3.u32);
     Shadows();
     live::DetailAtPresent();
+    DepthOfField();
     weapon_timing::Frame();
     GUEST_ORIG(T_D3D_Present)(ctx, base);
     HoldToLimit();

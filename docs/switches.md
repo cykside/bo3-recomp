@@ -21,16 +21,17 @@ the launcher looks for Steam's copy once a run and writes the line when it finds
 ([maps.md](maps.md#inputs)).
 
 A switch is read once, at the start of a run. The Android app's in-game menu
-gives seven of them another value under a running title, without writing the
+gives eight of them another value under a running title, without writing the
 environment (`runtime/live_options.h`, [android.md](android.md#the-menu-over-the-game-gamemenukt)):
-`MW2_FPS_LIMIT`, `MW2_FPS_AUTO`, `MW2_SHADOWS`, `MW2_FOV`, `MW2_LOD_BIAS`,
-`MW2_TEXTURE_BUDGET_MB` and `MW2_SHARPEN`.
+`MW2_FPS_LIMIT`, `MW2_FPS_AUTO`, `MW2_SHADOWS`, `MW2_DOF`, `MW2_FOV`,
+`MW2_LOD_BIAS`, `MW2_TEXTURE_BUDGET_MB` and `MW2_SHARPEN`.
 
 The Android app's graphics presets and its Advanced page (Settings → Graphics,
 [android.md](android.md#graphics-settings-the-presets-the-advanced-page-and-the-counter-graphicspresetskt-prefskt))
 are values of these switches and nothing beside them: `MW2_FPS_LIMIT` with
 `MW2_FPS_AUTO` and `MW2_FPS_STEPS` (frame-rate limit), `MW2_SHADOWS` (sun
-shadows), `MW2_SCALE` (render multiplier), and for dynamic resolution
+shadows), `MW2_DOF` (depth of field, where the app has the row),
+`MW2_SCALE` (render multiplier), and for dynamic resolution
 nothing (On, the runtime's default), `MW2_SCENE_DYNAMIC=0` with
 `MW2_SCENE=console` (Off) or `MW2_SCENE_SHARE=70` (Always smaller). The
 resolution scale is the size of the app's surface, which no switch names.
@@ -182,6 +183,7 @@ walking to it.
 | `MW2_PRESENT_MODE=mailbox\|relaxed\|immediate` | | how the swapchain queues frames, where the surface offers that mode; unset, or a mode it does not offer, is FIFO, which the display's pacing is built on. For measuring against it: MAILBOX on an AYN Thor let the title draw 122 frames a second for the 120 shown ([android.md](android.md#adreno-7xx-snapdragon-8-gen-2-class)) |
 | `MW2_SHARPEN=<1 to 100>` | R | the frame is drawn into the window through a sharpening filter (FSR 1's RCAS) instead of copied linearly, at that strength in percent of the filter's most; unset or 0 copies it. A third to half a millisecond of GPU a frame at 1920x1080 on an Adreno 650 or 740. The Android app's Sharpening setting (Graphics) sets it, off by default, and makes its surface the screen's full size while it is on ([rendering.md](rendering.md#sharpening-on-the-way-to-the-window)) |
 | `MW2_SHADOWS=0\|1` | R | 0: the sun casts no shadows (the title's `sm_enable 0`, said at its first present), which takes the shadow maps' passes and resolves out of the frame; 1: it casts them. Unset is 1, except under Android, where it is measured (`MW2_ADAPTIVE`): off until thirty seconds of play have held their rate with the chip under 55% and the renderer's thread under 60% of a frame's time, and off again when four seconds come late with them or the scene is about to be drawn smaller. The Android app's Sun shadows setting (Graphics) leaves it unset, or gives 1 or 0 ([android.md](android.md#what-a-device-is-given-and-what-it-is-measured-for)) |
+| `MW2_DOF=0` | R | no depth of field: the title's `r_dof_enable 0`, said at its first present like `MW2_SHADOWS`, which takes its blur passes out of the frame; unset and 1 leave it the title's. The Android app gives it where it has a Depth of field row (`Title.hasDepthOfFieldSwitch`), which the Lowest preset turns off. Not Black Ops III, whose console is not reached |
 | `MW2_ADAPTIVE=0\|1` | R | 1: the run follows what the device sustains (`runtime/adaptive.h`): the sun's shadows where `MW2_SHADOWS` is unset, and the frame rate where `MW2_FPS_AUTO` is set, from two-second windows of play -- frames a second, the graphics chip's time a frame at its fastest clock, the renderer's thread's time. Every change is a line of the log (`adaptive:`), and a line a minute sums the play up (`performance:`). Unset is 1 under Android and 0 elsewhere; 0 keeps the sun's shadows on and the rate where it was put |
 | `MW2_FPS_AUTO=1` | R | with `MW2_ADAPTIVE`: `MW2_FPS_LIMIT` is where the run starts, and it is held to a slower one of `MW2_FPS_STEPS` after ten seconds in a row under nine tenths of its rate with the scene already at its smallest (or the chip not what is late) -- the slowest step that gives up no more than 12% of what was being drawn, so 62 frames a second under 120 become 60 and 85 stay -- and to the faster step again after thirty seconds with the chip and the renderer's thread under 70% of that step's frame, tried again after one minute, two, four when it does not hold. The display is asked for the held rate's own mode where the chip was what was late, and keeps its fastest mode where the processor was; with or without this switch a display in a slower mode is asked for its fastest again once the sound has broken up there ([android.md](android.md#what-a-device-is-given-and-what-it-is-measured-for)). The Android app sets it while the player has chosen no FPS limit (Auto) |
 | `MW2_FPS_STEPS=<n>,<n>,...` | R | the rates `MW2_FPS_AUTO` may hold a run to. The Android app gives the limit, and under it every rate the screen has a mode for and the half of each, down to 30 (120, 60, 30 on a 120 Hz panel that also runs at 60). Unset: the limit and its halves down to 30 |

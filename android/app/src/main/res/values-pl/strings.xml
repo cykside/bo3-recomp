@@ -221,6 +221,11 @@
     <string name="sun_shadows_hint">Cienie rzucane przez słońce kosztują piątą część klatki lub więcej. Auto włącza je tam, gdzie pół minuty gry utrzymało liczbę klatek z zapasem; Wł. zostawia je kosztem niższej liczby klatek; Wył. nigdy ich nie rysuje.</string>
     <string name="small_gpu">Tryb małego układu graficznego: %1$s</string>
     <string name="small_gpu_hint">Dla telefonów i konsol przenośnych z małym układem graficznym. Gra rysuje mniejszy obraz, razem z menu i HUD-em, a ekran go powiększa: jest łagodniejszy i szybszy. Auto włącza go dla układu Mali z jednym lub dwoma rdzeniami. Działa od następnego uruchomienia gry.</string>
+    <string name="depth_of_field">Głębia ostrości: %1$s</string>
+    <string name="depth_of_field_hint">Rozmycie tego, co jest poza ostrością. Wył. je usuwa: milisekunda lub dwie czasu układu graficznego na klatkę tam, gdzie scena go używa, i ostrzejsze tło.</string>
+    <string name="menu_depth_of_field">Głębia ostrości</string>
+    <string name="preset_lowest">Najniższe</string>
+    <string name="preset_lowest_line">Bez cieni słońca, bez głębi ostrości i z mniejszą sceną 3D, przy najwyższej liczbie klatek, jaką utrzymuje to urządzenie: dla urządzeń, dla których pozostałe ustawienia to za dużo.</string>
     <string name="sharpening">Wyostrzanie: %1$d%%</string>
     <string name="sharpening_off">Wyostrzanie: wył.</string>
     <string name="sharpening_hint">Wyostrza obraz przy powiększaniu do rozmiaru ekranu, odzyskując część szczegółów rozmytych przez powiększenie. Ustaw 80–100% i uzyskasz obraz najbliższy temu w natywnej rozdzielczości ekranu. Gra jest wtedy wyświetlana w pełnej rozdzielczości ekranu niezależnie od skali rozdzielczości. Kosztuje od jednej trzeciej do połowy milisekundy pracy układu graficznego na klatkę, czyli kilka klatek na sekundę, gdy układ jest już na granicy.</string>

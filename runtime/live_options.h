@@ -13,6 +13,8 @@ namespace live
     // Android is what the frames are measured to have room for
     // (gpu/d3d_hooks.cpp, adaptive.h).
     void SetSunShadows(int asked);
+    // MW2_DOF: whether the title blurs by depth (gpu/d3d_hooks.cpp).
+    void SetDepthOfField(bool on);
     // MW2_FOV in degrees (field_of_view.cpp). False in a title whose view
     // has not been located, which keeps the console's.
     bool SetFieldOfView(double degrees);

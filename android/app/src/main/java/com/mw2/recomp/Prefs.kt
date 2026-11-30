@@ -253,6 +253,16 @@ class Prefs(context: Context) {
         get() = store.getInt(KEY_SMALL_GPU, 0).coerceIn(0, 2)
         set(value) = store.edit().putInt(KEY_SMALL_GPU, value.coerceIn(0, 2)).apply()
 
+    /**
+     * Whether the title blurs what is out of focus (MW2_DOF, the title's
+     * r_dof_enable): on, the console's picture, unless the player or the
+     * Lowest preset turned it off. Always on where the title has no switch
+     * for it (Title.hasDepthOfFieldSwitch).
+     */
+    var depthOfField: Boolean
+        get() = !Title.hasDepthOfFieldSwitch || store.getBoolean(KEY_DEPTH_OF_FIELD, true)
+        set(value) = custom().putBoolean(KEY_DEPTH_OF_FIELD, value).apply()
+
     // ---- the presets --------------------------------------------------------
 
     /**
@@ -264,7 +274,8 @@ class Prefs(context: Context) {
     val graphicsPreset: Int
         get() {
             val saved = store.getInt(KEY_PRESET, -1)
-            if (saved in GraphicsPresets.AUTOMATIC..GraphicsPresets.CUSTOM) return saved
+            val last = if (Title.hasDepthOfFieldSwitch) GraphicsPresets.LOWEST else GraphicsPresets.CUSTOM
+            if (saved in GraphicsPresets.AUTOMATIC..last) return saved
             return GraphicsPresets.matching(advancedValues())
         }
 
@@ -287,7 +298,10 @@ class Prefs(context: Context) {
             val own = advancedValues()
             edit.putString(
                 KEY_CUSTOM,
-                listOf(own.resolution, own.fpsLimit, own.sunShadows, own.renderScale, own.scene).joinToString(","),
+                listOf(
+                    own.resolution, own.fpsLimit, own.sunShadows, own.renderScale, own.scene,
+                    if (own.depthOfField) 1 else 0,
+                ).joinToString(","),
             )
         }
         (if (preset == GraphicsPresets.CUSTOM) keptCustom() else GraphicsPresets.values(preset))?.let { put(edit, it) }
@@ -297,12 +311,18 @@ class Prefs(context: Context) {
     /** The Advanced page's settings as they are now. */
     private fun advancedValues() = GraphicsPresets.Values(
         Math.round(resolutionScale * 100f), if (fpsFollowsDevice) 0 else fpsLimit, sunShadows, renderScale, scene,
+        depthOfField,
     )
 
-    /** What the player had set by hand when Custom was last left; null when it never was. */
+    /**
+     * What the player had set by hand when Custom was last left; null when
+     * it never was. Five numbers from a version older than the depth of
+     * field's switch, which had it on.
+     */
     private fun keptCustom(): GraphicsPresets.Values? {
         val kept = store.getString(KEY_CUSTOM, "").orEmpty().split(',').mapNotNull { it.toIntOrNull() }
-        return if (kept.size == 5) GraphicsPresets.Values(kept[0], kept[1], kept[2], kept[3], kept[4]) else null
+        if (kept.size != 5 && kept.size != 6) return null
+        return GraphicsPresets.Values(kept[0], kept[1], kept[2], kept[3], kept[4], kept.getOrElse(5) { 1 } != 0)
     }
 
     private fun put(edit: SharedPreferences.Editor, values: GraphicsPresets.Values) {
@@ -310,6 +330,7 @@ class Prefs(context: Context) {
             .putInt(KEY_SUN_SHADOWS, values.sunShadows)
             .putInt(KEY_RENDER_SCALE, values.renderScale)
             .putInt(KEY_SCENE, values.scene)
+            .putBoolean(KEY_DEPTH_OF_FIELD, values.depthOfField)
             .putBoolean(KEY_CAP_FOLLOWS_SCREEN, true)
         if (values.fpsLimit == 0) edit.remove(KEY_FPS_LIMIT) else edit.putInt(KEY_FPS_LIMIT, values.fpsLimit)
     }
@@ -383,6 +404,7 @@ class Prefs(context: Context) {
         "FPS limit " + (if (fpsFollowsDevice) "auto (starts at $fpsLimit, may go to one of ${fpsSteps.joinToString("/")})"
         else "$fpsLimit (chosen)") +
             ", sun shadows " + arrayOf("auto (measured)", "on (chosen)", "off (chosen)")[sunShadows] +
+            (if (Title.hasDepthOfFieldSwitch) ", depth of field ${if (depthOfField) "on" else "off (chosen)"}" else "") +
             ", field of view $fov",
         "texture memory " + (if (textureBudgetMB > 0) "$textureBudgetMB MB (chosen)" else "auto") +
             ", shaders " + (if (prewarmAllShaders) "all compiled at the start" else "compiled as play goes") +
@@ -1029,6 +1051,7 @@ class Prefs(context: Context) {
         private const val KEY_RESOLUTION = "resolutionScale"
         private const val KEY_RENDER_SCALE = "renderScale"
         private const val KEY_SCENE = "scene"
+        private const val KEY_DEPTH_OF_FIELD = "depthOfField"
         private const val KEY_PRESET = "graphicsPreset"
         /** The Advanced page's five settings as the player last set them by hand (choosePreset). */
         private const val KEY_CUSTOM = "graphicsCustom"

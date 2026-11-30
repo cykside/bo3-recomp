@@ -250,6 +250,11 @@
     <string name="sun_shadows_hint">The shadows the sun casts cost a fifth or more of a frame. Auto has them where half a minute of play held its frame rate with room to spare; On keeps them at a lower frame rate; Off never draws them.</string>
     <string name="small_gpu">Small graphics chip mode: %1$s</string>
     <string name="small_gpu_hint">For phones and handhelds with a small graphics chip. The game draws a smaller picture, its menus and HUD included, and the screen enlarges it: softer, and faster. Auto turns it on for a Mali chip with one or two cores. It takes effect the next time the game starts.</string>
+    <string name="depth_of_field">Depth of field: %1$s</string>
+    <string name="depth_of_field_hint">The game\'s blur of what is out of focus. Off takes it away: a millisecond or two of the graphics chip\'s time a frame where a scene uses it, and a sharper background.</string>
+    <string name="menu_depth_of_field">Depth of field</string>
+    <string name="preset_lowest">Lowest</string>
+    <string name="preset_lowest_line">No sun shadows, no depth of field and a smaller 3D scene, at the fastest frame rate this device keeps: for a device the other presets are too much for.</string>
     <string name="sharpening">Sharpening: %1$d%%</string>
     <string name="sharpening_off">Sharpening: off</string>
     <string name="sharpening_hint">Sharpens the picture as it is enlarged to the screen, which gives back some of the detail the enlarging blurs; 80 to 100% is nearest a picture drawn at the screen\'s own size. The game is then shown at the screen\'s full resolution whatever the resolution scale says. It costs a third to half a millisecond of the graphics chip\'s time a frame: a few frames a second where the chip is already at its limit.</string>

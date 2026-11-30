@@ -18,6 +18,13 @@ object GraphicsPresets {
     const val BEST = 3
     /** The Advanced page as the player left it. */
     const val CUSTOM = 4
+    /**
+     * Everything measured to cost the graphics chip off, at whatever frame
+     * rate the device then keeps: offered where the title has a switch for
+     * its depth of field (Title.hasDepthOfFieldSwitch). After Custom, so the
+     * numbers an older install saved keep their meaning.
+     */
+    const val LOWEST = 5
 
     /** The 3D scene follows the load: drawn smaller while the graphics chip is late (MW2_SCENE_DYNAMIC). */
     const val SCENE_FOLLOWS = 0
@@ -37,7 +44,8 @@ object GraphicsPresets {
      * The Advanced page's settings but the driver, which no preset chooses:
      * the screen's share the picture is made at in percent, the frame-rate
      * limit (0: the runtime's, from the screen's rate), the sun's shadows,
-     * the render multiplier and the 3D scene.
+     * the render multiplier, the 3D scene and the title's depth of field
+     * (MW2_DOF), which only Lowest takes away.
      */
     data class Values(
         val resolution: Int,
@@ -45,6 +53,7 @@ object GraphicsPresets {
         val sunShadows: Int,
         val renderScale: Int,
         val scene: Int,
+        val depthOfField: Boolean = true,
     )
 
     /**
@@ -60,6 +69,11 @@ object GraphicsPresets {
         BATTERY -> Values(70, 30, SHADOWS_OFF, 1, SCENE_SMALLER)
         BALANCED -> Values(70, 60, SHADOWS_AUTO, 1, SCENE_FOLLOWS)
         BEST -> Values(100, 0, SHADOWS_ON, if (twice) 2 else 1, SCENE_WHOLE)
+        // The sun's shadows and the depth of field are the two of the
+        // title's own settings that were measured to spare the chip, and
+        // half the scene's pixels the runtime's; no frame-rate limit of its
+        // own, since it is for a device that does not reach one.
+        LOWEST -> Values(70, 0, SHADOWS_OFF, 1, SCENE_SMALLER, depthOfField = false)
         else -> null
     }
 
@@ -68,7 +82,7 @@ object GraphicsPresets {
      * Automatic for one nobody changed, Custom for any the table has not got.
      */
     fun matching(values: Values): Int =
-        listOf(AUTOMATIC, BATTERY, BALANCED, BEST).firstOrNull { values(it) == values } ?: CUSTOM
+        listOf(AUTOMATIC, BATTERY, BALANCED, BEST, LOWEST).firstOrNull { values(it) == values } ?: CUSTOM
 
     /** The preset in English, for the log and the reports. */
     fun name(preset: Int): String = when (preset) {
@@ -76,6 +90,7 @@ object GraphicsPresets {
         BATTERY -> "battery saver"
         BALANCED -> "balanced"
         BEST -> "best looking"
+        LOWEST -> "lowest"
         else -> "custom"
     }
 

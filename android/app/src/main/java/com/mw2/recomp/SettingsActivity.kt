@@ -40,9 +40,10 @@ class SettingsActivity : AppCompatActivity() {
     private val tabButtons = mutableListOf<Button>()
     private val tabPages = mutableListOf<android.view.View>()
 
-    /** The presets' buttons, in GraphicsPresets' order. */
+    /** The presets' buttons, in GraphicsPresets' order: Lowest, the last, is shown above Custom. */
     private val presetButtons = intArrayOf(
         R.id.preset_automatic, R.id.preset_battery, R.id.preset_balanced, R.id.preset_best, R.id.preset_custom,
+        R.id.preset_lowest,
     )
 
     /** The limits the frame-rate slider stops at after Auto (Prefs.fpsLimits), as last shown. */
@@ -602,8 +603,8 @@ class SettingsActivity : AppCompatActivity() {
      */
     private fun bindGraphics() {
         onBackPressedDispatcher.addCallback(this, backFromAdvanced)
-        val names = resources.getStringArray(R.array.preset_names)
-        val lines = resources.getStringArray(R.array.preset_lines)
+        val names = resources.getStringArray(R.array.preset_names) + getString(R.string.preset_lowest)
+        val lines = resources.getStringArray(R.array.preset_lines) + getString(R.string.preset_lowest_line)
         presetButtons.forEachIndexed { preset, id ->
             val text = android.text.SpannableString(names[preset] + "\n" + lines[preset])
             val from = names[preset].length + 1
@@ -676,6 +677,23 @@ class SettingsActivity : AppCompatActivity() {
                 showFpsLimit()
             }
         })
+        val depthOfFieldLabel: TextView = findViewById(R.id.depth_of_field_label)
+        val depthOfField: SeekBar = findViewById(R.id.depth_of_field)
+        depthOfField.max = 1                      // off, on
+        depthOfField.setOnSeekBarChangeListener(object : Simple() {
+            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                depthOfFieldLabel.text = depthOfFieldText(value == 1)
+                if (!fromUser) return
+                prefs.depthOfField = value == 1
+                showPreset()
+            }
+        })
+        // The row and the preset that turns it off, where the title has the switch (Title.hasDepthOfFieldSwitch).
+        if (!Title.hasDepthOfFieldSwitch) {
+            listOf(R.id.depth_of_field_label, R.id.depth_of_field, R.id.depth_of_field_hint, R.id.preset_lowest).forEach {
+                findViewById<android.view.View>(it).visibility = android.view.View.GONE
+            }
+        }
 
         val renderScaleLabel: TextView = findViewById(R.id.render_scale_label)
         val renderScale: SeekBar = findViewById(R.id.render_scale)
@@ -723,6 +741,9 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun depthOfFieldText(on: Boolean): String =
+        getString(R.string.depth_of_field, getString(if (on) R.string.state_on else R.string.state_off))
+
     private fun fpsText(stop: Int): String =
         if (stop == 0) getString(R.string.fps_limit_auto, prefs.fpsSteps.first())
         else getString(R.string.fps_limit, fpsStops[stop - 1])
@@ -765,6 +786,9 @@ class SettingsActivity : AppCompatActivity() {
         smallGpu.progress = prefs.smallGpu
         findViewById<TextView>(R.id.small_gpu_label).text =
             getString(R.string.small_gpu, resources.getStringArray(R.array.sun_shadows_choices)[smallGpu.progress])
+        val depthOfField: SeekBar = findViewById(R.id.depth_of_field)
+        depthOfField.progress = if (prefs.depthOfField) 1 else 0
+        findViewById<TextView>(R.id.depth_of_field_label).text = depthOfFieldText(prefs.depthOfField)
 
         val renderScale: SeekBar = findViewById(R.id.render_scale)
         renderScale.progress = (prefs.renderScale - 1).coerceIn(0, 2)

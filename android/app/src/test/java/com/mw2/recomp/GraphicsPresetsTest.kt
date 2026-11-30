@@ -47,6 +47,26 @@ class GraphicsPresetsTest {
     }
 
     @Test
+    fun lowestTakesAwayWhatWasMeasuredToCost() {
+        val lowest = GraphicsPresets.values(GraphicsPresets.LOWEST)!!
+        assertEquals(GraphicsPresets.SHADOWS_OFF, lowest.sunShadows)
+        assertFalse(lowest.depthOfField)
+        assertEquals(GraphicsPresets.SCENE_SMALLER, lowest.scene)
+        assertEquals("the fastest the device keeps", 0, lowest.fpsLimit)
+        assertEquals(1, lowest.renderScale)
+        assertEquals("a number an older install cannot have saved", GraphicsPresets.CUSTOM + 1, GraphicsPresets.LOWEST)
+        for (preset in GraphicsPresets.AUTOMATIC..GraphicsPresets.BEST) {
+            assertTrue("only Lowest takes the depth of field", GraphicsPresets.values(preset)!!.depthOfField)
+        }
+        assertEquals(GraphicsPresets.LOWEST, GraphicsPresets.matching(lowest))
+        assertEquals(
+            "Battery saver without its limit and with the depth of field is nobody's preset",
+            GraphicsPresets.CUSTOM,
+            GraphicsPresets.matching(lowest.copy(depthOfField = true)),
+        )
+    }
+
+    @Test
     fun onlyBestLookingDrawsAtTwiceTheSize() {
         for (preset in listOf(GraphicsPresets.AUTOMATIC, GraphicsPresets.BATTERY, GraphicsPresets.BALANCED)) {
             assertEquals(1, GraphicsPresets.values(preset, twice = true)!!.renderScale)
@@ -100,5 +120,6 @@ class GraphicsPresetsTest {
         assertEquals("balanced", GraphicsPresets.name(GraphicsPresets.BALANCED))
         assertEquals("best looking", GraphicsPresets.name(GraphicsPresets.BEST))
         assertEquals("custom", GraphicsPresets.name(GraphicsPresets.CUSTOM))
+        assertEquals("lowest", GraphicsPresets.name(GraphicsPresets.LOWEST))
     }
 }
