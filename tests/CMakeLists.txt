@@ -278,6 +278,16 @@ add_test(NAME pipeline-cache COMMAND pipeline-cache-test)
 add_test(NAME xex-hashes
     COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/xex_hashes_test.cmake")
 
+# ---- a warning a frame repeats is said once per thing ----------------------
+# A draw asks every frame for a pipeline whose shaders are not loaded; the
+# warning about it is written once per pipeline (runtime/said_once.h).
+add_executable(said-once-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/said_once_test.cpp")
+target_include_directories(said-once-test PRIVATE "${MW2_RUNTIME}")
+find_package(Threads REQUIRED)
+target_link_libraries(said-once-test PRIVATE Threads::Threads)
+add_test(NAME said-once COMMAND said-once-test)
+
 # ---- how a crash reaches the system's handler ------------------------------
 # The last fault handler calls the one before it from the crashing thread
 # (runtime/signal_forward.h), and another thread's write to a page the GPU

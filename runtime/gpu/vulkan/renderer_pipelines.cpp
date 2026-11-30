@@ -7,6 +7,7 @@
 #include "../../log.h"
 #include "../../platform.h"
 #include "../../report.h"
+#include "../../said_once.h"
 #include "pipeline.h"
 
 #include <bit>
@@ -699,9 +700,13 @@ namespace vk::renderer::detail
                         pixel = &pIt->second;
                     }
                 }
-                if (!vertex && !warming)
+                // Asked for again by the draw on every frame it is skipped:
+                // said once per pipeline, and for at most 256 of them.
+                static SaidOnce<PipelineKey, WordsHash> s_unloaded(256);
+                if (!vertex && !warming && s_unloaded.First(key))
                     LOGW("renderer: MW2_ASYNC_PIPELINES: %016llX/%016llX asked for by a draw, its shaders not both "
-                         "loaded: not built", (unsigned long long)key.vertexShader, (unsigned long long)key.pixelShader);
+                         "loaded: not built (said once per pipeline)", (unsigned long long)key.vertexShader,
+                         (unsigned long long)key.pixelShader);
 
                 const auto start = std::chrono::steady_clock::now();
                 if (slot < kBuildSlots)
