@@ -243,6 +243,18 @@ if(NOT WIN32)
     add_test(NAME signal-forward COMMAND signal-forward-test)
 endif()
 
+# ---- exit() by someone else -------------------------------------------------
+# Once armed, exit() from anywhere runs the report and ends the process with
+# the armed status, without the destructors registered before the latest arm
+# (runtime/exit_guard.h): on a phone, a driver's compiler that called exit()
+# left the audio client's binder thread reading a destroyed table (C0057).
+# The test runs itself as a child for each case, so it ends real processes.
+add_executable(exit-guard-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/exit_guard_test.cpp"
+    "${MW2_RUNTIME}/exit_guard.cpp")
+target_include_directories(exit-guard-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME exit-guard COMMAND exit-guard-test)
+
 if(WIN32)
     # The same rule the game is linked with: no C++ runtime beside the
     # executable. Without it a check that pulls in one more libstdc++ symbol
@@ -262,4 +274,5 @@ if(WIN32)
     target_link_options(demonware-test PRIVATE -static)
     target_link_options(demonware-aw17-test PRIVATE -static)
     target_link_options(pipeline-cache-test PRIVATE -static)
+    target_link_options(exit-guard-test PRIVATE -static)
 endif()
