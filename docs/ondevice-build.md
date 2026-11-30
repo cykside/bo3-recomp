@@ -193,7 +193,8 @@ is there and offers the one button for what is missing:
    installer as a session (`ToolchainInstall.kt`); a file that is anything
    else is deleted. Android asks the player once whether the app may install
    it (on a device that never let this app install anything, it first asks
-   for that permission in its settings). The app is then the package's
+   for that permission in its settings, and asks the question again by itself
+   when the player comes back with the permission given). The app is then the package's
    installer, and Android 12 and later let an installer replace its own
    package by a newer one without asking: later toolchains arrive with no
    question at all.
