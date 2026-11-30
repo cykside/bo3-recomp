@@ -931,6 +931,26 @@
 #define T_DATA_AimAssistState     0x823A7188u
 #define T_AIMASSIST_FOV_SCALE     96u
 
+// Unlocks (iw3_unlock_all.cpp, MW2_UNLOCK_ALL). A menu's expression is run an
+// operator at a time by sub_821F61D8, the one caller of `stat` (sub_821F4968)
+// and `statRangeAnyBitsSet` (sub_821F4830); both read a stat through
+// sub_821A1CC8(controller, index): a byte under 2000, 32 bits from there to
+// 3497. The dvar operators are the users of "dvarint( %s ) = %i" and
+// "dvarbool( %s ) = %i": (operand, result), the operand {type, value} with a
+// name's address under type 2, the result {0, the number}.
+#define T_UI_RunOperator          821F61D8   // 5980 bytes
+#define T_UI_StatRead             821A1CC8   // (controller, index) -> value
+// Every write of a stat on this machine. Three kinds of caller: the stats'
+// first values (T_Stats_Init runs "exec mp/stats_init.cfg" at once), what
+// the server sends its client, the rank script's setStat among it
+// (T_CG_ServerCommand, the user of "announcement message"), and the menus'
+// and the console's commands.
+#define T_UI_StatWrite            821A2140   // (controller, index, value)
+#define T_Stats_Init              821A24F8   // (controller)
+#define T_CG_ServerCommand        822F2C40
+#define T_UI_OpDvarInt            821F52A0   // (operand, result)
+#define T_UI_OpDvarBool           821F53A8
+
 #elif defined(COD4_TITLE)
 
 #define MW2_TITLE_NAME  "CoD4 campaign"
@@ -1002,6 +1022,12 @@
 #define T_AIM_INPUT_LOCAL_CLIENT  40u
 #define T_DATA_AimAssistState     0x82373408u
 #define T_AIMASSIST_FOV_SCALE     96u
+
+// Unlocks (iw3_unlock_all.cpp, MW2_UNLOCK_ALL): the menus' dvar operators,
+// the users of "dvarint( %s ) = %i" and "dvarbool( %s ) = %i" as in the
+// multiplayer's block. The campaign's menus read no stats.
+#define T_UI_OpDvarInt            821AA670   // (operand, result)
+#define T_UI_OpDvarBool           821AA778
 
 #elif defined(MW3_TITLE) && defined(MW3_TITLE_MP)
 

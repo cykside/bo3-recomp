@@ -86,6 +86,10 @@ if(BUILD_TESTING)
     # port's Exo Zombies bots' script is loaded in that mode's matches alone
     # (C0022).
     mw3_runtime_test(aw_game_type_test)
+    # What Call of Duty 4's menus read while everything is unlocked
+    # (MW2_UNLOCK_ALL): never less than the player has, and no write that
+    # would keep an item unlocked with the switch off.
+    mw3_runtime_test(iw3_unlocks_test)
     mw3_runtime_test(kernel_dpc_test runtime/kernel/dpc.cpp runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp runtime/kernel/objects.cpp runtime/kernel/dirty_disc.cpp)
     mw3_runtime_test(kernel_sync_test runtime/kernel/sync.cpp runtime/kernel/objects.cpp)
