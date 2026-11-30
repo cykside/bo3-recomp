@@ -221,6 +221,12 @@ namespace
     }
 
     std::string g_launchLeft;                                           // the message in the launch data the title left
+    // The title has called XamLoaderLaunchTitle: on the console it is gone.
+    // Here its other threads run on until the process ends, and what one of
+    // them leaves then is not what the next executable is to read (seen on
+    // a phone: the error's text was replaced before the app was handed it,
+    // and the next run did not know what it was started after).
+    std::atomic<bool> g_titleLeft{ false };
     const auto g_runStart = std::chrono::steady_clock::now();
     // The message this run was started with: read before the title leaves its own.
     const std::string& StartedWith()
@@ -233,6 +239,12 @@ namespace
 PPC_FUNC(__imp__XamLoaderSetLaunchData)
 {
     const auto* data = GuestPtr<const uint8_t>(ctx.r3.u32);
+    if (g_titleLeft.load())
+    {
+        LOGW("XamLoaderSetLaunchData: %u bytes after the title left, not kept", ctx.r4.u32);
+        ctx.r3.u64 = X_ERROR_SUCCESS;
+        return;
+    }
     StartedWith();
     install::LaunchData().assign(data, data + ctx.r4.u32);
     const std::string text = LaunchText(data, ctx.r4.u32);
@@ -266,6 +278,9 @@ PPC_FUNC(__imp__XamLoaderLaunchTitle)
         if (const size_t slash = name.find_last_of("\\/:"); slash != std::string::npos) name.erase(0, slash + 1);
         for (char& c : name) c = char(std::tolower(uint8_t(c)));
         LOGI("XamLoaderLaunchTitle: %s (flags %X)", path, ctx.r4.u32);
+        // Only the first call is the title's leaving; a thread that comes
+        // here after it waits for the end as the first does.
+        if (g_titleLeft.exchange(true)) EndTitle("the title started its other executable");
         // An error the title ended on, after it was refused a file its disc
         // image was cut short of, is a dirty disc: said, and not started
         // again (the app would take it for the other executable and the next

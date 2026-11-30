@@ -15,6 +15,7 @@
 // So a host built from this source is as patient with a player in the match
 // as the title already is with one connecting. What it costs is that a
 // player whose copy died stands in the match that much longer.
+#include <bit>
 #include <ppc_recomp_shared.h>
 #include "title.h"
 #include "guest.h"
@@ -38,3 +39,4 @@ GUEST_HOOK(T_SV_RegisterDvars)
 }
 
 #endif
+
