@@ -21,6 +21,15 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   a two-copy match through the relay). Modern Warfare 3's multiplayer no longer tells the title's own
   bookkeeping "unlocked", so a title or emblem earned with the switch on is
   still recorded and nothing is marked as new or unlocked in the stats.
+- **Setup carries on after "Allow from this source".** A player who turned the
+  switch on in Settings, when Android asked about the build tools, came back
+  to "The build tools were not installed" (Android had ended the question and
+  reported the session as aborted, "User rejected permissions") or to
+  "Waiting for your answer" with no question on the screen, and had to tap
+  Retry or Show Android's question again (seen in two of the games on the
+  Retroid Pocket Flip 2, Android 13). The app now asks Android's
+  question again by itself, once, when it finds the permission given that was
+  not when it asked (`ToolchainInstall.kt`, `ToolchainInstallTest`).
 
 ### Changed
 - **Each game's app has an icon and a name of its own on the home screen.**

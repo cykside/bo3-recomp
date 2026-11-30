@@ -45,7 +45,12 @@ object ToolchainInstall {
         /** Left to the player: a build they did not start neither installs a package they never had nor downloads over a metered network. */
         object Left : Result()
 
-        class Failed(val message: String) : Result()
+        /**
+         * [aborted]: the installer's own screen was closed unanswered (Android's
+         * STATUS_FAILURE_ABORTED), which is also what it reports when the player
+         * went to Settings to allow this app and came back (see [run]).
+         */
+        class Failed(val message: String, val aborted: Boolean = false) : Result()
     }
 
     private val lock = Object()
@@ -65,6 +70,12 @@ object ToolchainInstall {
     /** The question was put to the player; it is not put twice. */
     private var asked = false
 
+    /** Whether the app was allowed to install packages when the session in hand was committed. */
+    private var allowedAtCommit = false
+
+    /** Whether it was allowed when the question was put to the player. */
+    private var allowedAtAsk = true
+
     /**
      * The last run stopped at the download, not at Android's question: the
      * setup then says to look at the connection, and not at a setting the
@@ -74,11 +85,18 @@ object ToolchainInstall {
     var downloadFailed = false
         private set
 
-    /** Shows Android's question, once, from a screen of this app that is in front. */
+    /**
+     * Shows Android's question, once, from a screen of this app that is in
+     * front. Once more when the app was not allowed to install packages the
+     * first time and is now: the question sent the player to Settings, they
+     * allowed it there, and it is not on the screen on the way back.
+     */
     fun ask(activity: Activity) {
+        val allowed = activity.packageManager.canRequestPackageInstalls()
         val intent = synchronized(lock) {
-            if (asked) return
+            if (!asksNow(asked, allowedAtAsk, allowed)) return
             asked = true
+            allowedAtAsk = allowed
             confirmation
         } ?: return
         try {
@@ -179,6 +197,7 @@ object ToolchainInstall {
                 answer = null
                 confirmation = null
                 asked = false
+                allowedAtCommit = context.packageManager.canRequestPackageInstalls()
             }
             opened.commit(answered.intentSender)
         }
@@ -219,6 +238,18 @@ object ToolchainInstall {
      * the megabytes downloaded and their number.
      */
     fun run(context: Context, kit: GameBuild.Kit, automatic: Boolean, progress: (Int, Int) -> Unit): Result {
+        val result = attempt(context, kit, automatic, progress)
+        // The player was sent to Settings by Android's question and allowed this
+        // app there. Android ends the question when they come back and reports
+        // the session as aborted ("User rejected permissions"), though nobody
+        // refused: the session is made again, and now Android asks only whether
+        // to install (seen on the Retroid Pocket Flip 2, Android 13). Once only: a
+        // session committed with the permission is never repeated for an answer of no.
+        val again = synchronized(lock) { retriesAfterSettings(result, allowedAtCommit, context.packageManager.canRequestPackageInstalls()) }
+        return if (again) attempt(context, kit, automatic, progress) else result
+    }
+
+    private fun attempt(context: Context, kit: GameBuild.Kit, automatic: Boolean, progress: (Int, Int) -> Unit): Result {
         // A session from an earlier run that Android has not answered, or has
         // answered since: its answer is this run's.
         if (synchronized(lock) { session != -1 }) return await()
@@ -265,6 +296,8 @@ object ToolchainInstall {
                     answer = Result.Failed(
                         intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                             ?: context.getString(R.string.build_toolchain_missing),
+                        aborted = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE) ==
+                            PackageInstaller.STATUS_FAILURE_ABORTED,
                     )
                 }
             }
@@ -275,6 +308,17 @@ object ToolchainInstall {
         // carries on, and says so itself if that answer was no.
         if (idle) GameBuildService.resumeIfInterrupted(context)
     }
+
+    /**
+     * An aborted session that was committed while the app was not allowed to
+     * install packages, and the app is allowed now: the player did that in
+     * Settings, and the abort is the installer's screen closing after it.
+     */
+    internal fun asksNow(asked: Boolean, allowedAtAsk: Boolean, allowedNow: Boolean): Boolean =
+        !asked || (!allowedAtAsk && allowedNow)
+
+    internal fun retriesAfterSettings(result: Result, allowedAtCommit: Boolean, allowedNow: Boolean): Boolean =
+        result is Result.Failed && result.aborted && !allowedAtCommit && allowedNow
 
     /** How long Android may take to install 45 MB when it asks nothing. */
     private const val ANSWER_MS = 3 * 60 * 1000L
