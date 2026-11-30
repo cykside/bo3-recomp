@@ -332,6 +332,14 @@
 // The Lua library's `require`, with Treyarch's lowering of the name: the one
 // user of the format `unable to load module "%s":%s` (820D7068); (state).
 #define T_Lua_Require          82502288
+// The first run's safe-area screen (first_run_safe_area.cpp): Lua
+// (ui/uieditor/actions/safeareamenu.lua), stepping the profile variables
+// safeAreaTweakable_horizontal and _vertical. The profile is the save
+// user_settings, made for a new player when Start is pressed; `setprofile`
+// reaches it from then on, and 1 opens the screen with its arrows at the
+// screen's edges.
+#define T_SAFE_AREA_PROFILE_SAVE  "user_settings"
+#define T_SAFE_AREA_FRESH_PROFILE "setprofile safeAreaTweakable_horizontal 1;setprofile safeAreaTweakable_vertical 1"
 // Cbuf_AddText(local client, text): the "p<digit> " prefix parse (112, 80,
 // 48, 32) the other titles' have, then the text appended to the client's
 // buffer; "exec %s\n" and the button configurations are queued through it.
@@ -596,6 +604,16 @@
 // most callers in the executable (874, all in the interpreter's library); it
 // formats into the state, adds where the script was, and raises.
 #define T_Lua_Error            8214C1F0
+// The first run's safe-area screen (first_run_safe_area.cpp): Lua
+// (ui/lui/bootscreenmargins.lua, `boot_screen_margins`), opened by Brightness'
+// A. Its A is held back until a direction has been pressed once (the menu's
+// ContinueMessageVisible), whatever the margins are, so no preset brings it
+// up. The lockout menu's Start opens Brightness only for a profile without
+// hasEverPlayed_MainMenu (main_menu sets it on every visit, with
+// profile_SetHasEverPlayed_MainMenu, and writes the profile): set here with
+// the margins at the whole screen (profileMenuOption_safeAreaHorz and _Vert,
+// kept by profile_menuDvarsFinish), Start goes to the main menu.
+#define T_SAFE_AREA_FRESH_PROFILE "set profileMenuOption_safeAreaHorz 1;set profileMenuOption_safeAreaVert 1;profile_menuDvarsFinish;profile_SetHasEverPlayed_MainMenu"
 // The streamed images' pool moves a block by having the GPU copy it (a vertex
 // shader's memory export, which the renderer drops), so the copy is made
 // here, at its draw (image_move.cpp). (destination, source, size, last):
@@ -1658,6 +1676,20 @@
 // around it; only the critical-section index differs (28 -> 26).
 #define T_Cbuf_AddText         8228CA48
 
+// The first run's safe-area screens (first_run_safe_area.cpp), as Modern
+// Warfare 2's: Script_Open (sub_822E1B60, in the table at 82024BB0) finds the
+// menu (Menus_FindByName, sub_822D3B38: the context's menus at +52, as many
+// as +732 says, a menu's name in its second word) and opens it.
+#define T_Menus_Open            822DF500   // (context, menu)
+#define T_MENUS_OPEN_CONTEXT    r3
+#define T_MENUS_OPEN_MENU       r4
+#define T_UI_MENUS              52u
+#define T_UI_MENU_COUNT         732u
+#define T_MENU_NAME             4u
+#define T_SAFE_AREA_MENU        "margin_horizontal"
+#define T_SAFE_AREA_NEXT        "offensive_warning"
+#define T_SAFE_AREA_WHOLE_SCREEN "set profileMenuOption_safeAreaHorz 1;set profileMenuOption_safeAreaVert 1;profile_menuDvarsFinish;resetViewport"
+
 // Located, not enabled: each reads fields of the title's own structures at MW2
 // offsets, which have not been re-derived (MW2's +21628 is +21908 on the device).
 //   T_Memcard_InitializeSystem   8232EC08
@@ -2405,6 +2437,21 @@
 #define T_AIMASSIST_FOV_SCALE     288u
 #define T_CL_ControllerOf       82141340   // (local client) -> its controller
 #define T_Gamepad_Settings      8213AF78   // (controller) -> its settings, the Sensitivity option at +4
+
+// The first run's safe-area screens (first_run_safe_area.cpp). The menus'
+// `open` (Script_Open, sub_822CFBF8, in the script commands' table at
+// 8203D038) goes through Menus_OpenByName (sub_822CD888) to Menus_Open;
+// Menus_FindByName (sub_822C6928) walks the context's menus at +52, as many
+// as +564 says, comparing each menu's name, its first word.
+#define T_Menus_Open            822CD6A8   // (context, menu)
+#define T_MENUS_OPEN_CONTEXT    r3
+#define T_MENUS_OPEN_MENU       r4
+#define T_UI_MENUS              52u
+#define T_UI_MENU_COUNT         564u
+#define T_MENU_NAME             0u
+#define T_SAFE_AREA_MENU        "margin_horizontal"
+#define T_SAFE_AREA_NEXT        "offensive_warning"
+#define T_SAFE_AREA_WHOLE_SCREEN "set profileMenuOption_safeAreaHorz 1;set profileMenuOption_safeAreaVert 1;profile_menuDvarsFinish;resetViewport"
 
 #endif
 

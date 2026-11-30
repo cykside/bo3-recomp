@@ -21,6 +21,7 @@
 #include "../guest.h"
 #include "../log.h"
 #include "../signin.h"
+#include "../first_run_safe_area.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -227,6 +228,9 @@ PPC_FUNC(__imp__XamUserReadProfileSettings)
     static const std::map<uint32_t, Setting> kNone;
     Profile* profile = ProfileOfLocked(userIndex);
     const auto& settings = profile ? LoadLocked(*profile) : kNone;
+    // Nothing of the title's in the first controller's profile: a first run,
+    // whose safe-area screen starts at the whole screen.
+    if (userIndex == 0 && profile && settings.empty()) safe_area::FreshProfile();
 
     // A blob does not fit in the entry, so it goes after the entries and the
     // entry points at it -- which means the size the caller needs depends on
