@@ -314,10 +314,7 @@
     <string name="section_bots">机器人</string>
     <string name="section_unlocks">解锁</string>
     <string name="section_matches">对局</string>
-    <string name="unlock_all_items">解锁所有迷彩和物品</string>
-    <string name="unlock_all_items_hint">无论等级如何，所有武器、配件、迷彩、准星、专长、技能、装备、死亡连杀、连杀奖励包、称号和徽章都可选择，并提供十五个自定义兵种。仅此设备如此读取：不会写入统计数据，关闭后会重新显示实际获得的内容。下次启动游戏时生效。</string>
-    <string name="unlock_all_items_aw">解锁所有物品</string>
-    <string name="unlock_all_items_hint_aw">在 Xbox LIVE 下，无论等级如何，所有武器、配件、技能、Exo 能力、发射器、连杀奖励和百搭卡都可选择（System Link 本身就会全部列出）。仅此设备如此读取：不会写入统计数据，关闭后会重新显示实际获得的内容。下次启动游戏时生效。</string>
+    <string name="unlock_everything_hint">游戏按等级或进度锁定的内容从一开始就全部可用：多人游戏中的武器、配件、技能、连杀奖励、装备、迷彩、称号、徽章和自定义兵种，以及战役的任务和合作模式。你自己获得的内容会保留（在游戏更改你的任何数据之前会先保存一份副本），关闭后恢复游戏原本的进度。下次启动游戏时生效。</string>
     <string name="camo_packs">迷彩包</string>
     <string name="camo_packs_hint">额外迷彩，在 Create a Class 中列于黄金迷彩下方，与游戏自带迷彩并列。查看迷彩包及其作者、关闭某个包，或添加你下载的 PC 迷彩模组。</string>
     <string name="bot_count">我的对局中的机器人：%1$d</string>

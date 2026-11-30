@@ -314,10 +314,7 @@
     <string name="section_bots">Bot</string>
     <string name="section_unlocks">Sblocchi</string>
     <string name="section_matches">Partite</string>
-    <string name="unlock_all_items">Sblocca tutte le mimetiche e gli oggetti</string>
-    <string name="unlock_all_items_hint">Ogni arma, accessorio, mimetica, reticolo, competenza, vantaggio, equipaggiamento, serie di morti, serie di uccisioni, titolo ed emblema si può scegliere a qualsiasi grado, e ci sono quindici classi personalizzate. Solo questo dispositivo li vede così: non viene scritto nulla nelle statistiche, e disattivando torna a vedersi ciò che hai davvero sbloccato. Ha effetto al prossimo avvio del gioco.</string>
-    <string name="unlock_all_items_aw">Sblocca tutti gli oggetti</string>
-    <string name="unlock_all_items_hint_aw">Con Xbox LIVE ogni arma, accessorio, vantaggio, abilità Exo, lanciatore, serie di punti e jolly si può scegliere a qualsiasi grado (System Link li mostra già tutti). Solo questo dispositivo li vede così: non viene scritto nulla nelle statistiche, e disattivando torna a vedersi ciò che hai davvero sbloccato. Ha effetto al prossimo avvio del gioco.</string>
+    <string name="unlock_everything_hint">Tutto ciò che il gioco blocca dietro il grado o i progressi si può usare fin dall\'inizio: armi, accessori, vantaggi, serie, equipaggiamento, mimetiche, titoli, emblemi e classi personalizzate nel multigiocatore, e le missioni e le modalità cooperative della campagna. Ciò che hai sbloccato tu resta (ne viene salvata una copia prima che il gioco modifichi qualcosa di tuo), e disattivando torna la normale progressione del gioco. Ha effetto al prossimo avvio del gioco.</string>
     <string name="camo_packs">Pacchetti mimetiche</string>
     <string name="camo_packs_hint">Mimetiche extra, elencate sotto Oro in Crea una classe accanto a quelle del gioco. Guarda i pacchetti e chi li ha creati, disattivane uno o aggiungi una mod di mimetiche per PC che hai scaricato.</string>
     <string name="bot_count">Bot nelle mie partite: %1$d</string>

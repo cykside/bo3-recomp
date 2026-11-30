@@ -314,10 +314,7 @@
     <string name="section_bots">Bots</string>
     <string name="section_unlocks">Desbloqueios</string>
     <string name="section_matches">Partidas</string>
-    <string name="unlock_all_items">Desbloquear todas as camuflagens e itens</string>
-    <string name="unlock_all_items_hint">Todas as armas, acessórios, camuflagens, miras, proficiências, vantagens, equipamentos, sequências de morte, sequências de pacote de ataque, títulos e emblemas podem ser escolhidos em qualquer patente, e há quinze classes personalizadas. Só este aparelho os vê assim: nada é gravado nas estatísticas, e desligar volta a mostrar o que foi realmente conquistado. Vale a partir da próxima vez que o jogo iniciar.</string>
-    <string name="unlock_all_items_aw">Desbloquear todos os itens</string>
-    <string name="unlock_all_items_hint_aw">No Xbox LIVE, todas as armas, acessórios, vantagens, habilidades Exo, lançadores, scorestreaks e coringas podem ser escolhidos em qualquer patente (o System Link já lista todos sozinho). Só este aparelho os vê assim: nada é gravado nas estatísticas, e desligar volta a mostrar o que foi realmente conquistado. Vale a partir da próxima vez que o jogo iniciar.</string>
+    <string name="unlock_everything_hint">Tudo o que o jogo trava por patente ou progresso pode ser usado desde o início: armas, acessórios, vantagens, sequências, equipamentos, camuflagens, títulos, emblemas e classes personalizadas no multijogador, e as missões e os modos cooperativos da campanha. O que você conquistou é mantido (uma cópia é salva antes de o jogo alterar qualquer coisa sua), e desligar traz de volta a progressão normal do jogo. Vale a partir da próxima vez que o jogo iniciar.</string>
     <string name="camo_packs">Pacotes de camuflagem</string>
     <string name="camo_packs_hint">Camuflagens extras, listadas abaixo de Ouro em Create a Class ao lado das do próprio jogo. Veja os pacotes e quem os fez, desative um ou adicione um mod de camuflagem de PC que você baixou.</string>
     <string name="bot_count">Bots nas minhas partidas: %1$d</string>

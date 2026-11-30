@@ -314,10 +314,7 @@
     <string name="section_bots">봇</string>
     <string name="section_unlocks">잠금 해제</string>
     <string name="section_matches">매치</string>
-    <string name="unlock_all_items">모든 위장과 아이템 잠금 해제</string>
-    <string name="unlock_all_items_hint">계급과 상관없이 모든 무기, 부착물, 위장, 조준선, 숙련, 특성, 장비, 데스 스트릭, 스트라이크 패키지 스트릭, 칭호, 엠블럼을 선택할 수 있고 커스텀 클래스도 15개가 돼요. 이 기기에서만 그렇게 인식하며 통계에는 아무것도 기록되지 않아요. 끄면 실제로 획득한 항목이 다시 표시돼요. 다음에 게임을 시작할 때 적용돼요.</string>
-    <string name="unlock_all_items_aw">모든 아이템 잠금 해제</string>
-    <string name="unlock_all_items_hint_aw">Xbox LIVE에서 계급과 상관없이 모든 무기, 부착물, 특성, 엑소 능력, 런처, 스코어스트릭, 와일드카드를 선택할 수 있어요(System Link에서는 원래 모두 표시돼요). 이 기기에서만 그렇게 인식하며 통계에는 아무것도 기록되지 않아요. 끄면 실제로 획득한 항목이 다시 표시돼요. 다음에 게임을 시작할 때 적용돼요.</string>
+    <string name="unlock_everything_hint">계급이나 진행도로 잠겨 있는 모든 것을 처음부터 사용할 수 있어요. 멀티플레이의 무기, 부착물, 특성, 스트릭, 장비, 위장, 칭호, 엠블럼, 커스텀 클래스와 캠페인의 임무 및 협동 모드가 해당돼요. 직접 획득한 것은 그대로 유지되고(게임이 내 데이터를 바꾸기 전에 사본을 저장해요), 끄면 게임 본래의 진행 방식으로 돌아가요. 다음에 게임을 시작할 때 적용돼요.</string>
     <string name="camo_packs">위장 팩</string>
     <string name="camo_packs_hint">추가 위장이에요. Create a Class에서 게임 기본 위장과 함께 골드 아래에 표시돼요. 팩과 제작자를 확인하고, 팩을 끄거나, 다운로드한 PC 위장 모드를 추가할 수 있어요.</string>
     <string name="bot_count">내 매치의 봇: %1$d명</string>

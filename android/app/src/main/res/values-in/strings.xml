@@ -314,10 +314,7 @@
     <string name="section_bots">Bot</string>
     <string name="section_unlocks">Buka kunci</string>
     <string name="section_matches">Pertandingan</string>
-    <string name="unlock_all_items">Buka semua kamo dan item</string>
-    <string name="unlock_all_items_hint">Semua senjata, attachment, kamuflase, reticle, proficiency, perk, equipment, death streak, strike package streak, gelar, dan emblem bisa dipilih berapa pun rank Anda, dan tersedia lima belas kelas kustom. Hanya perangkat ini yang membacanya begitu: tidak ada yang ditulis ke statistik, dan jika dinonaktifkan, yang benar-benar Anda raih akan tampil lagi. Berlaku saat game dijalankan berikutnya.</string>
-    <string name="unlock_all_items_aw">Buka semua item</string>
-    <string name="unlock_all_items_hint_aw">Di Xbox LIVE semua senjata, attachment, perk, kemampuan Exo, launcher, scorestreak, dan wildcard bisa dipilih berapa pun rank Anda (System Link sudah menampilkan semuanya sendiri). Hanya perangkat ini yang membacanya begitu: tidak ada yang ditulis ke statistik, dan jika dinonaktifkan, yang benar-benar Anda raih akan tampil lagi. Berlaku saat game dijalankan berikutnya.</string>
+    <string name="unlock_everything_hint">Semua yang dikunci game di balik rank atau progres bisa dipakai sejak awal: senjata, attachment, perk, streak, equipment, kamuflase, gelar, emblem, dan kelas kustom di multiplayer, serta misi dan mode co-op di campaign. Yang Anda raih sendiri tetap disimpan (salinannya dibuat sebelum game mengubah apa pun milik Anda), dan jika dinonaktifkan, progres normal game kembali. Berlaku saat game dijalankan berikutnya.</string>
     <string name="camo_packs">Paket kamo</string>
     <string name="camo_packs_hint">Kamuflase tambahan, tercantum di bawah Gold di Create a Class di samping kamuflase bawaan game. Lihat paket dan pembuatnya, nonaktifkan salah satunya, atau tambahkan mod kamuflase PC yang Anda unduh.</string>
     <string name="bot_count">Bot di pertandingan saya: %1$d</string>

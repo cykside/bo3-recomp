@@ -4,6 +4,22 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **Everything unlocked, in every game** (`MW2_UNLOCK_ALL`, now on unless it
+  is `0`; [docs/unlocks.md](docs/unlocks.md)). The app's Settings has one
+  "Unlock everything" switch for every game, on by default, on its last tab
+  (MULTIPLAYER, or UNLOCKS in a game without bots), and writes `1` or `0` for
+  every title's run; the Windows setup writes `MW2_UNLOCK_ALL=1` into `.env`
+  and Modern Warfare 2's launcher has EVERYTHING UNLOCKED on PROFILES. New
+  here: Modern Warfare 2's campaign and Special Ops (every mission, the
+  Museum, every Special Ops group) and Modern Warfare 3's Special Ops (every
+  Survival map) open through the title's own level unlock cheat and a raised
+  read of the rank, with nothing written to the profile; Modern Warfare 2's
+  multiplayer has the unlock table's check answered (Create a Class, a rank
+  70 weapon and the last camouflage open at rank 1; no match played with it
+  yet). Modern Warfare 3's multiplayer no longer tells the title's own
+  bookkeeping "unlocked", so a title or emblem earned with the switch on is
+  still recorded and nothing is marked as new or unlocked in the stats.
+
 ### Changed
 - **Each game's app has an icon and a name of its own on the home screen.**
   The icons were one emblem in a different accent, hard to tell apart in a

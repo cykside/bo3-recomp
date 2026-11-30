@@ -314,10 +314,7 @@
     <string name="section_bots">Bots</string>
     <string name="section_unlocks">Freischaltungen</string>
     <string name="section_matches">Matches</string>
-    <string name="unlock_all_items">Alle Tarnungen und Gegenstände freischalten</string>
-    <string name="unlock_all_items_hint">Alle Waffen, Aufsätze, Tarnungen, Visiere, Fertigkeiten, Extras, Ausrüstungen, Todesserien, Abschussserien-Pakete, Titel und Embleme sind unabhängig vom Rang wählbar, und es gibt fünfzehn eigene Klassen. Nur dieses Gerät liest sie so: In die Statistiken wird nichts geschrieben, und „Aus“ zeigt wieder, was wirklich verdient wurde. Wirkt ab dem nächsten Spielstart.</string>
-    <string name="unlock_all_items_aw">Alle Gegenstände freischalten</string>
-    <string name="unlock_all_items_hint_aw">Unter Xbox LIVE sind alle Waffen, Aufsätze, Extras, Exo-Fähigkeiten, Werfer, Punkteserien und Joker unabhängig vom Rang wählbar (System Link listet sie ohnehin alle auf). Nur dieses Gerät liest sie so: In die Statistiken wird nichts geschrieben, und „Aus“ zeigt wieder, was wirklich verdient wurde. Wirkt ab dem nächsten Spielstart.</string>
+    <string name="unlock_everything_hint">Alles, was das Spiel hinter Rang oder Fortschritt sperrt, ist von Anfang an nutzbar: Waffen, Aufsätze, Extras, Serien, Ausrüstung, Tarnungen, Titel, Embleme und eigene Klassen im Mehrspieler sowie die Missionen und Koop-Modi der Kampagne. Was du selbst verdient hast, bleibt erhalten (eine Kopie wird gespeichert, bevor das Spiel etwas von dir ändert), und „Aus“ bringt den normalen Fortschritt des Spiels zurück. Wirkt ab dem nächsten Spielstart.</string>
     <string name="camo_packs">Tarnungspakete</string>
     <string name="camo_packs_hint">Zusätzliche Tarnungen, die unter „Gold“ in Create a Class neben denen des Spiels stehen. Sieh dir die Pakete und ihre Ersteller an, schalte eins ab oder füge eine heruntergeladene PC-Tarnungsmod hinzu.</string>
     <string name="bot_count">Bots in meinen Matches: %1$d</string>

@@ -314,10 +314,7 @@
     <string name="section_bots">ボット</string>
     <string name="section_unlocks">アンロック</string>
     <string name="section_matches">マッチ</string>
-    <string name="unlock_all_items">すべての迷彩とアイテムをアンロック</string>
-    <string name="unlock_all_items_hint">ランクに関係なく、すべての武器、アタッチメント、迷彩、レティクル、熟練、パーク、装備、デスストリーク、ストライクパッケージ、称号、エンブレムを選択でき、カスタムクラスは15個になります。この端末上だけの扱いで、戦績には何も書き込まれません。オフにすると実際に獲得したものの表示に戻ります。次回ゲーム起動時に反映されます。</string>
-    <string name="unlock_all_items_aw">すべてのアイテムをアンロック</string>
-    <string name="unlock_all_items_hint_aw">Xbox LIVE では、ランクに関係なくすべての武器、アタッチメント、パーク、Exo アビリティ、ランチャー、スコアストリーク、ワイルドカードを選択できます（System Link では元からすべて表示されます）。この端末上だけの扱いで、戦績には何も書き込まれません。オフにすると実際に獲得したものの表示に戻ります。次回ゲーム起動時に反映されます。</string>
+    <string name="unlock_everything_hint">ランクや進行度でロックされているものが最初からすべて使えます。マルチプレイヤーの武器、アタッチメント、パーク、ストリーク、装備、迷彩、称号、エンブレム、カスタムクラス、そしてキャンペーンのミッションと協力モードが対象です。自分で獲得したものはそのまま残ります（ゲームがデータを変更する前にコピーを保存します）。オフにするとゲーム本来の進行に戻ります。次回ゲーム起動時に反映されます。</string>
     <string name="camo_packs">迷彩パック</string>
     <string name="camo_packs_hint">追加の迷彩です。Create a Class でゲーム本来の迷彩と並び、ゴールドの下に表示されます。パックと作者の確認、個別のオフ、ダウンロードした PC 用迷彩 MOD の追加ができます。</string>
     <string name="bot_count">自分のマッチのボット数：%1$d</string>

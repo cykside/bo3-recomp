@@ -131,16 +131,18 @@ class SettingsActivity : AppCompatActivity() {
         tabPages.add(findViewById(R.id.page_controls))
         tabPages.add(findViewById(R.id.page_network))
         tabPages.add(findViewById(R.id.page_files))
-        // What only a multiplayer with bots reads, in a tab of its own: the
-        // bots, and below them Modern Warfare 3's unlock switch, map vote and
-        // match options, which the other two games have not got.
+        // The last tab is every game's. A multiplayer with bots has them
+        // there (MULTIPLAYER), and below them the unlock switch and Modern
+        // Warfare 3's map vote and match options; a game without bots has
+        // the unlock switch alone, and the tab is named for it.
         val hasMultiplayerTab = Title.hasBots
-        if (hasMultiplayerTab) {
-            val tab: Button = findViewById(R.id.tab_multiplayer)
-            tab.visibility = android.view.View.VISIBLE
-            tabButtons.add(tab)
-            tabPages.add(findViewById(R.id.page_multiplayer))
+        val lastTab: Button = findViewById(R.id.tab_multiplayer)
+        if (!hasMultiplayerTab) {
+            lastTab.text = getString(R.string.section_unlocks).uppercase()
+            findViewById<android.view.View>(R.id.bots_group).visibility = android.view.View.GONE
         }
+        tabButtons.add(lastTab)
+        tabPages.add(findViewById(R.id.page_multiplayer))
         tabButtons.forEachIndexed { index, button ->
             button.setOnClickListener { selectTab(index) }
         }
@@ -210,18 +212,8 @@ class SettingsActivity : AppCompatActivity() {
             })
             switch(R.id.bots_against_players, prefs.botsAgainstPlayers) { prefs.botsAgainstPlayers = it }
         }
-        // Advanced Warfare has the unlock switch and none of the rest
-        // (runtime/aw_unlock_all.cpp): its own wording, since it has no
-        // camouflages or classes to add.
-        if (hasMultiplayerTab && (Title.isMw3 || Title.isAw)) {
-            findViewById<android.view.View>(R.id.unlocks_group).visibility = android.view.View.VISIBLE
-            // The wording first: the switch keeps the label it finds.
-            if (Title.isAw) {
-                findViewById<SwitchCompat>(R.id.unlock_all_items).setText(R.string.unlock_all_items_aw)
-                findViewById<TextView>(R.id.unlock_all_items_hint).setText(R.string.unlock_all_items_hint_aw)
-            }
-            switch(R.id.unlock_all_items, prefs.unlockAllItems) { prefs.unlockAllItems = it }
-        }
+        // Everything unlocked, every game (UnlockSwitch, docs/unlocks.md).
+        switch(R.id.unlock_everything, prefs.unlockEverything) { prefs.unlockEverything = it }
         if (hasMultiplayerTab && Title.isMw3) {
             findViewById<android.view.View>(R.id.mw3_multiplayer_group).visibility = android.view.View.VISIBLE
             findViewById<Button>(R.id.camo_packs).setOnClickListener { showCamoPacks() }

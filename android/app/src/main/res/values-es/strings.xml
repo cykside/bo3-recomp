@@ -314,10 +314,7 @@
     <string name="section_bots">Bots</string>
     <string name="section_unlocks">Desbloqueos</string>
     <string name="section_matches">Partidas</string>
-    <string name="unlock_all_items">Desbloquear todos los camuflajes y objetos</string>
-    <string name="unlock_all_items_hint">Puedes elegir cualquier arma, accesorio, camuflaje, retícula, competencia, ventaja, equipo, racha de muertes, racha del paquete de ataque, título y emblema sea cual sea tu rango, y hay quince clases personalizadas. Solo este dispositivo lo ve así: no se escribe nada en las estadísticas y, al desactivarlo, vuelve a mostrarse lo que realmente has ganado. Se aplica la próxima vez que se inicie el juego.</string>
-    <string name="unlock_all_items_aw">Desbloquear todos los objetos</string>
-    <string name="unlock_all_items_hint_aw">En Xbox LIVE puedes elegir cualquier arma, accesorio, ventaja, habilidad Exo, lanzador, racha de puntos y comodín sea cual sea tu rango (System Link ya los muestra todos). Solo este dispositivo lo ve así: no se escribe nada en las estadísticas y, al desactivarlo, vuelve a mostrarse lo que realmente has ganado. Se aplica la próxima vez que se inicie el juego.</string>
+    <string name="unlock_everything_hint">Todo lo que el juego bloquea tras el rango o el progreso se puede usar desde el principio: armas, accesorios, ventajas, rachas, equipo, camuflajes, títulos, emblemas y clases personalizadas en el multijugador, y las misiones y los modos cooperativos de la campaña. Lo que has ganado tú se conserva (se guarda una copia antes de que el juego cambie nada tuyo) y, al desactivarlo, vuelve la progresión normal del juego. Se aplica la próxima vez que se inicie el juego.</string>
     <string name="camo_packs">Paquetes de camuflajes</string>
     <string name="camo_packs_hint">Camuflajes extra, que aparecen debajo de Oro en Create a Class junto a los del juego. Mira los packs y quién los hizo, desactiva alguno o añade un mod de camuflaje de PC que hayas descargado.</string>
     <string name="bot_count">Bots en mis partidas: %1$d</string>

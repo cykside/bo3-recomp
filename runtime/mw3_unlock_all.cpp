@@ -1,4 +1,5 @@
-// MW2_UNLOCK_ALL=1: every item of Modern Warfare 3's multiplayer reads as
+// MW2_UNLOCK_ALL (on unless "0", unlock_switch.h; docs/unlocks.md): every item
+// of Modern Warfare 3's multiplayer reads as
 // unlocked. Nothing is written to the stats: the title's own answers to "is this
 // unlocked" are replaced, and the rank, the weapon levels and the challenges
 // stay what the player earned.
@@ -89,6 +90,7 @@
 #include <ppc_recomp_shared.h>
 #include "title.h"
 #include "env.h"
+#include "unlock_switch.h"
 #include "diagnostics.h"
 #include "mw3_custom_camos.h"
 #include "log.h"
@@ -113,7 +115,7 @@ namespace
     bool UnlockAll()
     {
         static const bool on = [] {
-            const bool value = env::Flag("MW2_UNLOCK_ALL");
+            const bool value = unlock::Enabled();
             if (value) LOGI("unlock: MW2_UNLOCK_ALL: every multiplayer item reads as unlocked; the stats are not changed");
             return value;
         }();
@@ -137,57 +139,11 @@ namespace
         const std::lock_guard<std::mutex> hold(lock);
         return asked.insert(question).second;
     }
-
-    // A row of a StringTable ({name, columns, rows, cells}, a cell 8 bytes with
-    // the text first), its first cells joined.
-    std::string RowText(uint8_t* base, uint32_t table, uint32_t row)
-    {
-        if (!table) return "(no table)";
-        const uint32_t columns = PPC_LOAD_U32(table + 4);
-        const uint32_t rows = PPC_LOAD_U32(table + 8);
-        const uint32_t cells = PPC_LOAD_U32(table + 12);
-        if (!cells || row >= rows || columns > 256) return "(row " + std::to_string(row) + ")";
-        std::string text;
-        for (uint32_t column = 0; column < std::min<uint32_t>(columns, 4); ++column) {
-            const uint32_t cell = PPC_LOAD_U32(cells + (row * columns + column) * 8);
-            if (column) text += ',';
-            if (cell) text += reinterpret_cast<const char*>(base + cell);
-        }
-        return text;
-    }
-
-    void TraceAnswer(const char* check, const std::string& what, uint32_t answer)
-    {
-        if (FirstTime(std::string(check) + ' ' + what))
-            LOGI("unlock: trace %s(%s): the title answers %u", check, what.c_str(), answer);
-    }
+    // The checks of a row of the table and of a bit of the profile are
+    // hooked in unlock_rows.cpp, which keeps the title's own answers for the
+    // walks that write them down (what is new, which titles and emblems a
+    // rank or a challenge gave): the stats hold what was earned and no more.
 }
-
-// A check of a table's row (stats or controller = r3, table = r4, row = r5).
-#define UNLOCK_ROW_HOOK(name)                                                   \
-    GUEST_HOOK(name)                                                            \
-    {                                                                           \
-        const uint32_t table = ctx.r4.u32, row = ctx.r5.u32;                    \
-        if (!UnlockAll() || Trace()) GUEST_ORIG(name)(ctx, base);               \
-        if (Trace()) TraceAnswer(#name, RowText(base, table, row), ctx.r3.u32); \
-        if (UnlockAll()) ctx.r3.u64 = 1;                                        \
-    }
-
-// A bit of the profile (local client = r3, index = r4).
-#define UNLOCK_BIT_HOOK(name)                                                   \
-    GUEST_HOOK(name)                                                            \
-    {                                                                           \
-        const uint32_t index = ctx.r4.u32;                                      \
-        if (!UnlockAll() || Trace()) GUEST_ORIG(name)(ctx, base);               \
-        if (Trace()) TraceAnswer(#name, std::to_string(index), ctx.r3.u32);     \
-        if (UnlockAll()) ctx.r3.u64 = 1;                                        \
-    }
-
-UNLOCK_ROW_HOOK(T_Unlock_RowUnlocked)
-UNLOCK_ROW_HOOK(T_Unlock_RowUnlockedForController)
-UNLOCK_BIT_HOOK(T_Profile_IconUnlocked)
-UNLOCK_BIT_HOOK(T_Profile_TitleUnlocked)
-UNLOCK_BIT_HOOK(T_Profile_ItemUnlocked)
 
 namespace
 {
