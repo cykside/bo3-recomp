@@ -15,6 +15,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Locale
 
 /**
  * Fetching the toolchain package (Toolchain.kt) and installing it, for a
@@ -111,7 +112,7 @@ object ToolchainInstall {
                 digest.update(buffer, 0, read)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(Locale.US, it) }
     }
 
     private fun metered(context: Context): Boolean =

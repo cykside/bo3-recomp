@@ -15,6 +15,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
+import java.util.Locale
 
 /**
  * A disc image of the player's own copy of the game.
@@ -211,7 +212,7 @@ internal class DiscImage(private val channel: FileChannel) {
      * executable at its root as well.
      */
     fun kind(): Kind = when {
-        Title.isAw && folder("content/0000000000000000/%08X/00000002".format(Title.titleId)) != null -> Kind.INSTALL
+        Title.isAw && folder("content/0000000000000000/%08X/00000002".format(Locale.US, Title.titleId)) != null -> Kind.INSTALL
         Title.carried.all { find(it.executable) != null } && titleOf(Title.carried.first().executable) == Title.titleId -> Kind.GAME
         else -> Kind.OTHER
     }

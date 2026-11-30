@@ -3,6 +3,7 @@ package com.mw2.recomp
 import android.content.Context
 import android.content.SharedPreferences
 import java.io.File
+import java.util.Locale
 
 /**
  * Everything the player can change, in one place, with the defaults a weak
@@ -906,7 +907,7 @@ class Prefs(context: Context) {
         val number = android.provider.Settings.Secure.getString(
             app.contentResolver, android.provider.Settings.Secure.ANDROID_ID,
         ).orEmpty()
-        val tail = "%04X".format("$number/${BuildConfig.MP_INSTANCE}".hashCode() and 0xFFFF)
+        val tail = "%04X".format(Locale.US, "$number/${BuildConfig.MP_INSTANCE}".hashCode() and 0xFFFF)
         val room = MAX_PLAYER_NAME - tail.length - 1
         var model = android.os.Build.MODEL.orEmpty().trim()
         while (model.length > room && ' ' in model) model = model.substringAfter(' ').trim()

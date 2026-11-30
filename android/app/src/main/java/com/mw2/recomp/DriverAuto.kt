@@ -7,6 +7,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 /**
  * Files fetched for the driver screen: the catalog, a driver the catalog
@@ -64,7 +65,7 @@ object DriverFetch {
             }
             target.delete()
             if (!partial.renameTo(target)) throw IOException("the download could not be kept")
-            return digest.digest().joinToString("") { "%02x".format(it) }
+            return digest.digest().joinToString("") { "%02x".format(Locale.US, it) }
         } finally {
             connection.disconnect()
             partial.delete()

@@ -6,6 +6,7 @@ import java.text.NumberFormat
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.security.MessageDigest
+import java.util.Locale
 import kotlin.concurrent.thread
 
 /**
@@ -163,7 +164,7 @@ object DiscCheck {
             done += read
             progress(done, total)
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(Locale.US, it) }
     }
 }
 

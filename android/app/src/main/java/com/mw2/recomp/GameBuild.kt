@@ -15,6 +15,7 @@ import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.security.MessageDigest
 import java.util.Collections
+import java.util.Locale
 import org.json.JSONObject
 
 /**
@@ -260,7 +261,7 @@ object GameBuild {
                 digest.update(buffer, from, read - from)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(Locale.US, it) }
     }
 
     /** Whether the player's executables are here already, each a build this app supports. */
@@ -505,7 +506,7 @@ object GameBuild {
     }
 
     private fun hash(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.ISO_8859_1)).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.ISO_8859_1)).joinToString("") { "%02x".format(Locale.US, it) }
 
     private fun sources(tree: File): List<File> =
         tree.listFiles { file -> file.name.startsWith("ppc_recomp.") && file.name.endsWith(".cpp") }.orEmpty().sortedBy { it.path }
@@ -904,8 +905,7 @@ object GameBuild {
                         },
                     )
                     append(if (automatic) ", started by the app" else ", started by the player")
-                    append(", %.1f s\n".format((SystemClock.elapsedRealtime() - began) / 1000.0))
-                    times.forEach { (name, time) -> append("  %-28s %6.1f s\n".format(name, time / 1000.0)) }
+                    append(timesReport(SystemClock.elapsedRealtime() - began, times))
                     append("  files compiled: ${measures.compiled}; kept from the build before: ${measures.kept}\n")
                     // Measured while compiling: a run that compiled nothing has none.
                     if (measures.mostJobs > 0) {
@@ -919,6 +919,16 @@ object GameBuild {
         }
         progress = Progress()
         return outcome
+    }
+
+    /**
+     * The report's times, a run's whole and each step's, in seconds. In
+     * ASCII digits whatever the phone's language, as the rest of the report
+     * and the logs it is read beside are (C0069).
+     */
+    internal fun timesReport(totalMs: Long, times: Map<String, Long>): String = buildString {
+        append(", %.1f s\n".format(Locale.US, totalMs / 1000.0))
+        times.forEach { (name, time) -> append("  %-28s %6.1f s\n".format(Locale.US, name, time / 1000.0)) }
     }
 
     /**
