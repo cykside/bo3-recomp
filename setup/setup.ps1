@@ -727,6 +727,7 @@ $InstallPackages = @('41560914051BF3C0', '4156091407406280')
 # into the git-ignored aw\languages, and copied into the game folder.
 $LanguageFolder = Join-Path $Repo 'aw\languages'
 $Languages = @('french', 'german', 'italian', 'polish', 'portuguese', 'russian', 'spanish', 'spanishna')
+$InstallPath = 'content/0000000000000000/41560914/00000002/'
 $needInstallIso = $Aw -and -not $GameOnly -and
                   @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) }).Count -gt 0
 while ($needInstallIso -and -not ($InstallIso -and (Test-Path -LiteralPath $InstallIso -PathType Leaf))) {
@@ -813,8 +814,8 @@ if ($ForAndroid) {
 
 # ---- 3. the executables, out of the disc image -------------------------------
 if ($needInstallIso) {
-    Step 'copy the two content packages from the install disc''s image (read-only; 4 GB)'
-    Exec $Python @('tools/xdvdfs.py', $InstallIso, $InstallFolder, 'content/0000000000000000/41560914/00000002/') -Cwd $Repo -Log 'extract_install_packages.log' -Quiet
+    Step 'copy the content packages from the install disc''s image (read-only; 2 to 4 GB)'
+    Exec $Python @('tools/xdvdfs.py', $InstallIso, $InstallFolder, $InstallPath) -Cwd $Repo -Log 'extract_install_packages.log' -Quiet
     $missing = @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) })
     if ($missing.Count) { throw "that image has no package $($missing -join ', '): is it $GameName's install disc?" }
 }
