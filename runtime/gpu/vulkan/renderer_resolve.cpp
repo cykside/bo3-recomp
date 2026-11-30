@@ -344,11 +344,11 @@ namespace vk::renderer::detail
         RecordBarrier(into.image, VK_IMAGE_ASPECT_COLOR_BIT,
                       VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                       VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-                      kShaderStages, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                      ReadStages(), VK_PIPELINE_STAGE_TRANSFER_BIT);
         // After the draws that sampled the volume's last contents.
         RecordBarrier(into.volume, VK_IMAGE_ASPECT_COLOR_BIT,
                       VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                      0, VK_ACCESS_TRANSFER_WRITE_BIT, kShaderStages, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                      0, VK_ACCESS_TRANSFER_WRITE_BIT, ReadStages(), VK_PIPELINE_STAGE_TRANSFER_BIT);
         const VkImage from = into.image, volume = into.volume;
         // The plan is kept for the destination and outlives the recording.
         const std::vector<VkImageCopy>* regions = &plan.regions;
@@ -360,11 +360,11 @@ namespace vk::renderer::detail
         RecordBarrier(into.volume, VK_IMAGE_ASPECT_COLOR_BIT,
                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                       VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                      VK_PIPELINE_STAGE_TRANSFER_BIT, kShaderStages);
+                      VK_PIPELINE_STAGE_TRANSFER_BIT, ReadStages());
         RecordBarrier(into.image, VK_IMAGE_ASPECT_COLOR_BIT,
                       VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                       VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
-                      VK_PIPELINE_STAGE_TRANSFER_BIT, kShaderStages);
+                      VK_PIPELINE_STAGE_TRANSFER_BIT, ReadStages());
     }
 }
 
@@ -542,7 +542,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         if (!g.recording && !BeginFrame()) { Skip("no command buffer"); return; }
         g.resolves++;
         EndPass();
-        PassTimesBetween();
+        PassTimesMark("at a depth resolve's start");
         // A rectangle taller than the surface goes on into the surface that
         // lies after it in EDRAM, where there is one. Black Ops III's two
         // shadow maps are 1,024 rows each, one after the other, and one
@@ -564,6 +564,8 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         // Rows the surface lacks and no other holds are the surface's own,
         // which a draw with no scissor then grows to.
         if (!after(from->height)) from->rowsRead = std::max(from->rowsRead, bottom);
+        // What of its own rows it has been read to, as a colour surface's is kept.
+        from->rowsRead = std::max(from->rowsRead, std::min(bottom, from->height));
 
         uint32_t width = std::min(rect.extent.width, from->width - uint32_t(rect.offset.x));
         uint32_t height = std::min(rect.extent.height, from->height - uint32_t(rect.offset.y));
@@ -646,7 +648,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
             if (!fromImage) return false;
             // Layouts change for both aspects together.
             RecordBarrier(into.image, kDepthAspects, layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                          0, VK_ACCESS_TRANSFER_WRITE_BIT, kShaderStages, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                          0, VK_ACCESS_TRANSFER_WRITE_BIT, ReadStages(), VK_PIPELINE_STAGE_TRANSFER_BIT);
 
             // A copy rather than a blit: depth cannot be filtered on the way
             // through, and a plain copy asks nothing of the format beyond being
@@ -681,15 +683,15 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                           VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                          VK_PIPELINE_STAGE_TRANSFER_BIT, kShaderStages);
+                          VK_PIPELINE_STAGE_TRANSFER_BIT, ReadStages());
             EndReadingDepth(source);
             return true;
         };
 
         if (direct)
             ResolveDepthInto(*from, rect.offset, width, height, into.image, into.attachmentView, before,
-                             kShaderStages, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
-                             kShaderStages);
+                             ReadStages(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
+                             ReadStages());
         else if (!copyOut(*from, rect.offset, destY, width, height, before))
         {
             Skip("depth resolve of a multisampled surface");
@@ -760,7 +762,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
     g.resolves++;
 
     EndPass();
-    PassTimesBetween();
+    PassTimesMark("at a colour resolve's start");
     source->rowsRead = std::max(source->rowsRead, (uint32_t(rect.offset.y) + rect.extent.height) * down);
 
     // The image is the destination surface RB_COPY_DEST_PITCH describes, not
@@ -802,7 +804,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
     // After the draws that sampled this copy's last contents.
     RecordBarrier(into.image, VK_IMAGE_ASPECT_COLOR_BIT,
                   VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                  0, VK_ACCESS_TRANSFER_WRITE_BIT, kShaderStages, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                  0, VK_ACCESS_TRANSFER_WRITE_BIT, ReadStages(), VK_PIPELINE_STAGE_TRANSFER_BIT);
     // The copy is of the surface's format and the rectangle lands where it
     // sits, so a multisampled surface is resolved straight into it, and a
     // single-sampled one copied.
@@ -870,7 +872,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
     RecordBarrier(into.image, VK_IMAGE_ASPECT_COLOR_BIT,
                   VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                   VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                  VK_PIPELINE_STAGE_TRANSFER_BIT, kShaderStages);
+                  VK_PIPELINE_STAGE_TRANSFER_BIT, ReadStages());
     if (!g.fetchedVolume.empty())
     {
         const gpu::CopyDestInfo destInfo{ r[gpu::RB_COPY_DEST_INFO] };
@@ -943,7 +945,8 @@ void vk::renderer::Swap(uint32_t frontBuffer, [[maybe_unused]] void (*deliver)(u
         vk::WaitForDisplay(before);
 #endif
     }
-    // At the console's half rate the window is what paces the title as well:
+    // At the console's half rate, and at its third, the window is what paces
+    // the title as well:
     // it holds each frame for two blanks, and the title, asked for D3D's
     // interval of two, still made its frames faster than that (31 in some
     // seconds), so the renderer ran the three frames ahead that its present
@@ -951,17 +954,27 @@ void vk::renderer::Swap(uint32_t frontBuffer, [[maybe_unused]] void (*deliver)(u
     // finished (a Retroid Pocket Flip 2, Modern Warfare 2 and Call of Duty
     // 4). The frame waits for the one before it here too, one waiting at
     // most.
-    else if (frame_rate::ConsoleBlanks() == 2)
+    else if (frame_rate::ConsoleBlanks() >= 2)
     {
         report::Timed waited(report::kDisplayWait);
         vk::WaitUntilTaken(g.presentSerial[(index + kPresentImages - 1) % kPresentImages]);
     }
     else vk::WaitUntilTaken(g.presentSerial[index]);
 
+    // Drawn through the display's colour table in one rendering instance
+    // where the chip draws by tiles (State::frameDrawn), once the title has
+    // filled the table; else copied, and the table applied to the copy.
+    if (g.frameDrawn && vk::display::Draw(frame.view, present, g.presentWidth, g.presentHeight))
+    {
+        PassTimesMark("the frame drawn through the colour table %ux%u", g.presentWidth, g.presentHeight);
+        FinishFrame(present);
+        return;
+    }
+
     RecordBarrier(frame.image, VK_IMAGE_ASPECT_COLOR_BIT,
                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                   VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-                  kShaderStages, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                  ReadStages(), VK_PIPELINE_STAGE_TRANSFER_BIT);
     // After the window's copy out of it, and the dumps' and the display
     // table's work on it, the last time round.
     RecordBarrier(present, VK_IMAGE_ASPECT_COLOR_BIT,
@@ -983,7 +996,7 @@ void vk::renderer::Swap(uint32_t frontBuffer, [[maybe_unused]] void (*deliver)(u
     RecordBarrier(frame.image, VK_IMAGE_ASPECT_COLOR_BIT,
                   VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                   VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
-                  VK_PIPELINE_STAGE_TRANSFER_BIT, kShaderStages);
+                  VK_PIPELINE_STAGE_TRANSFER_BIT, ReadStages());
 
     // What a television is handed has been through the display's colour table,
     // so what the window and the frame dumps show has to be too.

@@ -118,6 +118,11 @@ namespace vk::bindings
         slots = uint32_t(over);
         return over >> 32 == 0;
     }
+    // A pixel program built without the alpha test (shader::Translate's
+    // `untested`), which a device that is given them draws with where the
+    // test is off: the name of the program with the test, changed in bits
+    // no count of slots reaches, so neither is taken for the other.
+    constexpr uint64_t UntestedProgram(uint64_t name) { return name ^ 0x554E'5445'0000'0000ull; }
 
     // Set 2: the frame arena as an array of dwords, where the constant blocks
     // are, and what the draw's vertex fetches read: a vertex fetch constant

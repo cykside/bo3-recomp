@@ -9,7 +9,10 @@
 // last, where a limiter counting 33 ms against blanks 33.3 ms apart shows a
 // frame for one blank or three every second or so. The window shows each
 // frame for two of the display's blanks there, and the renderer waits for
-// it (vk::renderer::Swap). Any other number takes
+// it (vk::renderer::Swap). 20 is the console's pacing as well, D3D's interval
+// of three: a frame held for three blanks, for a device that does not reach
+// 30 and would show its frames for two blanks and three by turns under it.
+// Any other number takes
 // the title off the blank the way the console's D3D offers it, and what
 // paces it then depends on the display:
 //
@@ -60,12 +63,12 @@ namespace frame_rate
     }
 
     // How many of the guest's 60 blanks a frame is held for where the
-    // console's own pacing keeps the limit: one at 60, two at 30. 0 where the
-    // limit is not the console's to keep.
+    // console's own pacing keeps the limit: one at 60, two at 30, three at
+    // 20. 0 where the limit is not the console's to keep.
     inline uint32_t ConsoleBlanks()
     {
         const uint32_t limit = Limit();
-        return limit == kConsole ? 1 : limit * 2 == kConsole ? 2 : 0;
+        return limit == kConsole ? 1 : limit * 2 == kConsole ? 2 : limit * 3 == kConsole ? 3 : 0;
     }
 
     // Frames are retired at the guest's blank, as on the console.

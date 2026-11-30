@@ -465,6 +465,25 @@
                     android:text="@string/sun_shadows_hint" />
 
                 <TextView
+                    android:id="@+id/small_gpu_label"
+                    style="@style/SettingLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <SeekBar
+                    android:id="@+id/small_gpu"
+                    style="@style/SettingSeek"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/small_gpu_hint"
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/small_gpu_hint" />
+
+                <TextView
                     android:id="@+id/render_scale_label"
                     style="@style/SettingLabel"
                     android:layout_width="match_parent"

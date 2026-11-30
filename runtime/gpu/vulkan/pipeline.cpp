@@ -38,6 +38,7 @@ bool     vk::pipeline::HostOrderVertices() { return false; }
 bool     vk::pipeline::VertexTexels() { return false; }
 bool     vk::pipeline::PixelTexels() { return false; }
 bool     vk::pipeline::FinitePosition() { return false; }
+bool     vk::pipeline::RelaxedPixels() { return false; }
 void     vk::pipeline::ArenaHasShadow(bool) {}
 bool     vk::pipeline::MirrorClampToEdge() { return false; }
 void     vk::pipeline::NoteFallback(const char*) {}
@@ -154,6 +155,7 @@ namespace
         bool vertexTexels = false;
         bool pixelTexels = false;
         bool finitePosition = false;
+        bool relaxedPixels = false;
         bool arenaShadow = false;
         // VK_KHR_sampler_mirror_clamp_to_edge is enabled: without it a sampler
         // may not be made with that address mode.
@@ -672,7 +674,12 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
             // surface's read 26 to 44 dwords of the storage buffer a pixel
             // on a 6xx, three for each texture it samples and four for the
             // alpha test, and asked each texture its size.
-            g.pixelTexels = can && (env::Text("MW2_PIXEL_TEXELS") ? env::Flag("MW2_PIXEL_TEXELS") : turnip);
+            // A Mali as well: a Mali-G57 with one shader core (K56, driver
+            // r41p0) took 37.4 and 38.3 ms over a frame of Call of Duty 4's
+            // The Bog with the texels and 42.5 and 43.1 without, and nothing
+            // less with the vertex shaders' too (40.6).
+            const bool mali = physicalProperties.vendorID == cache_rules::kArm;
+            g.pixelTexels = can && (env::Text("MW2_PIXEL_TEXELS") ? env::Flag("MW2_PIXEL_TEXELS") : turnip || mali);
             if (g.pixelTexels)
                 LOGI("vulkan: pixel shaders read the arena as texels: the alpha test, and a texel of the record"
                      " for each texture");
@@ -698,6 +705,9 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
     if (g.finitePosition)
         LOGI("vulkan: a vertex position with a NaN in it is clipped in the shader (%s)",
              env::Text("MW2_FINITE_POSITION") ? "MW2_FINITE_POSITION" : "a Mali");
+    g.relaxedPixels = env::Flag("MW2_RELAXED_PIXELS");
+    if (g.relaxedPixels)
+        LOGI("vulkan: pixel shaders' colour arithmetic may be done in sixteen bits (MW2_RELAXED_PIXELS)");
     // Turnip (Mesa's Adreno driver, the one players import on Snapdragon
     // handhelds) faulted in its shader compiler building graphics pipeline
     // libraries -- v27.0.0-R2 on the AYN Thor, twice, within a minute or two
@@ -1812,6 +1822,7 @@ void     vk::pipeline::ArenaHasShadow(bool has) { g.arenaShadow = has; }
 bool     vk::pipeline::VertexTexels() { return g.vertexTexels; }
 bool     vk::pipeline::PixelTexels() { return g.pixelTexels; }
 bool     vk::pipeline::FinitePosition() { return g.finitePosition; }
+bool     vk::pipeline::RelaxedPixels() { return g.relaxedPixels; }
 bool     vk::pipeline::MirrorClampToEdge() { return g.mirrorClamp; }
 void     vk::pipeline::NoteFallback(const char* what)
 {

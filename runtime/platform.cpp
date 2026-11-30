@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cstdio>
 #include <cstring>
 #include <vector>
@@ -253,6 +254,9 @@ namespace
     {
         uint32_t primeMask = 0;
         uint32_t perfMask = 0;
+        // The title's threads': the performance cores, and every other core
+        // too where there are only two of those.
+        uint32_t titleMask = 0;
         uint32_t workerMask = 0;
         bool discovered = false;
     };
@@ -330,8 +334,17 @@ namespace
             }
             if (!topo.perfMask) topo.perfMask = topo.primeMask;
             if (!topo.workerMask) topo.workerMask = topo.perfMask;
+            // Two big cores do not hold the title's threads and the
+            // renderer's: a Unisoc T620's two Cortex-A75s were both full in
+            // Call of Duty 4 (the title's backend, server and workers, its
+            // main thread, the ring consumer) with the six A55s idle, and the
+            // consumer took 57 ms a frame of which 24 was its own work. With
+            // the title's threads free to use every core the scheduler keeps
+            // the busiest on the big ones and the consumer has one to itself.
+            topo.titleMask = topo.perfMask;
+            if (std::popcount(topo.primeMask | topo.perfMask) <= 2) topo.titleMask |= topo.workerMask;
             LOGI("cpu: cores %02X the fastest, %02X the title's, %02X the background's (by %s)",
-                 topo.primeMask, topo.perfMask, topo.workerMask, capacities ? "capacity" : "clock");
+                 topo.primeMask, topo.titleMask, topo.workerMask, capacities ? "capacity" : "clock");
         }
         else
         {
@@ -354,6 +367,7 @@ namespace
                 topo.workerMask = 1u;
             }
         }
+        if (!topo.titleMask) topo.titleMask = topo.perfMask;
 
         topo.discovered = true;
         return topo;
@@ -382,7 +396,7 @@ namespace
             return topology.primeMask | topology.perfMask;
         case platform::ThreadAffinityRole::PerformanceCore:
         case platform::ThreadAffinityRole::MainThread:
-            return topology.perfMask ? topology.perfMask : topology.primeMask;
+            return topology.titleMask ? topology.titleMask : topology.primeMask;
         case platform::ThreadAffinityRole::WorkerCore:
             return topology.workerMask ? topology.workerMask : topology.perfMask;
         // Every core but the fastest, which stays the ring consumer's.

@@ -98,7 +98,8 @@ namespace
     // set at every present. A limit of 30 stays on the blank and asks D3D for
     // its interval of two instead: its flip handler then retires a frame at
     // the second blank after the one before, as it does for a console title
-    // that runs at 30. The title's side is two settings of its own:
+    // that runs at 30; a limit of 20 asks for its interval of three. The
+    // title's side is two settings of its own:
     // com_maxfps, its limiter, and r_vsync, which has it take a frame's
     // length from the blanks counted rather than from the clock.
     //
@@ -113,13 +114,13 @@ namespace
         const frame_rate::Pacing pacing = frame_rate::Mode();
         const uint32_t limit = frame_rate::Limit();
         constexpr uint32_t kPresentInterval = T_DEV_PresentInterval;   // in D3D9's device structure
-        constexpr uint32_t kIntervalTwo = 2, kIntervalImmediate = 0x80000000;
+        constexpr uint32_t kIntervalImmediate = 0x80000000;   // and D3D's interval of two is 2, of three 3
         // Presents come from one guest thread: the device's interval before
         // anything here wrote one, and whether anything has.
         static const uint32_t own = *GuestPtr<be32>(device + kPresentInterval);
         static bool written = false;
-        const uint32_t interval = pacing != frame_rate::kByConsole ? kIntervalImmediate
-                                  : frame_rate::ConsoleBlanks() == 2 ? kIntervalTwo : own;
+        const uint32_t blanks = frame_rate::ConsoleBlanks();
+        const uint32_t interval = pacing != frame_rate::kByConsole ? kIntervalImmediate : blanks >= 2 ? blanks : own;
         if (interval != own) written = true;
         if (written) *GuestPtr<be32>(device + kPresentInterval) = interval;
 #if defined(T_DATA_VsyncDvar)
@@ -146,7 +147,9 @@ namespace
 #endif
                 limited = false;
             }
-            std::snprintf(how, sizeof how, frame_rate::ConsoleBlanks() == 2
+            std::snprintf(how, sizeof how, blanks == 3
+                              ? "the console's at a third of its rate: a frame retired at every third guest blank, 20 a second"
+                              : blanks == 2
                               ? "the console's at half rate: a frame retired at every second guest blank, 30 a second"
                               : "the console's: a frame retired at every guest blank, 60 a second");
         }
@@ -249,6 +252,7 @@ GUEST_HOOK(T_D3D_Present)
     pacing::Note(pacing::kPresent);
     Pace(ctx.r3.u32);
     Shadows();
+    live::DetailAtPresent();
     weapon_timing::Frame();
     GUEST_ORIG(T_D3D_Present)(ctx, base);
     HoldToLimit();

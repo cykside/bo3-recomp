@@ -213,6 +213,26 @@ const char* android::perf::AdrenoModel()
     return model.c_str();
 }
 
+uint32_t android::perf::MaliCores()
+{
+    static const uint32_t cores = [] {
+        char text[96] = {};
+        if (FILE* file = std::fopen("/sys/class/misc/mali0/device/gpuinfo", "r"))
+        {
+            if (!std::fgets(text, sizeof text, file)) text[0] = 0;
+            std::fclose(file);
+        }
+        unsigned count = 0;
+        const char* const at = std::strstr(text, " cores");
+        if (!at || std::strncmp(text, "Mali", 4) != 0) return 0u;
+        const char* number = at;
+        while (number > text && number[-1] >= '0' && number[-1] <= '9') number--;
+        if (std::sscanf(number, "%u", &count) != 1) return 0u;
+        return uint32_t(count);
+    }();
+    return cores;
+}
+
 bool android::perf::Adreno6xx() { return std::strncmp(AdrenoModel(), "Adreno6", 7) == 0; }
 
 double android::perf::AdrenoClockShare()

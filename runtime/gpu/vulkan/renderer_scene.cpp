@@ -120,12 +120,31 @@ namespace vk::renderer::detail
         scene.pitch = pitch;
         scene.width = size.width;
         scene.height = size.height;
+        // How far down it steps: to 58% of its width, and on a Mali to 42%
+        // while the chip is still half a frame and more behind at that (the
+        // one measured, a Mali-G57 with one shader core, takes four frames'
+        // time over Call of Duty 4's at 58%).
+        {
+            constexpr uint32_t kArm = 0x13B5;
+            VkPhysicalDeviceProperties device{};
+            vkGetPhysicalDeviceProperties(g.physical, &device);
+            // Not under a small chip's frame (render::kSmallFrame), whose
+            // scene is smaller to begin with: 58% of it is the pixels 42%
+            // of the console's is.
+            const uint64_t floor = env::Number("MW2_SCENE_FLOOR",
+                                               device.vendorID == kArm && frame != render::kSmallFrame ? 42 : 58);
+            scene.levels = 1;
+            while (scene.levels < State::Scene::kLevels &&
+                   uint64_t(std::lround(State::Scene::kShares[scene.levels] * 100.0f)) >= floor)
+                scene.levels++;
+        }
         Draw(0);
         if (fixed)
         {
             uint32_t level = State::Scene::kLevels - 1;
             while (level && State::Scene::kShares[level] * 100.0f < float(fixed)) level--;
             scene.fixed = level;
+            scene.levels = std::max(scene.levels, level + 1);
             scene.turn = turn;
             scene.stepping = false;
             Draw(level);
@@ -133,8 +152,8 @@ namespace vk::renderer::detail
         LOGI("renderer: the %ux%u scene is drawn smaller while the graphics chip is late, down to %ux%u%s;"
              " MW2_SCENE_DYNAMIC=0 keeps its size",
              scene.width, scene.height,
-             uint32_t(std::lround(float(scene.width) * State::Scene::kShares[State::Scene::kLevels - 1] / 2.0f)) * 2,
-             uint32_t(std::lround(float(scene.height) * State::Scene::kShares[State::Scene::kLevels - 1] / 2.0f)) * 2,
+             uint32_t(std::lround(float(scene.width) * State::Scene::kShares[scene.levels - 1] / 2.0f)) * 2,
+             uint32_t(std::lround(float(scene.height) * State::Scene::kShares[scene.levels - 1] / 2.0f)) * 2,
              scene.stepping ? "" : " (MW2_SCENE_SHARE says when instead)");
         return true;
     }
@@ -197,7 +216,10 @@ namespace vk::renderer::detail
 #ifdef MW2_ANDROID
         atFull *= android::perf::AdrenoClockShare();
 #endif
-        const uint32_t last = State::Scene::kLevels - 1;
+        // Below the usual shares only while the chip is half a frame and
+        // more behind.
+        const uint32_t last = atFull > 1.5 * given ? scene.levels - 1
+                                                   : std::min(scene.levels, State::Scene::kUsualLevels) - 1;
         if ((taken > 0.97 * given || atFull > 0.90 * given) && chipFull && scene.level < last)
         {
             // The sun's shadows before the scene's pixels, where they are the
@@ -242,7 +264,9 @@ namespace vk::renderer::detail
         // A fixed share (MW2_SCENE_SHARE) follows nothing.
         now.dynamic = scene.on && scene.stepping;
         now.level = scene.level;
-        now.levels = State::Scene::kLevels;
+        // The usual shares' last is the floor the run's rate is held from
+        // (adaptive.cpp); the ones below it are past that.
+        now.levels = std::min(scene.levels, std::max(State::Scene::kUsualLevels, scene.level + 1));
         now.percent = scene.on ? uint32_t(std::lround(State::Scene::kShares[scene.level] * 100.0f)) : 100;
         return now;
     }
@@ -255,7 +279,7 @@ namespace vk::renderer::detail
         if (!scene.on || !frames) return;
         char line[State::Scene::kLevels * 32];
         int length = 0;
-        for (uint32_t level = 0; level < State::Scene::kLevels; level++)
+        for (uint32_t level = 0; level < scene.levels; level++)
             length += std::snprintf(line + length, sizeof line - size_t(length), "%s%.0f%% of its width in %.1f%%",
                                     level ? ", " : "", double(State::Scene::kShares[level]) * 100.0,
                                     100.0 * double(scene.framesAt[level]) / double(frames));

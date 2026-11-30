@@ -227,6 +227,40 @@ bool vk::renderer::Initialise()
             (resolve.supportedDepthResolveModes & VK_RESOLVE_MODE_SAMPLE_ZERO_BIT);
         g.msaa = !off && depthResolve && (g.sampleCounts & ~VkSampleCountFlags(VK_SAMPLE_COUNT_1_BIT));
         g.stencilUnresolved = depthResolve && (resolve.independentResolveNone || resolve.independentResolve);
+        {
+            constexpr uint32_t kArm = 0x13B5;
+            const char* const asked = env::Text("MW2_TIGHT_PASSES");
+            g.tightPasses = asked ? env::Flag("MW2_TIGHT_PASSES") : properties.vendorID == kArm;
+            if (g.tightPasses)
+                LOGI("renderer: a pass loads and stores the part of its targets the draws reach (%s)",
+                     asked ? "MW2_TIGHT_PASSES" : "a Mali");
+            // Off unless asked, a Mali included: on the K56 it left Call of
+            // Duty 4's The Bog black behind the grass along the horizon,
+            // where the sky and the far town show without it.
+            g.untestedPrograms = env::Flag("MW2_UNTESTED_PROGRAMS");
+            if (g.untestedPrograms)
+                LOGI("renderer: a draw with the alpha test off uses its pixel program built without the test"
+                     " (MW2_UNTESTED_PROGRAMS)");
+            const char* const stays = env::Text("MW2_DEPTH_ONLY_STAYS");
+            g.depthOnlyStays = stays ? env::Flag("MW2_DEPTH_ONLY_STAYS") : properties.vendorID == kArm;
+            if (g.depthOnlyStays)
+                LOGI("renderer: a draw that writes no colour is made in the instance open over its depth surface (%s)",
+                     stays ? "MW2_DEPTH_ONLY_STAYS" : "a Mali");
+            const char* const reads = env::Text("MW2_FRAGMENT_READS");
+            if (reads ? env::Flag("MW2_FRAGMENT_READS") : properties.vendorID == kArm)
+            {
+                g.readStages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                vk::textures::ReadBy(g.readStages);
+                LOGI("renderer: barriers name the fragment stage alone for what shaders sample, until a vertex"
+                     " program samples a texture (%s)", reads ? "MW2_FRAGMENT_READS" : "a Mali");
+            }
+            const char* const drawn = env::Text("MW2_FRAME_DRAWN");
+            g.frameDrawn = drawn ? env::Flag("MW2_FRAME_DRAWN") : properties.vendorID == kArm;
+            if (g.frameDrawn) vk::display::WillDraw();
+            if (g.frameDrawn)
+                LOGI("renderer: the frame is drawn through the display's colour table into the image the window"
+                     " is shown (%s)", drawn ? "MW2_FRAME_DRAWN" : "a Mali");
+        }
         if (g.msaa)
             LOGI("renderer: multisampling on: the device draws at%s%s%s%s, the title's 2x and 4x"
                  " surfaces are drawn at %ux and %ux%s",
@@ -606,8 +640,11 @@ bool vk::renderer::Initialise()
         image.scale = g.scale;
         // STORAGE so the display's colour table can be applied to it in place,
         // SAMPLED for the window's sharpening (sharpen.h).
+        // Drawn into instead where the frame goes through the table that
+        // way (State::frameDrawn).
         if (!MakeImage(image, VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-                              VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, 0))
+                              VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
+                              (g.frameDrawn ? VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT : 0), 0))
         {
             RollbackInitialise();
             return false;

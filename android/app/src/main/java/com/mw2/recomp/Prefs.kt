@@ -40,21 +40,34 @@ class Prefs(context: Context) {
         store.edit().commit()
     }
 
-    /**
-     * The fastest cap this screen can show: the highest of FPS_LIMITS at or
-     * under the display's fastest mode, so a 120 Hz panel (AYN Thor) starts
-     * at 120 and a 60 Hz one (Retroid Pocket Flip 2) at 60. Both games hold
-     * near those since the texel forms (docs/ANDROID-PROGRESS.md), so the
-     * old 30 for Modern Warfare 3 on an Adreno 6xx is gone: a fresh install
-     * there was left at half the rate it can now draw.
-     */
-    private val displayLimit: Int by lazy {
+    /** The refresh rates of the screen's modes. */
+    private val displayModes: List<Float> by lazy {
         val display = app.getSystemService(android.hardware.display.DisplayManager::class.java)
             ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
-        val fastest = display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 60f
-        // 3% under, as the runtime's pacing matches a mode: 118.4 Hz is 120.
-        FPS_LIMITS.filter { it <= fastest * 1.03f }.maxOrNull() ?: 60
+        display?.supportedModes?.map { it.refreshRate }.orEmpty()
     }
+
+    /**
+     * The fastest cap this screen can show (FrameRates.fastest), so a 120 Hz
+     * panel (AYN Thor) starts at 120 and a 60 Hz one (Retroid Pocket Flip 2)
+     * at 60. Both games hold near those since the texel forms
+     * (docs/ANDROID-PROGRESS.md), so the old 30 for Modern Warfare 3 on an
+     * Adreno 6xx is gone: a fresh install there was left at half the rate it
+     * can now draw.
+     */
+    private val displayLimit: Int by lazy { FrameRates.fastest(displayModes) }
+
+    /**
+     * Whether the game is drawn for a small graphics chip: the Small
+     * graphics chip mode setting ([smallGpu]), or where that is Auto, the
+     * runtime's own choice (a Mali of one or two shader cores).
+     */
+    val smallChip: Boolean
+        get() = when (smallGpu) {
+            1 -> true
+            2 -> false
+            else -> FrameRates.smallChip
+        }
 
     // ---- graphics ---------------------------------------------------------
 
@@ -164,19 +177,21 @@ class Prefs(context: Context) {
     }
 
     /**
-     * The frame-rate limits this screen is offered, slowest first: those of
-     * FPS_LIMITS it has a mode for, and the one saved where that is none of
-     * them (45, which an older version offered, or a limit kept from
-     * another screen): the player's choice is shown as it is and stays.
+     * The frame-rate limits this screen is offered, slowest first
+     * (FrameRates.limits): 30 and those faster it has a mode for, 20 and 25
+     * on a small chip, and the one saved
+     * where that is none of them (45, which an older version offered, or a
+     * limit kept from another screen): the player's choice is shown as it
+     * is and stays.
      */
     val fpsLimits: List<Int>
-        get() = (FPS_LIMITS.filter { it <= displayLimit } + listOf(savedLimit).filter { it > 0 }).distinct().sorted()
+        get() = FrameRates.limits(displayModes, smallChip, savedLimit)
 
     /** The limit the player chose, or 0 for none. */
     private val savedLimit: Int
         get() {
             forgetOldDefault()
-            return store.getInt(KEY_FPS_LIMIT, 0).let { if (it >= FPS_LIMITS.first()) it else 0 }
+            return store.getInt(KEY_FPS_LIMIT, 0).let { if (it >= FrameRates.LEAST) it else 0 }
         }
 
     /**
@@ -187,7 +202,7 @@ class Prefs(context: Context) {
     var fpsLimit: Int
         get() = savedLimit.let { if (it > 0) it else displayLimit }
         set(value) {
-            custom().putInt(KEY_FPS_LIMIT, value.coerceAtLeast(FPS_LIMITS.first()))
+            custom().putInt(KEY_FPS_LIMIT, value.coerceAtLeast(FrameRates.LEAST))
                 .putBoolean(KEY_CAP_FOLLOWS_SCREEN, true).apply()
         }
 
@@ -208,17 +223,13 @@ class Prefs(context: Context) {
 
     /**
      * The rates a run that follows the device may be held to, fastest first
-     * (MW2_FPS_STEPS): the cap it starts at, and under it every rate the
-     * screen has a mode for and the half of each, down to 30. Each is one
-     * the screen shows evenly, a frame for one of its blanks or for two.
+     * (MW2_FPS_STEPS, FrameRates.steps): the cap it starts at, and under it
+     * every rate the screen has a mode for and the half of each, down to 30.
+     * Each is one the screen shows evenly, a frame for one of its blanks or
+     * for two.
      */
-    val fpsSteps: List<Int> by lazy {
-        val display = app.getSystemService(android.hardware.display.DisplayManager::class.java)
-            ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
-        val modes = display?.supportedModes?.map { Math.round(it.refreshRate) }.orEmpty()
-        (modes + modes.map { it / 2 } + displayLimit)
-            .filter { it in 30..displayLimit }.distinct().sortedDescending()
-    }
+    val fpsSteps: List<Int>
+        get() = FrameRates.steps(displayModes)
 
     /**
      * The sun's shadows (MW2_SHADOWS): 0 leaves the choice to the runtime,
@@ -230,6 +241,17 @@ class Prefs(context: Context) {
     var sunShadows: Int
         get() = store.getInt(KEY_SUN_SHADOWS, 0).coerceIn(0, 2)
         set(value) = custom().putInt(KEY_SUN_SHADOWS, value.coerceIn(0, 2)).apply()
+
+    /**
+     * The settings a small graphics chip is given (MW2_SMALL_GPU): a smaller
+     * frame for the game, its menus and HUD included, and what goes with it
+     * (runtime/render_size.h). 0 leaves it to the runtime, which takes a
+     * Mali of one or two shader cores for one, 1 is on and 2 off. No preset
+     * sets it: it is the chip's, not the picture's.
+     */
+    var smallGpu: Int
+        get() = store.getInt(KEY_SMALL_GPU, 0).coerceIn(0, 2)
+        set(value) = store.edit().putInt(KEY_SMALL_GPU, value.coerceIn(0, 2)).apply()
 
     // ---- the presets --------------------------------------------------------
 
@@ -1003,8 +1025,7 @@ class Prefs(context: Context) {
         private const val KEY_LIVE_SIGN_IN = "liveSignIn"
         private const val KEY_FPS_LIMIT = "fpsLimit"
         private const val KEY_SUN_SHADOWS = "sunShadows"
-        /** The frame-rate limits a player is offered, where the screen has a mode that fast (fpsLimits). */
-        val FPS_LIMITS = listOf(30, 60, 90, 120)
+        private const val KEY_SMALL_GPU = "smallGpu"
         private const val KEY_RESOLUTION = "resolutionScale"
         private const val KEY_RENDER_SCALE = "renderScale"
         private const val KEY_SCENE = "scene"

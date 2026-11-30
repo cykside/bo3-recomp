@@ -120,14 +120,22 @@ namespace vk::renderer::detail
         if (traced)
             LOGI("shader drawn: %s %016llX", type == shader::Type::Pixel ? "pixel" : "vertex", (unsigned long long)hash);
         uint32_t readBack = 0;
+        bool untested = false;
         const uint64_t program = vk::renderer::ShaderHash(code, words);
-        if (type != shader::Type::Pixel || !bindings::ReadBackSlots(hash, program, readBack)) readBack = 0;
+        if (type != shader::Type::Pixel) readBack = 0;
+        else if (!bindings::ReadBackSlots(hash, program, readBack))
+        {
+            // Not a name of the program with the alpha test: one without it
+            // (bindings::UntestedProgram), or of other microcode.
+            untested = bindings::ReadBackSlots(bindings::UntestedProgram(hash), program, readBack);
+            if (!untested) readBack = 0;
+        }
         Shader entry;
-        if (readBack || !TakePrepared(hash, entry))
+        if (readBack || untested || !TakePrepared(hash, entry))
         {
             stutters::Timed timed(stutters::kShaders);
             const auto translateStart = std::chrono::steady_clock::now();
-            entry = BuildShader(type, code, words, readBack);
+            entry = BuildShader(type, code, words, readBack, untested);
             const uint64_t took = uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
                 std::chrono::steady_clock::now() - translateStart).count());
             g.translateMicroseconds += took;

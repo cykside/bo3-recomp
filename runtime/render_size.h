@@ -80,6 +80,15 @@ namespace render
     // The scene an Adreno 6xx under Android starts Modern Warfare 2 with
     // (render_size.cpp): two thirds of the console's pixels, its shape.
     constexpr Size kAdreno6Scene{ 832, 480 };
+    // What a small graphics chip is given where nothing asks otherwise
+    // (SmallGpu, render_size.cpp): three quarters of the console's frame
+    // each way, and under it a scene of the frame's shape. Every pass over
+    // the frame -- the title's own full-screen effects, its HUD, the copy
+    // through the display's colour table and the one to the window -- is
+    // 56% of the pixels, and on a Mali-G57 with one shader core each of
+    // those passes is 1 to 12 ms of a frame at the console's size.
+    constexpr Size kSmallFrame{ 960, 540 };
+    constexpr Size kSmallScene{ 768, 432 };
     // Whether a frame is wider than 4:3. The video mode says the TV is
     // widescreen when it is, and the title takes its 4:3 layout when not, as
     // on a console set to a 4:3 TV.
@@ -103,4 +112,9 @@ namespace render
     // when it asks for one SceneValid takes, else the one that goes with the
     // frame.
     Size SceneAsked();
+
+    // Whether the graphics chip is a small one: as MW2_SMALL_GPU=0|1 says
+    // (the app's setting), else under Android a Mali of one or two shader
+    // cores by the kernel's count. The runtime's.
+    bool SmallGpu();
 }

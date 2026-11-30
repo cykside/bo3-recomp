@@ -195,6 +195,70 @@ namespace vk::renderer::detail
         }
     }
 
+    namespace
+    {
+        // Tight passes: a target cleared over the rows anything but a clear
+        // has drawn into or a resolve has read, in a rendering instance of
+        // its own with nothing drawn in it, outside any other. A clear of
+        // the whole image writes every row it has, 2,048 of them where a
+        // clearing rectangle was the first thing drawn there, for the 600
+        // the scene is; the rows left out hold what the last clear of all
+        // of it left and are cleared again once anything reaches them.
+        // False where it is not done so, and the image is cleared whole.
+        bool ClearRows(const Target& target, const VkClearValue& value)
+        {
+            if (!g.tightPasses || vk::pipeline::LegacyMode() || !dispatch.beginRendering || !dispatch.endRendering)
+                return false;
+            const uint32_t rows = std::max(target.liveHeight, target.rowsRead * target.scale);
+            if (!target.liveHeight || rows >= target.height * target.scale) return false;
+            const VkImageView view = target.view;
+            const bool depth = target.depth;
+            const VkRect2D area{ { 0, 0 }, { target.width * target.scale, rows } };
+            Record([=](VkCommandBuffer command) {
+                // As a pass of the frame's: after the writes before it
+                // (PassBegin), and seen by what follows (EndRecordedPass).
+                VkMemoryBarrier before{ VK_STRUCTURE_TYPE_MEMORY_BARRIER };
+                before.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                                       VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
+                before.dstAccessMask = kColourAccess | kDepthAccess;
+                vkCmdPipelineBarrier(command, kColourStages | kDepthStages | VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                     kColourStages | kDepthStages, 0, 1, &before, 0, nullptr, 0, nullptr);
+                VkRenderingAttachmentInfoKHR attachment{ VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR };
+                attachment.imageView = view;
+                attachment.imageLayout = depth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+                                               : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+                attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+                attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+                attachment.clearValue = value;
+                VkRenderingInfoKHR info{ VK_STRUCTURE_TYPE_RENDERING_INFO_KHR };
+                info.renderArea = area;
+                info.layerCount = 1;
+                if (depth)
+                {
+                    info.pDepthAttachment = &attachment;
+                    info.pStencilAttachment = &attachment;
+                }
+                else
+                {
+                    info.colorAttachmentCount = 1;
+                    info.pColorAttachments = &attachment;
+                }
+                dispatch.beginRendering(command, &info);
+                dispatch.endRendering(command);
+                VkMemoryBarrier after{ VK_STRUCTURE_TYPE_MEMORY_BARRIER };
+                after.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                                      VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                after.dstAccessMask = kColourAccess | kDepthAccess | VK_ACCESS_TRANSFER_READ_BIT |
+                                      VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT;
+                vkCmdPipelineBarrier(command, kColourStages | kDepthStages,
+                                     kColourStages | kDepthStages | VK_PIPELINE_STAGE_TRANSFER_BIT |
+                                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                                     0, 1, &after, 0, nullptr, 0, nullptr);
+            });
+            return true;
+        }
+    }
+
     // A colour target filled with one value, outside any pass. `packed` is
     // the colour as the 8_8_8_8 family stores it: ARGB, most significant byte
     // first.
@@ -205,6 +269,11 @@ namespace vk::renderer::detail
         value.float32[1] = ((packed >>  8) & 0xFF) / 255.0f;
         value.float32[2] = ((packed >>  0) & 0xFF) / 255.0f;
         value.float32[3] = ((packed >> 24) & 0xFF) / 255.0f;
+        {
+            VkClearValue clear{};
+            clear.color = value;
+            if (ClearRows(target, clear)) return;
+        }
         VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
         RecordBarrier(target.image, VK_IMAGE_ASPECT_COLOR_BIT,
                       VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -697,16 +766,46 @@ namespace vk::renderer::detail
         g.legacyRenderPasses.clear();
     }
 
-    void BeginRendering(const Target& colour, const Target& depth, uint32_t width,
+    void BeginRendering(Target& colour, const Target& depth, uint32_t width,
                         uint32_t height)
     {
+        if (g.currentColour || g.currentDepth) PassTimesEndedBy("instances opened on other targets than the one open");
         EndPass();
         PassTimesOpen(colour, uint32_t(colour.samples));
         const VkImageView colourView = colour.view, depthView = depth.view;
         if (!colourView && !depthView) return;
 
         // Both are drawn at the pass's scale: their keys carry it.
-        const VkExtent2D area = Scaled(VkExtent2D{ width, height }, colour.scale);
+        VkExtent2D area = Scaled(VkExtent2D{ width, height }, colour.scale);
+        // Tight passes: the part the frame's draws so far and the last
+        // frame's reached, where that is known. A draw that reaches further
+        // begins the instance again over more (NotePassArea), so what is
+        // drawn is the same whatever is guessed here.
+        if (g.tightPasses)
+        {
+            if (colour.usedFrame != g.frames)
+            {
+                if (colour.usedWidth && colour.usedHeight)
+                {
+                    colour.usedLastWidth = colour.usedWidth;
+                    colour.usedLastHeight = colour.usedHeight;
+                }
+                colour.usedWidth = colour.usedHeight = 0;
+                colour.usedFrame = g.frames;
+            }
+            const uint32_t across = std::max(colour.usedWidth, colour.usedLastWidth);
+            const uint32_t down = std::max(colour.usedHeight, colour.usedLastHeight);
+            if (across && down)
+            {
+                if ((across < area.width || down < area.height) && !colour.tightSaid)
+                {
+                    colour.tightSaid = true;
+                    LOGI("renderer: a pass into the %ux%u target covers %ux%u of it (tight passes)",
+                         area.width, area.height, std::min(across, area.width), std::min(down, area.height));
+                }
+                area = { std::min(across, area.width), std::min(down, area.height) };
+            }
+        }
 
         const bool legacy = vk::pipeline::LegacyMode();
         VkRenderPass legacyPass = VK_NULL_HANDLE;
@@ -829,6 +928,15 @@ namespace vk::renderer::detail
                 const uint32_t packed = r[gpu::RB_DEPTH_CLEAR];
                 VkClearDepthStencilValue value{ float(packed >> 8) / float(0xFFFFFF),
                                                 uint32_t(packed & 0xFF) };
+                {
+                    VkClearValue clear{};
+                    clear.depthStencil = value;
+                    if (ClearRows(*target, clear))
+                    {
+                        target->depthEmpty = packed == 0;
+                        return;
+                    }
+                }
                 constexpr VkImageAspectFlags kBoth =
                     VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
                 VkImageSubresourceRange range{ kBoth, 0, 1, 0, 1 };

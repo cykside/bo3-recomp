@@ -219,6 +219,8 @@
         <item>关</item>
     </string-array>
     <string name="sun_shadows_hint">太阳投射的阴影会占用一帧五分之一或更多的时间。“自动”会在半分钟游戏中帧率仍有余量时开启阴影；“开”会以较低帧率保留阴影；“关”则从不绘制。</string>
+    <string name="small_gpu">小型图形芯片模式：%1$s</string>
+    <string name="small_gpu_hint">适用于图形芯片较小的手机和掌机。游戏以较小的画面绘制（包括菜单和 HUD），再由屏幕放大：画面更柔和，速度更快。自动会在单核或双核的 Mali 芯片上开启。下次启动游戏时生效。</string>
     <string name="sharpening">锐化：%1$d%%</string>
     <string name="sharpening_off">锐化：关</string>
     <string name="sharpening_hint">在画面放大到屏幕尺寸时进行锐化，找回部分因放大而模糊的细节；设为 80 到 100% i.e. 最接近按屏幕原生尺寸绘制的画面。开启后，无论分辨率缩放设为多少，游戏都会以屏幕全分辨率显示。每帧会占用图形芯片约三分之一到半毫秒：芯片已满负荷时，每秒会少几帧。</string>

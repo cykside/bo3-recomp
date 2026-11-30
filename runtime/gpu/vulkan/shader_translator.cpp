@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <cstdio>
 #include <cmath>
 #include <cstdlib>
@@ -54,7 +55,7 @@ namespace
         Translator(shader::Type type, const uint32_t* words, size_t count, bool scaled,
                    shader::PixelRecord record, shader::PixelConstants constants,
                    shader::VertexOrder order, shader::VertexArena arena, shader::PixelArena pixels,
-                   uint32_t readBack, bool finitePosition)
+                   uint32_t readBack, bool finitePosition, bool untested, bool relaxed)
             : m_type(type), m_words(words), m_count(count), m_scaled(scaled),
               m_waterfall(type == shader::Type::Pixel && record == shader::PixelRecord::Subgroup),
               m_uniformConstants(type == shader::Type::Pixel && constants == shader::PixelConstants::Uniform),
@@ -62,7 +63,9 @@ namespace
               m_texels(type == shader::Type::Vertex && arena == shader::VertexArena::Texels),
               m_pixelTexels(pixels == shader::PixelArena::Texels),
               m_readBack(type == shader::Type::Pixel ? readBack : 0),
-              m_finitePosition(type == shader::Type::Vertex && finitePosition) {}
+              m_finitePosition(type == shader::Type::Vertex && finitePosition),
+              m_untested(type == shader::Type::Pixel && untested),
+              m_relaxed(type == shader::Type::Pixel && relaxed) {}
 
         shader::Translation Run();
 
@@ -178,6 +181,19 @@ namespace
         // transform: any component a NaN, and the vertex is put far outside
         // the clip volume (shader::Translate's finitePosition).
         bool m_finitePosition;
+        // A pixel program without the alpha test (shader::Translate's
+        // untested): no discard but the microcode's own.
+        bool m_untested;
+        // A pixel program whose colour arithmetic may be done in sixteen
+        // bits (shader::Translate's relaxed): what m_precise leaves out.
+        bool m_relaxed;
+        // Which instructions may be worked out in sixteen bits, by their
+        // place in the program (FindPrecise), and whether the one being
+        // translated is one: its results are decorated then (Relax).
+        std::vector<uint8_t> m_relaxAt;
+        bool m_relaxThis = false, m_relax = false;
+        void FindPrecise();
+        void Relax(Id id, Id type);
 
         Module m_module;
         shader::Translation m_result;
@@ -341,7 +357,122 @@ namespace
              op == Op::VectorTimesScalar))
             Module::Emit(m_module.Decorations(), Op::Decorate,
                          { id, uint32_t(Decoration::NoContraction) });
+        Relax(id, type);
         return id;
+    }
+
+    // A result of the instruction's own arithmetic, where it may be worked
+    // out in sixteen bits: floats alone.
+    void Translator::Relax(Id id, Id type)
+    {
+        if (!m_relax || (type != m_float && type != m_float4 && type != m_module.Float2() && type != m_module.Float3()))
+            return;
+        Module::Emit(m_module.Decorations(), Op::Decorate, { id, uint32_t(Decoration::RelaxedPrecision) });
+    }
+
+    // Which instructions may be worked out in sixteen bits (m_relaxAt). The
+    // program is read backwards from its end, keeping which components of
+    // which temporaries are still to reach a texture's coordinates, its
+    // gradients or its level of detail, or an export that is not a colour:
+    // an instruction that writes one of those keeps its precision, and so
+    // does all it reads. Only a program that runs straight through: with a
+    // jump or a loop in it, or a temporary addressed by the loop counter,
+    // nothing is relaxed.
+    void Translator::FindPrecise()
+    {
+        m_relaxAt.assign(m_count / 3, 0);
+        if (!m_relaxed || !m_linear) return;
+        struct At { size_t at; bool fetch, always; };
+        std::vector<At> order;
+        for (const ControlFlow& cf : m_flow)
+        {
+            if (!cf.IsExec()) continue;
+            const bool always = cf.Opcode() == ControlFlowOpcode::Exec || cf.Opcode() == ControlFlowOpcode::ExecEnd;
+            for (uint32_t n = 0; n < cf.Count(); n++)
+            {
+                const size_t at = size_t(cf.Address() + n) * 3;
+                if (at + 3 > m_count) return;
+                order.push_back({ at, cf.IsFetch(n), always });
+            }
+        }
+        // A bit a component: 4 * register + component.
+        std::bitset<4 * kTempRegisterCount> precise;
+        const auto any = [&](uint32_t reg, uint32_t mask) {
+            for (uint32_t c = 0; c < 4; c++)
+                if ((mask & (1u << c)) && precise[4 * reg + c]) return true;
+            return false;
+        };
+        const auto set = [&](uint32_t reg, uint32_t mask, bool to) {
+            for (uint32_t c = 0; c < 4; c++)
+                if (mask & (1u << c)) precise[4 * reg + c] = to;
+        };
+        // The scalar unit's result, kept for a later instruction that needs it precise.
+        bool scalarPrecise = false;
+        std::vector<uint8_t> relax(m_count / 3, 0);
+        for (size_t i = order.size(); i-- > 0;)
+        {
+            const At& now = order[i];
+            if (now.fetch)
+            {
+                const Fetch f{ m_words[now.at], m_words[now.at + 1], m_words[now.at + 2] };
+                const uint32_t source = f.SourceRegister() & (kTempRegisterCount - 1);
+                switch (f.Opcode())
+                {
+                case FetchOpcode::TextureFetch:
+                case FetchOpcode::GetWeights:
+                case FetchOpcode::GetComputedLod:
+                case FetchOpcode::GetGradients:
+                case FetchOpcode::GetBorderColourFrac:
+                {
+                    const uint32_t dest = f.DestRegister() & (kTempRegisterCount - 1);
+                    uint32_t written = 0;
+                    for (uint32_t c = 0; c < 4; c++)
+                        if (f.DestComponent(c) < 6) written |= 1u << c;
+                    relax[now.at / 3] = f.Opcode() == FetchOpcode::TextureFetch && !any(dest, written);
+                    if (now.always && !f.IsPredicated()) set(dest, written, false);
+                    set(source, 0xF, true);
+                    break;
+                }
+                case FetchOpcode::SetLod:
+                case FetchOpcode::SetGradientsH:
+                case FetchOpcode::SetGradientsV:
+                    set(source, 0xF, true);
+                    break;
+                default:
+                    return;
+                }
+                continue;
+            }
+            const Alu op{ m_words[now.at], m_words[now.at + 1], m_words[now.at + 2] };
+            for (uint32_t s = 1; s <= 3; s++)
+                if (op.SourceIsTemp(s) && (op.SourceRegister(s) & 0x40)) return;
+            bool needed;
+            if (op.IsExport()) needed = op.VectorDest() >= 4;
+            else
+            {
+                if (op.VectorDestRelative() || op.ScalarDestRelative()) return;
+                const uint32_t vector = op.VectorDest() & (kTempRegisterCount - 1);
+                const uint32_t scalar = op.ScalarDest() & (kTempRegisterCount - 1);
+                const bool scalarNeeded = any(scalar, op.ScalarWriteMask());
+                needed = any(vector, op.VectorWriteMask()) || scalarNeeded;
+                if (now.always && !op.IsPredicated())
+                {
+                    set(vector, op.VectorWriteMask(), false);
+                    set(scalar, op.ScalarWriteMask(), false);
+                }
+                if (op.Scalar() == ScalarOpcode::RetainPrev && scalarNeeded) scalarPrecise = true;
+            }
+            if (op.Scalar() != ScalarOpcode::RetainPrev && scalarPrecise)
+            {
+                needed = true;
+                scalarPrecise = false;
+            }
+            relax[now.at / 3] = !needed;
+            if (needed)
+                for (uint32_t s = 1; s <= 3; s++)
+                    if (op.SourceIsTemp(s)) set(op.SourceRegister(s) & 0x3F, 0xF, true);
+        }
+        m_relaxAt = std::move(relax);
     }
 
     Id Translator::Glsl450(Glsl instruction, Id type, std::initializer_list<uint32_t> operands)
@@ -352,6 +483,7 @@ namespace
         auto& code = m_module.Code();
         code.push_back(Head(Op::ExtInst, uint32_t(all.size()) + 1));
         code.insert(code.end(), all.begin(), all.end());
+        Relax(id, type);
         return id;
     }
 
@@ -826,9 +958,19 @@ namespace
             Module::Emit(m_module.Decorations(), Op::Decorate,
                          { m_position, uint32_t(Decoration::BuiltIn), uint32_t(BuiltIn::Position) });
             // The same position from every program that computes it the same
-            // way (see Emit): the depth pass and the lit pass are two.
+            // way (see Emit): the depth pass and the lit pass are two. Until
+            // December 2026 the decoration written here was number 0, which
+            // is RelaxedPrecision and not Invariant (18), and no module had
+            // the latter. On a Mali-G57 (r41p0, a K56) the middle meshes of
+            // The Bog's palms were then drawn with black holes in their
+            // fronds, and are whole with it (the black along that level's
+            // horizon is something else and still there). The Mali form of
+            // the module (finitePosition) says Invariant; the others keep the
+            // word they had, so that they stay byte for byte what those
+            // devices have compiled and cached.
             Module::Emit(m_module.Decorations(), Op::Decorate,
-                         { m_position, uint32_t(Decoration::Invariant) });
+                         { m_position, uint32_t(m_finitePosition ? Decoration::Invariant
+                                                                 : Decoration::RelaxedPrecision) });
             m_entryInterface.push_back(m_position);
 
             // A point list needs a point size written, and the program's own
@@ -1601,6 +1743,7 @@ namespace
         // A predicated instruction still executes; only its write is suppressed.
         const Id outer = m_condition;
         m_condition = ConditionFor(op.IsPredicated(), op.PredicateCondition());
+        m_relax = m_relaxThis;
 
         // The vector unit carries no state between instructions, so a fully masked
         // operation need not be built. The scalar unit does, so it always runs.
@@ -1623,6 +1766,7 @@ namespace
         }
 
         StoreResult(op, vectorResult, scalarResult);
+        m_relax = false;
         m_condition = outer;
     }
 
@@ -2327,6 +2471,10 @@ namespace
                        { sampler, coordinates, kImageOperandBias, lod })
                 : Emit(Op::ImageSampleExplicitLod, m_float4,
                        { sampler, coordinates, kImageOperandLod, lod });
+        // The texel, and what is made of it below, in sixteen bits where the
+        // temporary it goes to does not keep its precision.
+        m_relax = m_relaxThis;
+        Relax(sampled, m_float4);
 
         // A resolve's copy the fetch asks to have linearised, sampled as it
         // is stored (bindings::kPiecewiseReadBack): the inverse of the curve
@@ -2379,6 +2527,7 @@ namespace
         for (uint32_t i = 0; i < 4; i++)
             components[i] = Emit(Op::FMul, m_float, { Component(sampled, i), scale });
         WriteFetchResult(op, components, 4);
+        m_relax = false;
     }
 
     void Translator::TranslateFetch(const Fetch& op)
@@ -2752,6 +2901,7 @@ namespace
             const size_t at = size_t(cf.Address() + n) * 3;
             if (at + 3 > m_count) { Fail("instruction past the end of the program", uint32_t(at)); return; }
             m_result.instructionCount++;
+            m_relaxThis = m_relaxAt[at / 3] != 0;
             if (cf.IsFetch(n)) TranslateFetch({ m_words[at], m_words[at + 1], m_words[at + 2] });
             else               TranslateAlu({ m_words[at], m_words[at + 1], m_words[at + 2] });
         }
@@ -3202,7 +3352,7 @@ namespace
         // results are exactly the bits of the console's compare function --
         // 001 less, 010 equal, 100 greater -- so the whole test is one mask and
         // one and, with `never` and `always` falling out of it for free.
-        if (m_type == shader::Type::Pixel && m_colours[0])
+        if (m_type == shader::Type::Pixel && m_colours[0] && !m_untested)
         {
             Id uint32 = m_module.Int(false);
             Id function = RecordWord(bindings::kRecordPixel);
@@ -3415,6 +3565,7 @@ namespace
         if (m_count < 3) { m_result.error = "program is too short"; return m_result; }
         if (!DecodeControlFlow()) return m_result;
         Analyze();
+        FindPrecise();
         m_result.readBack = m_readBack & m_result.textureMask;
         DeclareInterface();
         EmitBody();
@@ -3428,10 +3579,10 @@ namespace
 shader::Translation shader::Translate(Type type, const uint32_t* words, size_t count,
                                       bool scaled, PixelRecord record, PixelConstants constants,
                                       VertexOrder order, VertexArena arena, PixelArena pixels, uint32_t readBack,
-                                      bool finitePosition)
+                                      bool finitePosition, bool untested, bool relaxed)
 {
     Translator translator(type, words, count, scaled, record, constants, order, arena, pixels, readBack,
-                          finitePosition);
+                          finitePosition, untested, relaxed);
     return translator.Run();
 }
 

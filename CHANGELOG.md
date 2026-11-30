@@ -23,6 +23,88 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   still recorded and nothing is marked as new or unlocked in the stats.
 
 ### Changed
+- **A small graphics chip is offered frame-rate limits of 20 and 25.**
+  Where the game is drawn for a small chip (Small graphics chip mode, Auto:
+  a Mali of one or two shader cores), Settings and the game's menu offer 20
+  and 25 beside 30, 60 and faster; Auto stays the default and still stops
+  at 30. Measured on the K56 (60 Hz), one run each, frames a second and
+  frames late in about 95 s: The Bog 28.0 and 165 under 30, 25.6 and 34
+  under 25, 20.2 and 19 under 20 (D3D's interval of three); Black Tuesday
+  23.6 under 30, 25.1 under 25, 15.9 under 20; S.S.D.D. 20.3, 22.1, 14.1.
+  Under 20 a frame that misses its third blank waits for a fourth, so 20
+  suits only Call of Duty 4 there; an Auto that could go down to 20 held
+  all three titles at 14 to 20 and is not taken. The other chips are
+  offered what they were (`FrameRates.kt`, `FrameRatesTest`).
+- **A small Mali draws Call of Duty 4's models coarser sooner, a Mali's
+  depth pass and lit pass agree, and 20 frames a second is a pacing of the
+  console's (measured on the K56).** Call of Duty 4 has the PC game's
+  `r_lodScaleRigid` and `r_lodScaleSkinned`; the runtime finds the two and
+  writes `MW2_LOD_BIAS` into them, and a small graphics chip is given 3
+  where nothing asks for more (`runtime/model_detail.cpp`): The Bog's
+  opening view went from 4,600 draws and 37.3 ms of the chip a frame to
+  34.1 ms, 25.8 to 29.4 frames a second (one run each; 28.2 at 2). The
+  vertex modules' position was decorated with number 0, which is
+  RelaxedPrecision, where Invariant (18) was meant: a Mali's module now says
+  Invariant, and the black holes in the fronds of The Bog's palms at their
+  middle meshes are gone; the other forms keep the word they had, byte for
+  byte. `MW2_FPS_LIMIT=20` is paced as 30 is,
+  by D3D's present interval (three) and the window holding each frame for
+  three blanks, for a device that does not reach 30
+  (`tests/frame_rate_test.cpp`). Not
+  taken: limits on samplers' anisotropy and mip filtering and a mip bias
+  (no change on the K56: 35.1 ms either way), leaving out the two dozen
+  points a frame that write nothing (33.8 ms against 34.1), and
+  `MW2_UNTESTED_PROGRAMS=1` again (34.7 ms against 35.3, and the black
+  behind the grass). None of the three titles draws a shadow map on the
+  K56 with the sun's shadows off ([switches.md](docs/switches.md)).
+- **A Mali is drawn for as a tile-based chip (measured on a Skyth K56:
+  Unisoc T620, Mali-G57 with one shader core, driver r41p0).** A rendering
+  instance covers the part of its surfaces the draws reach, not all 2,048
+  rows of them, and a resolve's clear is of those rows (`MW2_TIGHT_PASSES`);
+  a draw that writes no colour stays in the instance open over its depth
+  surface (`MW2_DEPTH_ONLY_STAYS`: Modern Warfare 3 went from 27 instances a
+  frame over the scene's surfaces to 4); and the scene may step down to 42%
+  of its width while the chip is half a frame and more behind at 58%
+  (`MW2_SCENE_FLOOR`). The three are a Mali's defaults and off elsewhere,
+  where the commands are what they were. A pixel program built without the
+  alpha test for draws with the test off (`MW2_UNTESTED_PROGRAMS=1`) is
+  there to be asked for and off everywhere: on the K56 it drew Call of Duty
+  4's The Bog black behind the grass along the horizon. Measured on the K56
+  at the level's opening view against the code before (three runs of the old
+  code each, two or three of this): Modern Warfare 3's Black Tuesday from 7.8
+  to 13.7 frames a second, Call of Duty 4's The Bog from 14.1 to 17.5
+  ([switches.md](docs/switches.md)).
+- **A small Mali is given a smaller frame, and every Mali a shorter way to
+  the screen (measured on the K56).** The frame went to the window by a
+  copy, a compute pass over the copy for the display's colour table, and a
+  stretched copy into the swapchain: 6.4 to 7.9 ms and 3 ms of every frame
+  on the K56's one shader core, the time `MW2_TIME_PASSES` could not name.
+  On a Mali the frame is now drawn through the table into the window's
+  image in one rendering instance (`MW2_FRAME_DRAWN`, 1.9 ms), the swapchain
+  is the frame's size and the compositor scales it (`MW2_WINDOW_FRAME`), and
+  the barriers around what shaders sample name the fragment stage alone
+  until a vertex program samples a texture (`MW2_FRAGMENT_READS`). A Mali of
+  one or two shader cores, by the kernel's count, is drawn for as a small
+  chip (`MW2_SMALL_GPU`, and Small graphics chip mode in Settings: auto, on,
+  off, in 14 languages): Call of Duty 4, Modern Warfare 3 and Modern Warfare
+  2 draw a 960x540 frame, menus and HUD in it, and a 768x432 scene, so each
+  of the title's own full-screen passes is 56% of the pixels (Call of Duty
+  4's, three draws, went from 12.4 to 7.1 ms). `MW2_RENDER` takes a frame of
+  the console's shape in Call of Duty 4 and Modern Warfare 3 for it.
+  A Mali's pixel shaders read their draw's record as texels, as an Adreno's
+  under Turnip do (`MW2_PIXEL_TEXELS`: 5 ms of a 43 ms frame there).
+  `MW2_RELAXED_PIXELS=1` marks pixel programs' colour arithmetic
+  `RelaxedPrecision` and is off everywhere: it changed nothing the K56's
+  chip took. Elsewhere than on a Mali the commands, the shaders and the
+  swapchain are what they were ([switches.md](docs/switches.md)).
+- **On a chip with two big cores the title's threads may use every core.**
+  They were held to the two with the renderer's, which were both full while
+  six little cores idled: the renderer's thread took 57 ms a frame in Call of
+  Duty 4 on the K56 and takes 24 (`runtime/platform.cpp`). A chip with more
+  than two performance cores is laid out as before.
+- **`MW2_TIME_PASSES` says what ended each rendering instance** and counts
+  the draws by alpha test, and names the marks at a resolve's start and a
+  submission's end apart.
 - **Each game's app has an icon and a name of its own on the home screen.**
   The icons were one emblem in a different accent, hard to tell apart in a
   row. Now each is that emblem made the game's own (`tools/app_icons.py`; no

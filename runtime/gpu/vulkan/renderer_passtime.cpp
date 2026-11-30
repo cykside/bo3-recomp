@@ -57,6 +57,11 @@ namespace vk::renderer::detail
             // target's this frame has opened so far.
             bool each = false;
             std::map<uint16_t, uint32_t> openedThisFrame;
+            // What ended the instance before each one opened, counted, and
+            // anything else counted: by the literal that names it, which a
+            // draw's count costs one comparison in a small map.
+            const char* endedBy = nullptr;
+            std::map<const char*, uint64_t> whys;
         } t;
 
         uint16_t LabelFor(const std::string& name)
@@ -154,7 +159,13 @@ namespace vk::renderer::detail
     void PassTimesOpen(const Target& colour, uint32_t samples)
     {
         if (!t.on) return;
-        Mark(kBetween);
+        // What came since the last mark, by what ended the instance before:
+        // a transfer may be finished only here, after the mark that names it.
+        Mark(t.each ? LabelFor(std::string("between passes, up to the next's opening: ") +
+                               (t.endedBy ? t.endedBy : "nothing open"))
+                    : kBetween);
+        if (t.counting) t.whys[t.endedBy ? t.endedBy : "nothing open"]++;
+        t.endedBy = nullptr;
         char name[96];
         std::snprintf(name, sizeof name, "%ux%u %ux %s", colour.width * colour.scale, colour.height * colour.scale,
                       samples, gpu::ColorTargetFormatName(colour.guestFormat) ?: "?");
@@ -192,6 +203,16 @@ namespace vk::renderer::detail
         Mark(LabelFor(name));
     }
 
+    void PassTimesEndedBy(const char* why)
+    {
+        if (t.on && !t.endedBy) t.endedBy = why;
+    }
+
+    void PassTimesCount(const char* what)
+    {
+        if (t.on && t.counting) t.whys[what]++;
+    }
+
     // With the device idle.
     void StopPassTimes()
     {
@@ -210,6 +231,8 @@ namespace vk::renderer::detail
             LOGI("renderer:   %6.2f ms a frame %5.1f%%  %6.1f passes %7.1f draws  %s", ms(label->ticks) / double(frames),
                  100.0 * double(label->ticks) / double(std::max<uint64_t>(all, 1)),
                  double(label->instances) / double(frames), double(label->draws) / double(frames), label->name.c_str());
+        for (const auto& [why, count] : t.whys)
+            LOGI("renderer:   %6.1f a frame: %s", double(count) / double(frames), why);
         vkDestroyQueryPool(g.device, t.pool, nullptr);
         t.pool = VK_NULL_HANDLE;
         t.on = false;

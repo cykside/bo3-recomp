@@ -38,7 +38,7 @@
 int main(int argc, char** argv)
 {
     bool compile = false, pixelRecords = false, uniformConstants = false, hostOrder = false, scaled = false;
-    bool vertexTexels = false, pixelTexels = false, finitePosition = false;
+    bool vertexTexels = false, pixelTexels = false, finitePosition = false, untested = false, relaxed = false;
     int arg = 1;
     for (; arg < argc && std::strncmp(argv[arg], "--", 2) == 0; arg++)
     {
@@ -49,13 +49,16 @@ int main(int argc, char** argv)
         else if (std::strcmp(argv[arg], "--vertex-texels") == 0) vertexTexels = true;
         else if (std::strcmp(argv[arg], "--pixel-texels") == 0) pixelTexels = true;
         else if (std::strcmp(argv[arg], "--finite-position") == 0) finitePosition = true;
+        else if (std::strcmp(argv[arg], "--untested") == 0) untested = true;
+        else if (std::strcmp(argv[arg], "--relaxed") == 0) relaxed = true;
         else if (std::strcmp(argv[arg], "--scaled") == 0) scaled = true;
         else { std::fprintf(stderr, "translate-shader: no switch %s\n", argv[arg]); return 2; }
     }
     if (argc <= arg)
     {
         std::fprintf(stderr, "usage: translate-shader [--compile] [--pixel-records] [--uniform-constants]"
-                             " [--host-order] [--vertex-texels] [--finite-position] [--scaled] <file.ucode> [out.spv]\n");
+                             " [--host-order] [--vertex-texels] [--finite-position] [--untested] [--relaxed] [--scaled]"
+                             " <file.ucode> [out.spv]\n");
         return 2;
     }
 
@@ -91,7 +94,7 @@ int main(int argc, char** argv)
                                     vertexTexels ? shader::VertexArena::Texels
                                                  : shader::VertexArena::Storage,
                                     pixelTexels ? shader::PixelArena::Texels : shader::PixelArena::Storage,
-                                    0, finitePosition);
+                                    0, finitePosition, untested, relaxed);
 
     std::printf("%-40s %s\n", path.c_str(), shader::Describe(result).c_str());
     if (!result.ok) return 1;

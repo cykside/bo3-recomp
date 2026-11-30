@@ -153,6 +153,24 @@ add_executable(pwl-readback-shader-test
 target_include_directories(pwl-readback-shader-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME pwl-readback-shader COMMAND pwl-readback-shader-test)
 
+# ---- a pixel program without the alpha test --------------------------------
+# A draw with the alpha test off is drawn, on a Mali, with its pixel program
+# built without the test: no discard, so the depth is tested and written
+# before the program runs. With the test the module is what it was.
+add_executable(untested-program-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/untested_program_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(untested-program-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME untested-program COMMAND untested-program-test)
+
+add_executable(relaxed-pixels-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/relaxed_pixels_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(relaxed-pixels-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME relaxed-pixels COMMAND relaxed-pixels-test)
+
 # ---- a NaN vertex position is clipped where asked --------------------------
 # A title computes a NaN position to throw a vertex away; a Mali's compiler at
 # r32p1 aborts the process on the constant NaN it folds to (aw-recomp #2).
@@ -186,6 +204,13 @@ add_executable(adaptive-test
     "${MW2_RUNTIME}/adaptive_governor.cpp")
 target_include_directories(adaptive-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME adaptive COMMAND adaptive-test)
+
+# What paces a frame-rate limit (runtime/frame_rate.h): the console's blank
+# at 60, 30 and 20, the display at its own rate, the limiter for the rest.
+add_executable(frame-rate-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/frame_rate_test.cpp")
+target_include_directories(frame-rate-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME frame-rate COMMAND frame-rate-test)
 
 # ---- the DemonWare lobby stand-in ------------------------------------------
 # What MW3's multiplayer logs on to instead of its publisher's servers

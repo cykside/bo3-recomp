@@ -1374,6 +1374,10 @@ class GameActivity : AppCompatActivity(), NativeListener {
         if (prefs.sunShadows != 0) {
             NativeBridge.nativeSetOption("MW2_SHADOWS", if (prefs.sunShadows == 1) "1" else "0")
         }
+        // Unset leaves it to the runtime: a Mali of one or two shader cores.
+        if (prefs.smallGpu != 0) {
+            NativeBridge.nativeSetOption("MW2_SMALL_GPU", if (prefs.smallGpu == 1) "1" else "0")
+        }
         NativeBridge.nativeSetOption("MW2_STUTTERS", "1")
         // Full synchronous precompile at boot when the player asked for it in
         // Settings; otherwise the tiered instant-boot budget + background warmup.

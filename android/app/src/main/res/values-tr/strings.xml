@@ -219,6 +219,8 @@
         <item>Kapalı</item>
     </string-array>
     <string name="sun_shadows_hint">Güneşin oluşturduğu gölgeler bir karenin beşte birini ya da daha fazlasını harcar. Otomatik, yarım dakikalık oynanışta kare hızı rahatça korunduysa onları açık tutar; Açık, daha düşük kare hızında da tutar; Kapalı hiç çizmez.</string>
+    <string name="small_gpu">Küçük grafik yongası modu: %1$s</string>
+    <string name="small_gpu_hint">Küçük grafik yongalı telefonlar ve el konsolları için. Oyun, menüleri ve HUD\'u dahil daha küçük bir görüntü çizer ve ekran onu büyütür: daha yumuşak ve daha hızlı. Otomatik, bir veya iki çekirdekli bir Mali yongasında açar. Oyunun bir sonraki başlatılışında geçerli olur.</string>
     <string name="sharpening">Keskinleştirme: %%%1$d</string>
     <string name="sharpening_off">Keskinleştirme: kapalı</string>
     <string name="sharpening_hint">Görüntü ekrana büyütülürken onu keskinleştirir ve büyütmenin bulanıklaştırdığı ayrıntıların bir kısmını geri getirir; değer 80 ile 100% iken sonuç, ekranın kendi boyutunda çizilmiş görüntüye en yakındır. Oyun bu durumda çözünürlük ölçeği ne olursa olsun ekranın tam çözünürlüğünde gösterilir. Grafik çipinden kare başına üçte bir ile yarım milisaniye arası süre alır: çip zaten sınırındaysa bu, saniyede birkaç kare demektir.</string>

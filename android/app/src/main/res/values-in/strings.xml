@@ -219,6 +219,8 @@
         <item>Nonaktif</item>
     </string-array>
     <string name="sun_shadows_hint">Bayangan dari matahari memakan seperlima frame atau lebih. Otomatis menampilkannya jika setengah menit bermain mempertahankan frame rate dengan ruang lebih; Aktif mempertahankannya dengan frame rate lebih rendah; Nonaktif tidak pernah menggambarnya.</string>
+    <string name="small_gpu">Mode chip grafis kecil: %1$s</string>
+    <string name="small_gpu_hint">Untuk ponsel dan perangkat genggam dengan chip grafis kecil. Game menggambar gambar yang lebih kecil, termasuk menu dan HUD-nya, lalu layar memperbesarnya: lebih lembut dan lebih cepat. Auto menyalakannya pada chip Mali dengan satu atau dua inti. Berlaku saat game dimulai berikutnya.</string>
     <string name="sharpening">Penajaman: %1$d%%</string>
     <string name="sharpening_off">Penajaman: mati</string>
     <string name="sharpening_hint">Mempertajam gambar saat diperbesar ke layar, sehingga sebagian detail yang kabur akibat pembesaran kembali; 80 hingga 100% itulah yang paling mendekati gambar yang digambar pada ukuran asli layar. Game lalu ditampilkan pada resolusi penuh layar, berapa pun skala resolusinya. Biayanya sepertiga hingga setengah milidetik waktu chip grafis per frame: beberapa frame per detik jika chip sudah di batasnya.</string>

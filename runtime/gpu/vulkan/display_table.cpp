@@ -10,6 +10,8 @@ bool vk::display::Initialise() { return false; }
 void vk::display::Shutdown() {}
 bool vk::display::Ready() { return false; }
 void vk::display::Apply(void*, uint32_t, uint32_t, int) {}
+bool vk::display::Draw(void*, void*, uint32_t, uint32_t) { return false; }
+void vk::display::WillDraw() {}
 void vk::display::Report() {}
 #else
 
@@ -19,6 +21,8 @@ void vk::display::Report() {}
 #include <vulkan/vulkan.h>
 #include "recorder.h"
 #include "util.h"
+#include "shaders/frame_table_shaders.inc"
+#include "shaders/sharpen_shaders.inc"
 
 namespace
 {
@@ -61,8 +65,31 @@ namespace
         bool haveTable = false;
         uint64_t applied = 0, uploads = 0;
         bool failed = false;
+
+        // Draw's: the frame through the table in a rendering instance.
+        // A set is written again only once the submission that last used
+        // it is done: a frame's slot is waited for before it is recorded
+        // into again, so one set more than the slots is enough.
+        static constexpr uint32_t kDrawSets = 4;
+        bool drawTried = false;
+        VkDescriptorSetLayout drawSetLayout = VK_NULL_HANDLE;
+        VkPipelineLayout drawLayout = VK_NULL_HANDLE;
+        VkPipeline drawPipeline = VK_NULL_HANDLE;
+        VkSampler drawSampler = VK_NULL_HANDLE;
+        VkDescriptorPool drawPool = VK_NULL_HANDLE;
+        VkDescriptorSet drawSets[kDrawSets]{};
+        uint32_t drawNext = 0;
+        std::vector<VkImage> drawnInto;
+        std::vector<VkImageView> drawnViews;
+        PFN_vkCmdBeginRenderingKHR beginRendering = nullptr;
+        PFN_vkCmdEndRenderingKHR endRendering = nullptr;
+        // The stage the table is read in: the compute pass's, or Draw's.
+        VkPipelineStageFlags readers = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
     };
     State g;
+    // The frame will be drawn through the table (vk::display::WillDraw): the
+    // table is sampled, then.
+    bool g_drawn = false;
 
     // c = imageLoad(frame, id.xy); each channel indexes the table; store back.
     std::vector<uint32_t> BuildShader()
@@ -174,7 +201,8 @@ namespace
         info.arrayLayers = 1;
         info.samples = VK_SAMPLE_COUNT_1_BIT;
         info.tiling = VK_IMAGE_TILING_OPTIMAL;
-        info.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+        info.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                     (g_drawn ? VK_IMAGE_USAGE_SAMPLED_BIT : 0);
         info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
         if (vkCreateImage(g.device, &info, nullptr, &g.table) != VK_SUCCESS) return false;
 
@@ -270,13 +298,14 @@ bool vk::display::Initialise()
 
 bool vk::display::Ready() { return g.pipeline != VK_NULL_HANDLE && !g.failed; }
 
-void vk::display::Apply(void* imageHandle, uint32_t width, uint32_t height, int layout)
+namespace
 {
-    if (!Ready() && !Initialise()) return;
-    VkImage image = static_cast<VkImage>(imageHandle);
-
+    // The title's table as it is now, in the image the shaders read. False
+    // where the title has filled none yet.
+    bool Upload()
+    {
     uint32_t wanted[256];
-    if (!gpu::DisplayColourTable(wanted)) return;
+    if (!gpu::DisplayColourTable(wanted)) return false;
 
     if (!g.haveTable || std::memcmp(wanted, g.held, sizeof wanted) != 0)
     {
@@ -296,11 +325,12 @@ void vk::display::Apply(void* imageHandle, uint32_t width, uint32_t height, int 
         const VkBuffer staging = g.staging;
         const VkImage table = g.table;
         const VkImageLayout was = g.haveTable ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_UNDEFINED;
+        const VkPipelineStageFlags readers = g.readers;
         vk::record::Command([=](VkCommandBuffer command) {
             VkMemoryBarrier before{ VK_STRUCTURE_TYPE_MEMORY_BARRIER };
             before.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
             vkCmdPipelineBarrier(command,
-                                 VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                                 VK_PIPELINE_STAGE_TRANSFER_BIT | readers,
                                  VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &before, 0, nullptr, 0, nullptr);
             vkCmdUpdateBuffer(command, staging, 0, bytes.size(), bytes.data());
             VkMemoryBarrier written{ VK_STRUCTURE_TYPE_MEMORY_BARRIER };
@@ -310,7 +340,7 @@ void vk::display::Apply(void* imageHandle, uint32_t width, uint32_t height, int 
                                  VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &written, 0, nullptr, 0, nullptr);
             vk::util::Barrier(command, table, VK_IMAGE_ASPECT_COLOR_BIT, was,
                               VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                              VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                              readers, VK_PIPELINE_STAGE_TRANSFER_BIT);
             VkBufferImageCopy copy{};
             copy.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
             copy.imageExtent = { 256, 1, 1 };
@@ -319,12 +349,238 @@ void vk::display::Apply(void* imageHandle, uint32_t width, uint32_t height, int 
             vk::util::Barrier(command, table, VK_IMAGE_ASPECT_COLOR_BIT,
                               VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL,
                               VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                              VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+                              VK_PIPELINE_STAGE_TRANSFER_BIT, readers);
         });
         std::memcpy(g.held, wanted, sizeof wanted);
         g.haveTable = true;
         g.uploads++;
     }
+    return true;
+    }
+
+    VkShaderModule Module(const uint32_t* words, size_t bytes)
+    {
+        VkShaderModuleCreateInfo info{ VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO };
+        info.codeSize = bytes;
+        info.pCode = words;
+        VkShaderModule module = VK_NULL_HANDLE;
+        vkCreateShaderModule(g.device, &info, nullptr, &module);
+        return module;
+    }
+
+    // Draw's pipeline and sets, for the presented images' format. Tried once.
+    bool MakeDraw()
+    {
+        if (g.drawTried) return g.drawPipeline != VK_NULL_HANDLE;
+        g.drawTried = true;
+        g.beginRendering = PFN_vkCmdBeginRenderingKHR(vkGetDeviceProcAddr(g.device, "vkCmdBeginRenderingKHR"));
+        g.endRendering = PFN_vkCmdEndRenderingKHR(vkGetDeviceProcAddr(g.device, "vkCmdEndRenderingKHR"));
+        if (!g.beginRendering || !g.endRendering)
+        {
+            g.beginRendering = PFN_vkCmdBeginRenderingKHR(vkGetDeviceProcAddr(g.device, "vkCmdBeginRendering"));
+            g.endRendering = PFN_vkCmdEndRenderingKHR(vkGetDeviceProcAddr(g.device, "vkCmdEndRendering"));
+        }
+        if (!g.beginRendering || !g.endRendering) return false;
+
+        VkDescriptorSetLayoutBinding bindings[2]{};
+        bindings[0].binding = 0;
+        bindings[0].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        bindings[1].binding = 1;
+        bindings[1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        for (VkDescriptorSetLayoutBinding& binding : bindings)
+        {
+            binding.descriptorCount = 1;
+            binding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+        }
+        VkDescriptorSetLayoutCreateInfo setInfo{ VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO };
+        setInfo.bindingCount = 2;
+        setInfo.pBindings = bindings;
+        if (vkCreateDescriptorSetLayout(g.device, &setInfo, nullptr, &g.drawSetLayout) != VK_SUCCESS) return false;
+
+        VkPushConstantRange range{ VK_SHADER_STAGE_FRAGMENT_BIT, 0, 2 * sizeof(float) };
+        VkPipelineLayoutCreateInfo layoutInfo{ VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO };
+        layoutInfo.setLayoutCount = 1;
+        layoutInfo.pSetLayouts = &g.drawSetLayout;
+        layoutInfo.pushConstantRangeCount = 1;
+        layoutInfo.pPushConstantRanges = &range;
+        if (vkCreatePipelineLayout(g.device, &layoutInfo, nullptr, &g.drawLayout) != VK_SUCCESS) return false;
+
+        VkSamplerCreateInfo sampler{ VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO };
+        sampler.magFilter = sampler.minFilter = VK_FILTER_LINEAR;
+        sampler.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+        sampler.addressModeU = sampler.addressModeV = sampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        if (vkCreateSampler(g.device, &sampler, nullptr, &g.drawSampler) != VK_SUCCESS) return false;
+
+        const VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 2 * State::kDrawSets };
+        VkDescriptorPoolCreateInfo poolInfo{ VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO };
+        poolInfo.maxSets = State::kDrawSets;
+        poolInfo.poolSizeCount = 1;
+        poolInfo.pPoolSizes = &size;
+        if (vkCreateDescriptorPool(g.device, &poolInfo, nullptr, &g.drawPool) != VK_SUCCESS) return false;
+        VkDescriptorSetLayout layouts[State::kDrawSets];
+        for (VkDescriptorSetLayout& layout : layouts) layout = g.drawSetLayout;
+        VkDescriptorSetAllocateInfo allocate{ VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO };
+        allocate.descriptorPool = g.drawPool;
+        allocate.descriptorSetCount = State::kDrawSets;
+        allocate.pSetLayouts = layouts;
+        if (vkAllocateDescriptorSets(g.device, &allocate, g.drawSets) != VK_SUCCESS) return false;
+
+        const VkShaderModule vertex = Module(kSharpenVertex, sizeof kSharpenVertex);
+        const VkShaderModule fragment = Module(kFrameTableFragment, sizeof kFrameTableFragment);
+        VkPipelineShaderStageCreateInfo stages[2]{};
+        stages[0] = { VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO };
+        stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
+        stages[0].module = vertex;
+        stages[0].pName = "main";
+        stages[1] = { VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO };
+        stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+        stages[1].module = fragment;
+        stages[1].pName = "main";
+        VkPipelineVertexInputStateCreateInfo input{ VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO };
+        VkPipelineInputAssemblyStateCreateInfo assembly{ VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO };
+        assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+        VkPipelineViewportStateCreateInfo viewport{ VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO };
+        viewport.viewportCount = 1;
+        viewport.scissorCount = 1;
+        VkPipelineRasterizationStateCreateInfo raster{ VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO };
+        raster.polygonMode = VK_POLYGON_MODE_FILL;
+        raster.cullMode = VK_CULL_MODE_NONE;
+        raster.lineWidth = 1.0f;
+        VkPipelineMultisampleStateCreateInfo multisample{ VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO };
+        multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+        VkPipelineColorBlendAttachmentState attachment{};
+        attachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
+                                    VK_COLOR_COMPONENT_A_BIT;
+        VkPipelineColorBlendStateCreateInfo blend{ VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO };
+        blend.attachmentCount = 1;
+        blend.pAttachments = &attachment;
+        const VkDynamicState dynamics[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+        VkPipelineDynamicStateCreateInfo dynamic{ VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO };
+        dynamic.dynamicStateCount = 2;
+        dynamic.pDynamicStates = dynamics;
+        const VkFormat format = VK_FORMAT_R8G8B8A8_UNORM;
+        VkPipelineRenderingCreateInfoKHR rendering{ VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR };
+        rendering.colorAttachmentCount = 1;
+        rendering.pColorAttachmentFormats = &format;
+        VkGraphicsPipelineCreateInfo info{ VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO };
+        info.pNext = &rendering;
+        info.stageCount = 2;
+        info.pStages = stages;
+        info.pVertexInputState = &input;
+        info.pInputAssemblyState = &assembly;
+        info.pViewportState = &viewport;
+        info.pRasterizationState = &raster;
+        info.pMultisampleState = &multisample;
+        info.pColorBlendState = &blend;
+        info.pDynamicState = &dynamic;
+        info.layout = g.drawLayout;
+        const bool made = vertex && fragment &&
+            vkCreateGraphicsPipelines(g.device, VK_NULL_HANDLE, 1, &info, nullptr, &g.drawPipeline) == VK_SUCCESS;
+        if (vertex) vkDestroyShaderModule(g.device, vertex, nullptr);
+        if (fragment) vkDestroyShaderModule(g.device, fragment, nullptr);
+        if (!made) g.drawPipeline = VK_NULL_HANDLE;
+        return made;
+    }
+}
+
+void vk::display::WillDraw() { g_drawn = true; }
+
+bool vk::display::Draw(void* fromView, void* imageHandle, uint32_t width, uint32_t height)
+{
+    if (!g_drawn) return false;
+    if (!Ready() && !Initialise()) return false;
+    if (!MakeDraw())
+    {
+        static bool said = false;
+        if (!said) LOGW("display: the frame cannot be drawn through the colour table here; it is copied, then the table applied");
+        said = true;
+        return false;
+    }
+    g.readers = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+    if (!Upload()) return false;
+
+    const VkImage image = static_cast<VkImage>(imageHandle);
+    VkImageView into = VK_NULL_HANDLE;
+    for (size_t i = 0; i < g.drawnInto.size(); i++)
+        if (g.drawnInto[i] == image) into = g.drawnViews[i];
+    if (!into)
+    {
+        if (g.drawnInto.size() >= 8) return false;
+        VkImageViewCreateInfo view{ VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO };
+        view.image = image;
+        view.viewType = VK_IMAGE_VIEW_TYPE_2D;
+        view.format = VK_FORMAT_R8G8B8A8_UNORM;
+        view.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+        if (vkCreateImageView(g.device, &view, nullptr, &into) != VK_SUCCESS) return false;
+        g.drawnInto.push_back(image);
+        g.drawnViews.push_back(into);
+    }
+
+    const VkDevice device = g.device;
+    const VkDescriptorSet set = g.drawSets[g.drawNext++ % State::kDrawSets];
+    const VkImageView from = static_cast<VkImageView>(fromView), table = g.tableView;
+    const VkSampler sampler = g.drawSampler;
+    const VkPipeline pipeline = g.drawPipeline;
+    const VkPipelineLayout layout = g.drawLayout;
+    const PFN_vkCmdBeginRenderingKHR beginRendering = g.beginRendering;
+    const PFN_vkCmdEndRenderingKHR endRendering = g.endRendering;
+    vk::record::Command([=](VkCommandBuffer command) {
+        VkDescriptorImageInfo images[2]{};
+        images[0] = { sampler, from, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+        images[1] = { sampler, table, VK_IMAGE_LAYOUT_GENERAL };
+        VkWriteDescriptorSet writes[2]{};
+        for (uint32_t i = 0; i < 2; i++)
+        {
+            writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            writes[i].dstSet = set;
+            writes[i].dstBinding = i;
+            writes[i].descriptorCount = 1;
+            writes[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            writes[i].pImageInfo = &images[i];
+        }
+        vkUpdateDescriptorSets(device, 2, writes, 0, nullptr);
+
+        // After the window's copy out of it the last time round; what it
+        // held goes, every pixel being drawn.
+        vk::util::Barrier(command, image, VK_IMAGE_ASPECT_COLOR_BIT,
+                          VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                          0, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                          VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
+        VkRenderingAttachmentInfoKHR attachment{ VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR };
+        attachment.imageView = into;
+        attachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        attachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        VkRenderingInfoKHR rendering{ VK_STRUCTURE_TYPE_RENDERING_INFO_KHR };
+        rendering.renderArea = { { 0, 0 }, { width, height } };
+        rendering.layerCount = 1;
+        rendering.colorAttachmentCount = 1;
+        rendering.pColorAttachments = &attachment;
+        beginRendering(command, &rendering);
+        const VkViewport viewport{ 0, 0, float(width), float(height), 0, 1 };
+        vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+        vkCmdSetViewport(command, 0, 1, &viewport);
+        vkCmdSetScissor(command, 0, 1, &rendering.renderArea);
+        vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &set, 0, nullptr);
+        const float perPixel[2] = { 1.0f / float(width), 1.0f / float(height) };
+        vkCmdPushConstants(command, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof perPixel, perPixel);
+        vkCmdDraw(command, 3, 1, 0, 0);
+        endRendering(command);
+        vk::util::Barrier(command, image, VK_IMAGE_ASPECT_COLOR_BIT,
+                          VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+    });
+    g.applied++;
+    return true;
+}
+
+void vk::display::Apply(void* imageHandle, uint32_t width, uint32_t height, int layout)
+{
+    if (!Ready() && !Initialise()) return;
+    VkImage image = static_cast<VkImage>(imageHandle);
+    if (!Upload()) return;
 
     // One descriptor set per presented image, made once and kept: the set names
     // the image, and the images rotate.
@@ -397,6 +653,12 @@ void vk::display::Shutdown()
 {
     if (!g.device) return;
     for (VkImageView view : g.views) vkDestroyImageView(g.device, view, nullptr);
+    for (VkImageView view : g.drawnViews) vkDestroyImageView(g.device, view, nullptr);
+    if (g.drawPool) vkDestroyDescriptorPool(g.device, g.drawPool, nullptr);
+    if (g.drawSampler) vkDestroySampler(g.device, g.drawSampler, nullptr);
+    if (g.drawPipeline) vkDestroyPipeline(g.device, g.drawPipeline, nullptr);
+    if (g.drawLayout) vkDestroyPipelineLayout(g.device, g.drawLayout, nullptr);
+    if (g.drawSetLayout) vkDestroyDescriptorSetLayout(g.device, g.drawSetLayout, nullptr);
     g.views.clear();
     g.sets.clear();
     g.forImage.clear();

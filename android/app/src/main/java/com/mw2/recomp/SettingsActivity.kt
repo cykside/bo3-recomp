@@ -115,7 +115,7 @@ class SettingsActivity : AppCompatActivity() {
         prefs = Prefs(this)
         colorValues(
             R.id.resolution_label, R.id.render_scale_label, R.id.detail_label, R.id.fps_limit_label,
-            R.id.sun_shadows_label, R.id.scene_label, R.id.driver_label, R.id.fov_label, R.id.texture_label,
+            R.id.sun_shadows_label, R.id.small_gpu_label, R.id.scene_label, R.id.driver_label, R.id.fov_label, R.id.texture_label,
             R.id.touch_look_label, R.id.touch_look_vertical_label, R.id.touch_look_aiming_label, R.id.gyro_label,
             R.id.gyro_sensitivity_label, R.id.bot_count_label, R.id.bot_skill_label,
             R.id.match_gravity_label, R.id.match_speed_label, R.id.match_jump_label,
@@ -663,6 +663,20 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        // Auto, on, off: the sun's shadows' three words.
+        val smallGpuLabel: TextView = findViewById(R.id.small_gpu_label)
+        val smallGpu: SeekBar = findViewById(R.id.small_gpu)
+        smallGpu.max = shadowChoices.size - 1
+        smallGpu.setOnSeekBarChangeListener(object : Simple() {
+            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                smallGpuLabel.text = getString(R.string.small_gpu, shadowChoices[value])
+                if (!fromUser) return
+                prefs.smallGpu = value
+                // A small chip is offered caps under 30 (Prefs.fpsLimits).
+                showFpsLimit()
+            }
+        })
+
         val renderScaleLabel: TextView = findViewById(R.id.render_scale_label)
         val renderScale: SeekBar = findViewById(R.id.render_scale)
         renderScale.max = 2 // 0 = 1x, 1 = 2x, 2 = 3x
@@ -720,6 +734,15 @@ class SettingsActivity : AppCompatActivity() {
         showing = false
     }
 
+    /** The frame-rate slider's stops and where it is, as Prefs has them. */
+    private fun showFpsLimit() {
+        fpsStops = prefs.fpsLimits
+        val fps: SeekBar = findViewById(R.id.fps_limit)
+        fps.max = fpsStops.size
+        fps.progress = if (prefs.fpsFollowsDevice) 0 else fpsStops.indexOf(prefs.fpsLimit) + 1
+        findViewById<TextView>(R.id.fps_limit_label).text = fpsText(fps.progress)
+    }
+
     /**
      * The presets and the Advanced page as Prefs has them: at the start,
      * after a preset or Reset to automatic wrote them all, and on coming
@@ -731,16 +754,17 @@ class SettingsActivity : AppCompatActivity() {
         resolution.progress = ((prefs.resolutionScale * 100f) - 35f).roundToInt().coerceIn(0, 65)
         findViewById<TextView>(R.id.resolution_label).text = getString(R.string.resolution, resolution.progress + 35)
 
-        fpsStops = prefs.fpsLimits
-        val fps: SeekBar = findViewById(R.id.fps_limit)
-        fps.max = fpsStops.size
-        fps.progress = if (prefs.fpsFollowsDevice) 0 else fpsStops.indexOf(prefs.fpsLimit) + 1
-        findViewById<TextView>(R.id.fps_limit_label).text = fpsText(fps.progress)
+        showFpsLimit()
 
         val shadows: SeekBar = findViewById(R.id.sun_shadows)
         shadows.progress = prefs.sunShadows
         findViewById<TextView>(R.id.sun_shadows_label).text =
             getString(R.string.sun_shadows, resources.getStringArray(R.array.sun_shadows_choices)[shadows.progress])
+
+        val smallGpu: SeekBar = findViewById(R.id.small_gpu)
+        smallGpu.progress = prefs.smallGpu
+        findViewById<TextView>(R.id.small_gpu_label).text =
+            getString(R.string.small_gpu, resources.getStringArray(R.array.sun_shadows_choices)[smallGpu.progress])
 
         val renderScale: SeekBar = findViewById(R.id.render_scale)
         renderScale.progress = (prefs.renderScale - 1).coerceIn(0, 2)

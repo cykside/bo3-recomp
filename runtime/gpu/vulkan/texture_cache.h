@@ -37,6 +37,10 @@ namespace vk::textures
     // whose memory the title has rewritten, and of the longest idle past the
     // memory budget -- half the device's own memory, or MW2_TEXTURE_BUDGET_MB.
     void NewFrame();
+    // The pipeline stages that sample textures (VkPipelineStageFlags), for
+    // the barriers around a copy into one: the vertex and fragment stages
+    // unless the renderer says the fragment stage alone (State::readStages).
+    void ReadBy(uint32_t stages);
     // The count NewFrame keeps, which the texture log lines are numbered by.
     uint64_t FrameNumber();
 
