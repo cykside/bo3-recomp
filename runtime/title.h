@@ -146,6 +146,12 @@
 #define T_Lua_ToString          820F0AF8
 // The menus' TableLookup (file, column to search, value, column to return).
 #define T_Lua_TableLookup       826A3A28
+// The stats the menus read: T_Stats_Group (controller) is which of the
+// title's sets of stats is in use (0 under Xbox LIVE, the file "mpdata") and
+// T_Stats_Buffer (controller, group) their 37,884 bytes, 0 until they have
+// been fetched; GetPlayerDataEx calls both.
+#define T_Stats_Group           8245BDB8
+#define T_Stats_Buffer          8245A060
 
 // The one user of the names sv_timeout (820967E0) and sv_connectTimeout
 // (820967EC), with the same defaults (10 and 40); the pointers the two
@@ -590,6 +596,10 @@
 #define T_Lua_ToString          820E3848
 // The menus' TableLookup (file, column to search, value, column to return).
 #define T_Lua_TableLookup       82701920
+// The stats the menus read, as in the update: T_Stats_Buffer (controller)
+// asks T_Stats_Group (controller) itself.
+#define T_Stats_Group           8248E0C8
+#define T_Stats_Buffer          8248EE00
 
 // The server's patience (aw_server.cpp). sv_timeout (8208F288) and
 // sv_connectTimeout (8208F294) are registered in sub_8240A938, the one user

@@ -1,11 +1,19 @@
 // MW2_UNLOCK_ALL: everything Advanced Warfare's multiplayer keeps behind a
 // rank, a challenge, a prestige or a supply drop reads as the player's, as
 // mw3_unlock_all.cpp does for Modern Warfare 3. On unless the switch is "0".
-// Nothing is written to the stats or to any file: the title's own answers
-// are replaced while it runs, so the rank and the challenges stay what the
-// player earned and a run with the switch off shows them again. (A class
-// saved with an item the player has not earned is the player's own choice,
-// kept by the title as any class is.)
+// The title's own answers are replaced while it runs, so the rank and the
+// challenges stay what the player earned and a run with the switch off shows
+// them again. The one thing the switch changes in the stats is which custom
+// classes they hold: the player has a set made with it on and a set made
+// with it off (Classes, below), because the title's menus empty a class's
+// slot that holds an item he has not earned.
+//
+// Camouflages are rows of the unlock table ("iw5_bal27 camo13"), so the item
+// check opens all 32 of title update 17's Personalize screen. The disc has
+// none to open: its Create a Class finds a weapon that could be personalised
+// and then adds no button for it (the update's menu adds PERSONALIZE there).
+// The disc's Armory is seven pages of twelve by its own menu (NumPages, 84
+// items of the 734); the update's lists them all.
 //
 // The item check. It matters under Xbox LIVE only: in System Link the title
 // lists every weapon and attachment unlocked by itself, and signed in to
@@ -60,15 +68,22 @@
 #include "aw_unlock_items.h"
 #include "diagnostics.h"
 #include "guest.h"
+#include "kernel/durable.h"
+#include "kernel/kernel.h"
 #include "log.h"
 
 #include <chrono>
+#include <cstdio>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <mutex>
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 #if defined(T_Unlock_RowLocked) && defined(T_Unlock_RowLockedForController)
 
@@ -304,16 +319,92 @@ namespace
         std::lock_guard g(lock);
         if (seen.insert(line).second) LOGI("unlock: trace: menu asks %s", line.c_str());
     }
+
+#if defined(T_Stats_Group) && defined(T_Stats_Buffer)
+    // The custom classes of the switch as it is now (aw_unlock_items.h): when
+    // the first player's Xbox LIVE stats have been fetched, and before the
+    // menu that asks reads them, the classes in them are changed for the set
+    // the player made with the switch as it is, where it has changed since
+    // the stats were written. The other set is kept beside the stats, in a
+    // file the title is never told of (its name is none the storage service
+    // lists). Without it, the title's menus empty each slot of a class that
+    // holds an item the player has not earned the first time the switch is
+    // off, and the classes built with everything unlocked are gone when it
+    // is on again.
+    bool g_classesSeen;
+
+    void Classes(PPCContext& ctx, uint8_t* base, uint32_t controller)
+    {
+        if (controller != 0) return;
+        const PPCContext saved = ctx;
+        ctx.r3.u64 = controller;
+        GUEST_FUNC(T_Stats_Group)(ctx, base);
+        const uint32_t group = ctx.r3.u32;
+        ctx.r3.u64 = controller;
+        ctx.r4.u64 = group;
+        GUEST_FUNC(T_Stats_Buffer)(ctx, base);
+        const uint32_t stats = ctx.r3.u32;
+        ctx = saved;
+        if (!stats) { g_classesSeen = false; return; }     // signed out: fetched again later
+        if (group != 0 || g_classesSeen) return;
+        g_classesSeen = true;
+
+        const uint64_t xuid = kernel::LocalLiveXuid();
+        const uint8_t* const bytes = base + stats;
+        const uint32_t version = uint32_t(bytes[0]) | uint32_t(bytes[1]) << 8 | uint32_t(bytes[2]) << 16 | uint32_t(bytes[3]) << 24;
+        const awunlock::ClassRegion* const region = awunlock::ClassesOf(version);
+        if (!xuid || !region) return;
+
+        char name[20];
+        std::snprintf(name, sizeof name, "%016llx", static_cast<unsigned long long>(xuid));
+        const std::filesystem::path folder = kernel::SaveRoot() / "online" / "user" / name;
+        const std::filesystem::path path = folder / "mpdata+classes";
+        std::vector<uint8_t> file;
+        if (std::ifstream in(path, std::ios::binary); in) file.assign(std::istreambuf_iterator<char>(in), {});
+        awunlock::ClassSets sets;
+        awunlock::DecodeClassSets(file, version, region->size, sets);
+
+        std::vector<uint8_t> classes(bytes + region->offset, bytes + region->offset + region->size);
+        const bool on = UnlockAll();
+        const bool changed = awunlock::SwitchClasses(sets, classes, on);
+        if (changed) std::memcpy(base + stats + region->offset, classes.data(), classes.size());
+        const std::vector<uint8_t> kept = awunlock::EncodeClassSets(sets, version, region->size);
+        if (kept != file)
+        {
+            std::error_code ec;
+            std::filesystem::create_directories(folder, ec);
+            if (!kernel::WriteFileAtomically(path, kept.data(), kept.size()))
+                LOGW("unlock: the custom classes could not be kept in %s", path.string().c_str());
+        }
+        if (changed)
+            LOGI("unlock: the custom classes are the ones made with the switch %s; the others are kept", on ? "on" : "off");
+    }
+#else
+    void Classes(PPCContext&, uint8_t*, uint32_t) {}
+#endif
+
+    // A menu function's first argument when it is a controller's number.
+    uint32_t Controller(uint8_t* base, uint32_t state)
+    {
+        const uint32_t first = PPC_LOAD_U32(state + kLuaBase);
+        if (first >= PPC_LOAD_U32(state + kLuaTop) || (PPC_LOAD_U32(first + 4) & 0xF) != kLuaNumber) return 4;
+        float value;
+        const uint32_t raw = PPC_LOAD_U32(first);
+        std::memcpy(&value, &raw, 4);
+        return value >= 0 && value < 4 ? uint32_t(value) : 4;
+    }
 }
 
 GUEST_HOOK(T_Lua_GetPlayerData)
 {
+    Classes(ctx, base, Controller(base, ctx.r3.u32));
     if (Trace()) TraceCall(ctx, base, "GetPlayerData");
     GUEST_ORIG(T_Lua_GetPlayerData)(ctx, base);
 }
 
 GUEST_HOOK(T_Lua_GetPlayerDataEx)
 {
+    Classes(ctx, base, Controller(base, ctx.r3.u32));
     if (Trace()) TraceCall(ctx, base, "GetPlayerDataEx");
     GUEST_ORIG(T_Lua_GetPlayerDataEx)(ctx, base);
 }
