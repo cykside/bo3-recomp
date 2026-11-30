@@ -766,4 +766,6 @@
     <string name="driver_rescue_broken">Известно, что с этой игрой он падает на чипе этого телефона.</string>
     <string name="driver_rescue_use">Использовать рекомендуемый</string>
     <string name="driver_rescue_keep">Оставить мой</string>
+    <string name="status_disc_not_set">%1$s запускается из своего файла .iso, но он не задан: в папке игры только исполняемые файлы, а файл .iso не найден ни на прежнем месте, ни в Download. Выберите его снова; сохранения останутся.</string>
+    <string name="choose_disc_image">Выбрать файл .iso</string>
 </resources>

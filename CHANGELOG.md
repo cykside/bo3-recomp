@@ -18,6 +18,26 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   the reports) ([android.md](docs/android.md#the-guided-setup-setupkt-setupactivitykt)).
 
 ### Fixed
+- **A game played from its .iso file no longer loses the file and restarts
+  itself without end.** On the owner's AYN Thor, a test build kept
+  opening and closing. Its runs had no `MW2_DISC_IMAGE` and no `disc image:`
+  line, so D:\ was the game folder of two executables. Each run ended
+  "Could not find zone 'D:\code_post_gfx.ff'", started itself again to show
+  that, and failed at once ("Could not load default asset '$white'"). The
+  game folder, the disc images and the chosen image were keys of the shared
+  preferences, which the launcher's process and the game's both write whole
+  (`MODE_MULTI_PROCESS`), so one process's copy could put back an older file.
+  They now live in `files/install-place.properties` (`InstallPlace.kt`):
+  every change is read, made and renamed into place under a lock that every
+  process takes. They move there once, out of the preferences. The image
+  last played from is kept when the setting is emptied. A game folder of
+  executables alone with no image set takes the image again
+  (`DiscRecovery.kt`): first the image it was played from or chosen, then
+  one in that image's folder or in a Download folder, and from the launcher
+  any image of this game down the storage that is the whole supported disc.
+  When none is found, the run is not started and the player gets "Choose
+  the .iso file". Unit tests cover writes from another process and the game
+  folder check (`InstallPlaceTest`, `DiscRecoveryTest`).
 - **A thread's stack that the unwinder cannot finish no longer ends the run
   (C0062), untested on the phone.** A motorola XT2611-1 (Snapdragon SM8845,
   Android 17) died twice of SIGILL (si_code 2, ILL_ILLOPN) in MW3 0.1.16 at

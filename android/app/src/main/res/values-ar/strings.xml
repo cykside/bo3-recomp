@@ -768,4 +768,6 @@
     <string name="driver_rescue_broken">من المعروف أنه يتعطل مع هذه اللعبة على شريحة هذا الهاتف.</string>
     <string name="driver_rescue_use">استخدام الموصى به</string>
     <string name="driver_rescue_keep">الإبقاء على برنامجي</string>
+    <string name="status_disc_not_set">تعمل %1$s من ملف .iso الخاص بها، ولا يوجد ملف محدد: مجلد اللعبة يحتوي على الملفات التنفيذية فقط، ولم يُعثر على ملف .iso في مكانه السابق ولا في Download. اختره من جديد؛ ستبقى حفظاتك.</string>
+    <string name="choose_disc_image">اختيار ملف .iso</string>
 </resources>

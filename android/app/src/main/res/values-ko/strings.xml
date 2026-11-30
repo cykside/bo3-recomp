@@ -763,4 +763,6 @@
     <string name="driver_rescue_broken">이 휴대폰 칩에서 이 게임과 함께 충돌하는 것으로 알려져 있어요.</string>
     <string name="driver_rescue_use">추천 드라이버 사용</string>
     <string name="driver_rescue_keep">내 드라이버 유지</string>
+    <string name="status_disc_not_set">%1$s은(는) .iso 파일로 실행되는데 설정된 파일이 없습니다. 게임 폴더에는 실행 파일만 있고, .iso 파일을 원래 위치나 Download에서 찾지 못했습니다. 다시 선택하세요. 저장 데이터는 그대로 남습니다.</string>
+    <string name="choose_disc_image">.iso 파일 선택</string>
 </resources>

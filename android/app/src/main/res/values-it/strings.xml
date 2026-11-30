@@ -765,4 +765,6 @@
     <string name="driver_rescue_broken">È noto che si blocca con questo gioco sul chip di questo telefono.</string>
     <string name="driver_rescue_use">Usa il consigliato</string>
     <string name="driver_rescue_keep">Tieni il mio</string>
+    <string name="status_disc_not_set">%1$s si gioca dal suo file .iso, e non ne è impostato nessuno: la cartella del gioco contiene solo gli eseguibili, e il file .iso non è stato trovato dov\'era né in Download. Sceglilo di nuovo; i salvataggi restano.</string>
+    <string name="choose_disc_image">Scegli il file .iso</string>
 </resources>

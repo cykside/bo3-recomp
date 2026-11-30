@@ -60,6 +60,8 @@
     <string name="share">Share</string>
 
     <string name="status_disc_missing">The .iso file the game plays from is not where it was:\n%1$s\nPut it back (an SD card, a moved or deleted file), or pick it again from the main screen.</string>
+    <string name="status_disc_not_set">%1$s plays from its .iso file, and none is set: the game folder holds only the executables, and the .iso file was not found where it was or in Download. Choose it again; your saves stay.</string>
+    <string name="choose_disc_image">Choose the .iso file</string>
     <string name="status_library_missing">The runtime could not be loaded:\n%1$s</string>
     <string name="footer">%1$s\nDriver: %2$s\nBuild %3$s, %4$s</string>
 

@@ -2,6 +2,7 @@ package com.mw2.recomp
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.io.File
 
 /**
  * Everything the player can change, in one place, with the defaults a weak
@@ -649,6 +650,27 @@ class Prefs(context: Context) {
     // ---- where the game lives ------------------------------------------------
 
     /**
+     * The game folder and the disc images, in a file of their own that is
+     * written whole and under a lock (InstallPlace): not in [store], whose
+     * copy in the other process can put back an older value of every key.
+     * Moved out of [store] the first time it is asked for, and from then on
+     * read from the file at every use, so a value written in one process is
+     * what the other reads next.
+     */
+    private val place: InstallPlace
+        get() {
+            val place = InstallPlace(File(app.filesDir, PLACE_FILE))
+            if (!place.exists()) {
+                val legacy = store
+                val moved = InstallPlace.KEYS.associateWith { legacy.getString(it, "").orEmpty() }
+                if (place.createWith(moved + (InstallPlace.LAST_DISC_IMAGE to moved.getValue(InstallPlace.DISC_IMAGE)))) {
+                    legacy.edit().apply { InstallPlace.KEYS.forEach { remove(it) } }.commit()
+                }
+            }
+            return place
+        }
+
+    /**
      * Set once the files are in place; empty means "not installed yet".
      * Written before the setter returns: the installer starts the game right
      * after, in a process of its own that reads the file, and one written
@@ -656,9 +678,9 @@ class Prefs(context: Context) {
      * seen on the Retroid Pocket Flip 2 after Install & Play).
      */
     var gameDirectory: String
-        get() = store.getString(KEY_GAME_DIR, "") ?: ""
+        get() = place[InstallPlace.GAME_DIRECTORY]
         set(value) {
-            store.edit().putString(KEY_GAME_DIR, value).commit()
+            place[InstallPlace.GAME_DIRECTORY] = value
         }
 
     /**
@@ -668,10 +690,16 @@ class Prefs(context: Context) {
      * setter returns, as the game folder is, and before it.
      */
     var discImage: String
-        get() = store.getString(KEY_DISC_IMAGE, "") ?: ""
+        get() = place[InstallPlace.DISC_IMAGE]
         set(value) {
-            store.edit().putString(KEY_DISC_IMAGE, value).commit()
+            // The last one is kept when it is emptied: where DiscRecovery looks first.
+            val entries = mapOf(InstallPlace.DISC_IMAGE to value)
+            place.put(if (value.isEmpty()) entries else entries + (InstallPlace.LAST_DISC_IMAGE to value))
         }
+
+    /** The last disc image the game was played from, kept when [discImage] is emptied (InstallPlace.LAST_DISC_IMAGE). */
+    val lastDiscImage: String
+        get() = place[InstallPlace.LAST_DISC_IMAGE]
 
     /**
      * Advanced Warfare's second disc, the install disc, when its two content
@@ -680,9 +708,9 @@ class Prefs(context: Context) {
      * game folder, and in every other game.
      */
     var installDiscImage: String
-        get() = store.getString(KEY_INSTALL_DISC_IMAGE, "") ?: ""
+        get() = place[InstallPlace.INSTALL_DISC_IMAGE]
         set(value) {
-            store.edit().putString(KEY_INSTALL_DISC_IMAGE, value).commit()
+            place[InstallPlace.INSTALL_DISC_IMAGE] = value
         }
 
     /**
@@ -700,8 +728,10 @@ class Prefs(context: Context) {
      * names one: Install & Play offers it, so an image is chosen once.
      */
     var chosenImage: String
-        get() = store.getString(KEY_CHOSEN_IMAGE, "") ?: ""
-        set(value) = store.edit().putString(KEY_CHOSEN_IMAGE, value).apply()
+        get() = place[InstallPlace.CHOSEN_IMAGE]
+        set(value) {
+            place[InstallPlace.CHOSEN_IMAGE] = value
+        }
 
     /**
      * How far the app may use the battery to bring the game code up to date
@@ -1029,11 +1059,9 @@ class Prefs(context: Context) {
         private const val KEY_DIRTY_DISC_SEEN = "dirtyDiscSeen"
         private const val KEY_DRIVER_CATALOG_AT = "driverCatalogAt"
         private const val KEY_DRIVER_CHECKS = "driverChecks"
-        private const val KEY_GAME_DIR = "gameDirectory"
-        private const val KEY_DISC_IMAGE = "discImage"
-        private const val KEY_INSTALL_DISC_IMAGE = "installDiscImage"
+        /** The file of [place], in the app's private folder. */
+        private const val PLACE_FILE = "install-place.properties"
         private const val KEY_INSTALL_BY_COPY = "installByCopy"
-        private const val KEY_CHOSEN_IMAGE = "chosenImage"
         private const val KEY_UPDATE_CODE_BATTERY = "updateCodeBattery"
 
         /** [updateCodeBattery]: above any charge a battery has, so only the charger allows it. */

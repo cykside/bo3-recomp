@@ -763,4 +763,6 @@
     <string name="driver_rescue_broken">このゲームでは、この端末のチップでクラッシュすることがわかっています。</string>
     <string name="driver_rescue_use">おすすめを使う</string>
     <string name="driver_rescue_keep">今のままにする</string>
+    <string name="status_disc_not_set">%1$sは.isoファイルから起動しますが、設定されていません。ゲームフォルダーには実行ファイルしかなく、.isoファイルは元の場所にもDownloadにも見つかりませんでした。選び直してください。セーブデータはそのまま残ります。</string>
+    <string name="choose_disc_image">.isoファイルを選ぶ</string>
 </resources>

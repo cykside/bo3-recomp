@@ -418,6 +418,9 @@ class MainActivity : AppCompatActivity() {
         // The game's own disc read error, which ends the run without a word
         // of its own: said here, once (DirtyDisc.kt).
         considerDirtyDisc()
+        // A game played from an image it has lost takes it again from
+        // wherever it lies on the device (DiscRecovery.kt).
+        considerLostDisc()
         // The launcher asks for the mode the game will ask for (the limit may
         // have been changed in Settings since), and says so when the system
         // has not given it after the moment a mode change takes.
@@ -522,6 +525,30 @@ class MainActivity : AppCompatActivity() {
                 val dialog = builder.show()
                 dirtyDiscDialog = dialog
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { showLog() }
+            }
+        }
+    }
+
+    private var lostDiscBusy = false
+
+    /**
+     * The game folder holds the executables alone and no disc image is set:
+     * the image is looked for down the storage and taken again, off the main
+     * thread. The run does the quick look itself (GameActivity) and asks for
+     * the image when neither found it.
+     */
+    private fun considerLostDisc() {
+        if (lostDiscBusy || !DiscRecovery.needed(prefs.gameDirectory, prefs.discImage)) return
+        lostDiscBusy = true
+        thread(name = "lost-disc", isDaemon = true) {
+            val image = try {
+                DiscRecovery.recover(this, prefs, deep = true)
+            } catch (_: Throwable) {
+                null
+            }
+            runOnUiThread {
+                lostDiscBusy = false
+                if (image != null && !isFinishing && !isDestroyed) refresh()
             }
         }
     }

@@ -251,8 +251,10 @@ class Device:
                 rows.append(f'    <string name="{name}">{value}</string>')
         xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n" + "\n".join(rows) + "\n</map>\n"
         self._push_text(xml, "/data/local/tmp/vq_prefs.xml")
-        # files/ must be there before a run request is written, or the app starts its first title.
-        self.shell(f"run-as {package} sh -c 'mkdir -p shared_prefs files; "
+        # files/ must be there before a run request is written, or the app starts its first title. The game
+        # folder and the image move out of the preferences into files/install-place.properties the first time
+        # the app reads them (InstallPlace.kt): without that file, these are read again.
+        self.shell(f"run-as {package} sh -c 'mkdir -p shared_prefs files; rm -f files/install-place.properties; "
                    f"cp /data/local/tmp/vq_prefs.xml shared_prefs/mw2.xml'")
         self.shell("rm -f /data/local/tmp/vq_prefs.xml")
 
