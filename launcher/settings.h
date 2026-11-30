@@ -105,6 +105,11 @@ namespace settings
     bool LanAccept();
     void SetLanAccept(bool accept);
 
+    // MW2_UNLOCK_ALL: everything the game locks behind rank or progress is
+    // unlocked (docs/unlocks.md). On unless the line says 0.
+    bool UnlockAll();
+    void SetUnlockAll(bool on);
+
     // MW2_NAME: the name other network players see (15 characters). Empty
     // means the profile's name.
     std::string LanName();

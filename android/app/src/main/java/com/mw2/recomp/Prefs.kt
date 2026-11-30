@@ -814,11 +814,13 @@ class Prefs(context: Context) {
         set(value) = store.edit().putBoolean(KEY_ASYNC_PIPELINES, value).apply()
 
     /**
-     * Modern Warfare 3's and Advanced Warfare's multiplayer: every item reads
-     * as unlocked (MW2_UNLOCK_ALL, runtime/mw3_unlock_all.cpp and
-     * aw_unlock_all.cpp). The stats are not changed.
+     * Everything the game locks behind rank or progress is unlocked
+     * (MW2_UNLOCK_ALL, UnlockSwitch; docs/unlocks.md has what that is in each
+     * game). On by default. The key is the one Modern Warfare 3's and
+     * Advanced Warfare's "Unlock all items" had, so a player who turned
+     * that off keeps it off.
      */
-    var unlockAllItems: Boolean
+    var unlockEverything: Boolean
         get() = store.getBoolean(KEY_UNLOCK_ALL_ITEMS, true)
         set(value) = store.edit().putBoolean(KEY_UNLOCK_ALL_ITEMS, value).apply()
 

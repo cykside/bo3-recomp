@@ -314,10 +314,7 @@
     <string name="section_bots">Boty</string>
     <string name="section_unlocks">Odblokowania</string>
     <string name="section_matches">Mecze</string>
-    <string name="unlock_all_items">Odblokuj wszystkie kamuflaże i przedmioty</string>
-    <string name="unlock_all_items_hint">Każdą broń, dodatek, kamuflaż, celownik, biegłość, atut, wyposażenie, serię śmierci, serię z pakietu uderzeniowego, tytuł i emblemat można wybrać niezależnie od rangi, a klas własnych jest piętnaście. Widzi to tylko to urządzenie: nic nie jest zapisywane w statystykach, a po wyłączeniu znów widać to, co naprawdę zdobyto. Działa od następnego uruchomienia gry.</string>
-    <string name="unlock_all_items_aw">Odblokuj wszystkie przedmioty</string>
-    <string name="unlock_all_items_hint_aw">W Xbox LIVE każdą broń, dodatek, atut, zdolność Exo, wyrzutnię, serię punktową i dziką kartę można wybrać niezależnie od rangi (System Link sam pokazuje wszystkie). Widzi to tylko to urządzenie: nic nie jest zapisywane w statystykach, a po wyłączeniu znów widać to, co naprawdę zdobyto. Działa od następnego uruchomienia gry.</string>
+    <string name="unlock_everything_hint">Wszystko, co gra blokuje za rangą lub postępami, jest dostępne od początku: broń, dodatki, atuty, serie, wyposażenie, kamuflaże, tytuły, emblematy i klasy własne w trybie wieloosobowym oraz misje i tryby kooperacji w kampanii. To, co zdobyto samodzielnie, zostaje (kopia jest zapisywana, zanim gra zmieni cokolwiek z twoich danych), a po wyłączeniu wraca zwykły postęp gry. Działa od następnego uruchomienia gry.</string>
     <string name="camo_packs">Pakiety kamuflaży</string>
     <string name="camo_packs_hint">Dodatkowe kamuflaże, widoczne pod Złotym w Create a Class obok kamuflaży z gry. Zobacz pakiety i ich autorów, wyłącz któryś albo dodaj pobrany mod kamuflażu z PC.</string>
     <string name="bot_count">Boty w moich meczach: %1$d</string>

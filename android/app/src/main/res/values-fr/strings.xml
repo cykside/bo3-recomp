@@ -314,10 +314,7 @@
     <string name="section_bots">Bots</string>
     <string name="section_unlocks">Déblocages</string>
     <string name="section_matches">Parties</string>
-    <string name="unlock_all_items">Débloquer tous les camouflages et objets</string>
-    <string name="unlock_all_items_hint">Armes, accessoires, camouflages, réticules, compétences, atouts, équipements, séries de morts, séries de frappe, titres et emblèmes : tout est disponible quel que soit le rang, avec quinze classes personnalisées. Seul cet appareil les voit ainsi : rien n\'est écrit dans les statistiques, et en désactivant, ce qui a vraiment été gagné réapparaît. Prend effet au prochain lancement du jeu.</string>
-    <string name="unlock_all_items_aw">Débloquer tous les objets</string>
-    <string name="unlock_all_items_hint_aw">Sous Xbox LIVE, armes, accessoires, atouts, capacités Exo, lanceurs, séries de points et jokers sont tous disponibles quel que soit le rang (System Link les affiche déjà tous). Seul cet appareil les voit ainsi : rien n\'est écrit dans les statistiques, et en désactivant, ce qui a vraiment été gagné réapparaît. Prend effet au prochain lancement du jeu.</string>
+    <string name="unlock_everything_hint">Tout ce que le jeu verrouille derrière le rang ou la progression est utilisable dès le début : armes, accessoires, atouts, séries, équipements, camouflages, titres, emblèmes et classes personnalisées en multijoueur, ainsi que les missions et les modes coopératifs de la campagne. Ce que vous avez gagné vous-même est conservé (une copie est enregistrée avant que le jeu ne modifie quoi que ce soit), et en désactivant, la progression normale du jeu revient. Prend effet au prochain lancement du jeu.</string>
     <string name="camo_packs">Packs de camouflages</string>
     <string name="camo_packs_hint">Camouflages supplémentaires, listés sous Or dans Create a Class à côté de ceux du jeu. Consultez les packs et leurs auteurs, désactivez-en un, ou ajoutez un mod de camouflage PC téléchargé.</string>
     <string name="bot_count">Bots dans mes parties : %1$d</string>

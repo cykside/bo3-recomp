@@ -314,10 +314,7 @@
     <string name="section_bots">Botlar</string>
     <string name="section_unlocks">Kilit açma</string>
     <string name="section_matches">Maçlar</string>
-    <string name="unlock_all_items">Tüm kamuflajların ve eşyaların kilidini aç</string>
-    <string name="unlock_all_items_hint">Rütbe ne olursa olsun her silah, eklenti, kamuflaj, nişangâh, uzmanlık, perk, ekipman, ölüm serisi, saldırı paketi serisi, unvan ve amblem seçilebilir ve on beş özel sınıf olur. Bunları yalnızca bu cihaz böyle okur: istatistiklere hiçbir şey yazılmaz, kapatınca gerçekten kazanılanlar yeniden görünür. Oyun bir sonraki başlatılışında etkinleşir.</string>
-    <string name="unlock_all_items_aw">Tüm eşyaların kilidini aç</string>
-    <string name="unlock_all_items_hint_aw">Xbox LIVE altında rütbe ne olursa olsun her silah, eklenti, perk, Exo yeteneği, fırlatıcı, skor serisi ve joker seçilebilir (System Link hepsini zaten listeler). Bunları yalnızca bu cihaz böyle okur: istatistiklere hiçbir şey yazılmaz, kapatınca gerçekten kazanılanlar yeniden görünür. Oyun bir sonraki başlatılışında etkinleşir.</string>
+    <string name="unlock_everything_hint">Oyunun rütbe veya ilerleme arkasına kilitlediği her şey baştan kullanılabilir: çok oyunculu modda silahlar, eklentiler, perkler, seriler, ekipman, kamuflajlar, unvanlar, amblemler ve özel sınıflar ile hikâye modunun görevleri ve eşli oyun modları. Kendi kazandıkların korunur (oyun sana ait bir şeyi değiştirmeden önce bir kopyası kaydedilir), kapatınca oyunun normal ilerleyişi geri gelir. Oyun bir sonraki başlatılışında etkinleşir.</string>
     <string name="camo_packs">Kamuflaj paketleri</string>
     <string name="camo_packs_hint">Ek kamuflajlar; Create a Class\'ta oyunun kendi kamuflajlarının yanında, Altın\'ın altında listelenir. Paketleri ve yapanlarını gör, birini kapat ya da indirdiğin bir PC kamuflaj modunu ekle.</string>
     <string name="bot_count">Maçlarımdaki botlar: %1$d</string>

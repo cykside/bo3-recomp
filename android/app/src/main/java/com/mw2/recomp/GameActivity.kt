@@ -1385,11 +1385,8 @@ class GameActivity : AppCompatActivity(), NativeListener {
             NativeBridge.nativeSetOption("MW2_BOT_SKILL", prefs.botSkill.toString())
             NativeBridge.nativeSetOption("MW2_BOT_TEAMS", if (prefs.botsAgainstPlayers) "against" else "")
         }
-        // Every item unlocked: Modern Warfare 3's multiplayer and Advanced
-        // Warfare's, whose check applies under Xbox LIVE (aw_unlock_all.cpp).
-        if (isMw3Multiplayer || (isMultiplayer && Title.isAw)) {
-            NativeBridge.nativeSetOption("MW2_UNLOCK_ALL", if (prefs.unlockAllItems) "1" else "")
-        }
+        // Everything unlocked, every title (docs/unlocks.md).
+        UnlockSwitch.forRun(prefs.unlockEverything).forEach { (name, value) -> NativeBridge.nativeSetOption(name, value) }
         if (fovIsRuntimes) NativeBridge.nativeSetOption("MW2_FOV", prefs.fov.coerceAtLeast(65).toString())
         // Modern Warfare 3's multiplayer: the host's match options and voice
         // chat (the other titles read none of them here).

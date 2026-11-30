@@ -195,6 +195,10 @@ This is a first release. What has **not** been shown:
 What has been checked and what is open, in detail:
 [docs/BO3-BRINGUP.md](docs/BO3-BRINGUP.md).
 
+**Everything is unlocked** from the start (Settings → Unlocks → "Unlock
+everything", on by default); what you earn yourself is kept
+([docs/unlocks.md](docs/unlocks.md)).
+
 ## Graphics settings
 
 **Settings → Graphics** has the same five presets as the other ports

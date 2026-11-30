@@ -343,7 +343,7 @@ namespace
         None, PlayCampaign, PlayMultiplayer, Install, InstallLocation, ChooseUpdate, Cancel, Quit,
         Mods, GetOtherBuild,
         // The profile screen and what it does.
-        Profile, Back, NextPlayer, Rename, PlayAs, Rank, Prestige, UnlockEverything, UnlockMissions, AllStars,
+        Profile, Back, NextPlayer, Rename, PlayAs, EverythingUnlocked, Rank, Prestige, UnlockEverything, UnlockMissions, AllStars,
         CheckUpdate, InstallUpdate,
         // The graphics screen, and the next of what each of its entries sets.
         Graphics, Fullscreen, AspectRatio, Resolution, Stretch, Antialiasing, Anisotropy, Shadows, FpsLimit, Fov,
@@ -741,6 +741,9 @@ namespace
                 break;
             case Action::Stretch:
                 settings::SetStretch(!settings::Stretch());
+                break;
+            case Action::EverythingUnlocked:
+                settings::SetUnlockAll(!settings::UnlockAll());
                 break;
             case Action::CustomMaps:
                 // Off at once; on only past the warning.
@@ -1143,6 +1146,15 @@ namespace
                 who + "\n\n" + (isFirst ? "This profile plays at the first controller: the campaign's and the multiplayer's player. Choose another profile here to play as that one."
                                         : named ? "Puts this profile at the first controller, from the game's next start."
                                                 : "Only a profile can be put at the first controller.") + close);
+            // The game's own switch, read at its next start (docs/unlocks.md); nothing is written to a profile.
+            const bool unlocked = settings::UnlockAll();
+            add(Action::EverythingUnlocked, std::string("EVERYTHING UNLOCKED ") + (unlocked ? "ON" : "OFF"), true, "EVERYTHING UNLOCKED",
+                std::string(unlocked ? "On: e" : "Off: with it on, e") +
+                    "very weapon, attachment, camouflage, perk, piece of equipment, killstreak, title and emblem of the multiplayer "
+                    "can be chosen at any rank, and every mission of the campaign and of Special Ops can be started. "
+                    "The game answers so while this is on and writes none of it to the profile: the rank, the challenges and the "
+                    "stars stay what was earned, and off shows exactly that again."
+                    "\n\nChoose to switch it. It takes effect the next time the game starts.");
             // Moved, they are written as the screen is left.
             const std::string kept = movedHere ? "\n\nThe change is kept when you go BACK." : "";
             add(Action::Rank, "RANK " + std::to_string(level), any, "MULTIPLAYER RANK",

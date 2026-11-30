@@ -236,6 +236,19 @@ void settings::SetCustomMaps(bool on)
     Save();
 }
 
+bool settings::UnlockAll()
+{
+    // On unless it says 0, as the game reads it (runtime/unlock_switch.h).
+    const auto kept = g_kept.find("MW2_UNLOCK_ALL");
+    return kept == g_kept.end() || kept->second != "0";
+}
+
+void settings::SetUnlockAll(bool on)
+{
+    g_kept["MW2_UNLOCK_ALL"] = on ? "1" : "0";
+    Save();
+}
+
 bool settings::LanAccept()
 {
     const auto kept = g_kept.find("MW2_LAN_ACCEPT");
