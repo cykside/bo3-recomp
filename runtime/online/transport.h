@@ -23,9 +23,6 @@ namespace online
         virtual const char* Name() const = 0;
         // Where the others reach this copy, stable for the run.
         virtual uint64_t LocalId() const = 0;
-        // Which copy on this machine this is: 0 for the first to start, so a
-        // second copy is a second player.
-        virtual uint32_t Slot() const = 0;
         // Whether strangers are among those it reaches, as on a relay anyone
         // may use: what a private match is must then not go to everyone.
         virtual bool Public() const { return false; }

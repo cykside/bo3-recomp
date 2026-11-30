@@ -254,13 +254,21 @@ the set of the setting chosen; the Operator's gear is not kept apart.
 `runtime/bo3_unlock_all.cpp` (branch `unlock-treyarch`). Multiplayer and
 Zombies: the title's one "is everything unlocked" answer (what it uses in
 Local play, where all was already open) is answered yes under Play Online
-too, and a calling card's own check (prestige, challenge, rank) is answered
-"not locked". Overlay only: stats and loadouts in the DemonWare stand-in are
-written by the title as always and never by the switch, so there is no
-backup; `0` with the same profile shows the padlocks and the token price
-again, tokens and rank unchanged. A class made with the switch on keeps its
-items when it is turned off; the title's own check then decides what a match
-gives.
+too. Two checks ask nothing of it and are answered "not locked" by
+themselves: a calling card's (prestige, challenge, rank) and a weapon's
+optic and attachment slots (the weapon's level; the Zombies Weapon Kits draw
+their padlocks from it). Overlay only: stats and loadouts in the DemonWare
+stand-in are written by the title as always and never by the switch, so
+there is no backup; `0` with the same profile shows the padlocks and the
+token price again, tokens and rank unchanged. A class made with the switch
+on keeps its items when it is turned off; the title's own check then decides
+what a match gives.
+
+Calling Cards did not open under Play Online with the switch on or off (its
+tile turned for ever): the title asks the lobby for the player's public
+profile first and waits for one or for "none is kept"; the stand-in said
+"no results". It says "none is kept" now (`runtime/online/demonware.cpp`,
+`tests/demonware_test.cpp` as `demonware-bo3`), and the title writes its own.
 
 Seen on Windows at rank 1 with 1 unlock token:
 
@@ -269,15 +277,22 @@ Seen on Windows at rank 1 with 1 unlock token:
   (applied), every scorestreak. Two copies through the relay in one Team
   Deathmatch on Combine, each spawned with its own unlocked class: an M8A7
   (rank 46) on one and a Sheiva (rank 37) on the other.
+- Calling Cards: the four tabs open with no padlock (Multiplayer's 252
+  cards, Masters' 24); Victories Master ("Complete 100% of Game Victories")
+  chosen and shown as the player's card.
 - Zombies (Play Online): all fifteen Classic GobbleGums selectable in
-  Customize GobbleGum Pack, and Weapon Kits lists every weapon with its
-  camouflages (Contagious shown as "Camo Complete" on a level 1 Vesper).
-- `0` with the same profile: padlocks and prices again.
+  Customize GobbleGum Pack (Alchemical Antithesis put in the pack), and
+  Weapon Kits lists every weapon with its camouflages; a level 1 Vesper's
+  and Sheiva's optic and attachment slots open (an optic and an attachment
+  put on each, Red Hex on the Sheiva). Two copies met by Join Public Game
+  and played Shadows of Evil with those; a solo game as well.
+- `0` with the same profile: padlocks and prices again; Calling Cards opens
+  with padlocks on the Masters' cards (0%), and the class made with the
+  switch on still shows its Dark Matter M8A7.
 
-**Not unlocked / not seen**: the optic and attachment slots of a Zombies
-Weapon Kit keep their padlock at weapon level 1 (another check than the
-multiplayer's, not found yet); Mega GobbleGums are counts bought with Liquid
-Divinium, not locks, and none are given; the Calling Cards screen does not
-open in this build with the switch on or off (its tile spins), so the
-calling card answer is not seen; Barracks ("Requires Level 7": Combat
-Record, Leaderboards, Prestige) is left as earned; a Zombies match; Android.
+**Not unlocked / not seen**: Mega GobbleGums are counts bought with Liquid
+Divinium, not locks, and none are given; Barracks ("Requires Level 7": Combat
+Record, Leaderboards, Prestige) is left as earned; in the Zombies matches
+the copies, driven by a script, were down within the first round, so
+neither a GobbleGum was taken from a machine nor a kitted weapon bought off
+a wall; Android.

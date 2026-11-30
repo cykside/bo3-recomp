@@ -3,8 +3,9 @@
 // a relay server.
 //
 // Who the player is, to the title, is the profile at the first controller
-// (signin.h), plus the transport's slot, so a second copy on one machine is a
-// second player. MW2_NAME is another name for him than the profile's.
+// (signin.h), plus which running copy of its save folder this is
+// (copy_lock.h), so a second copy of one folder is a second player.
+// MW2_NAME is another name for him than the profile's.
 //
 // Xbox LIVE lobbies: every copy says who it is once a second to everyone the
 // transport reaches. The friends screen (friends.h) lists them, and the one
@@ -16,7 +17,9 @@
 // relay everyone is strangers too, so there it goes only to the players this
 // copy invited, one by one: nobody else on the relay learns of a private
 // match or has what it takes to join it.
+#include "copy_lock.h"
 #include "transport.h"
+#include "../kernel/kernel.h"
 #include "../env.h"
 #include "../log.h"
 #include "../signin.h"
@@ -29,6 +32,7 @@
 #include <deque>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <random>
 #include <set>
 #include <string>
@@ -104,18 +108,23 @@ namespace
             if (!transport_->Open()) return false;
             instance_ = std::random_device{}();
             const signin::Player player = signin::First();
-            account_ = player.id;
+            copy_.emplace(kernel::SaveRoot());
+            account_ = player.id + copy_->Number();
+            if (copy_->Number())
+                LOGI("online: copy %u of this save folder, so player %012llx and not the profile's %012llx",
+                     copy_->Number() + 1, static_cast<unsigned long long>(account_),
+                     static_cast<unsigned long long>(player.id));
             const char* name = env::Text("MW2_NAME");
             name_ = name ? name : player.name;
             if (const char* join = env::Text("MW2_LAN_JOIN")) join_ = join;
             accept_ = env::Flag("MW2_LAN_ACCEPT");
-            LOGI("online: %s as \"%s\"", transport_->Name(), name_.c_str());
+            LOGI("online: %s as \"%s\", player %012llx", transport_->Name(), name_.c_str(),
+                 static_cast<unsigned long long>(account_));
             return true;
         }
 
         uint64_t LocalId() override { return transport_->LocalId(); }
-        // The profile, and which copy on this machine this is.
-        uint64_t Account() override { return account_ + transport_->Slot(); }
+        uint64_t Account() override { return account_; }
         std::string LocalName() override { return name_; }
 
         bool Send(uint64_t peer, uint16_t fromPort, uint16_t toPort,
@@ -450,6 +459,7 @@ namespace
         uint32_t instance_ = 0;
         std::string name_;
         uint64_t account_ = 0;
+        std::optional<online::CopyLock> copy_;   // held for the run
         bool warned_ = false;                  // told once that another machine has this identity
         std::mutex lock_;
         std::map<uint16_t, std::deque<online::Datagram>> waiting_;

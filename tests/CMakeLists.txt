@@ -209,6 +209,15 @@ add_executable(demonware-aw17-test
 target_include_directories(demonware-aw17-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-aw17-test PRIVATE AW_TITLE_MP=1 AW_TITLE_TU17=1)
 add_test(NAME demonware-aw17 COMMAND demonware-aw17-test)
+# And as Black Ops III builds it: the stream, and the public profile the title
+# asks for before it opens Calling Cards, which is one that is not kept.
+add_executable(demonware-bo3-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
+    "${MW2_RUNTIME}/online/demonware.cpp"
+    "${MW2_RUNTIME}/kernel/durable.cpp")
+target_include_directories(demonware-bo3-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
+target_compile_definitions(demonware-bo3-test PRIVATE BO3_TITLE=1)
+add_test(NAME demonware-bo3 COMMAND demonware-bo3-test)
 
 # ---- the pipeline cache between runs ---------------------------------------
 # Whether the driver's pipeline cache is kept for the next run, by GPU and Mali
@@ -269,6 +278,26 @@ add_executable(exit-guard-test
 target_include_directories(exit-guard-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME exit-guard COMMAND exit-guard-test)
 
+# ---- which copy of a save folder a copy is ----------------------------------
+# The player's XUIDs are the folder's profile plus this number
+# (runtime/online/copy_lock.h). It is counted in the folder: a copy alone in
+# its folder is the same player in every run, whatever else the machine runs,
+# and only a second copy of the same folder is a second player.
+add_executable(copy-lock-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/copy_lock_test.cpp")
+target_include_directories(copy-lock-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME copy-lock COMMAND copy-lock-test)
+
+# ---- progress read as unlocked, saved as earned -----------------------------
+# The rule of a value the menus read where it lives (runtime/unlock_raised.h):
+# raised between the title's reads and writes, the player's own to a script
+# that decides what is recorded and to the save, so a mission finished with
+# everything unlocked is recorded as it would be without.
+add_executable(unlock-raised-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/unlock_raised_test.cpp")
+target_include_directories(unlock-raised-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME unlock-raised COMMAND unlock-raised-test)
+
 if(WIN32)
     # The same rule the game is linked with: no C++ runtime beside the
     # executable. Without it a check that pulls in one more libstdc++ symbol
@@ -289,4 +318,6 @@ if(WIN32)
     target_link_options(demonware-aw17-test PRIVATE -static)
     target_link_options(pipeline-cache-test PRIVATE -static)
     target_link_options(exit-guard-test PRIVATE -static)
+    target_link_options(copy-lock-test PRIVATE -static)
+    target_link_options(unlock-raised-test PRIVATE -static)
 endif()
