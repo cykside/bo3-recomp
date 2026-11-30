@@ -164,6 +164,18 @@ add_executable(vertex-position-test
 target_include_directories(vertex-position-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME vertex-position COMMAND vertex-position-test)
 
+# ---- a predicated setp ------------------------------------------------------
+# The console does not run an instruction whose predicate fails, so a scalar
+# setp in one leaves the predicate as it was: the translator stores it under
+# the instruction's condition like any other write (Call of Duty 4's sun
+# shadow, Blackout's white bushes).
+add_executable(predicated-setp-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/predicated_setp_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(predicated-setp-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME predicated-setp COMMAND predicated-setp-test)
+
 # ---- what a device sustains ------------------------------------------------
 # The rule that holds a run to the frame rate its device keeps and gives it
 # the sun's shadows when its frames have room for them (runtime/adaptive.h):

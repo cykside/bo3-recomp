@@ -59,6 +59,19 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   first (`selftest.cpp`). A Galaxy A35's own Mali-G68 driver (r38p1) failed
   "white blended over red came out #000000" and the log could not say whether
   the other five checks passed.
+- **Call of Duty 4: no white bushes, rocks and water at the start of
+  Blackout (cod4-recomp #2).** The console does not run an instruction whose
+  predicate fails, and the shader translator, which runs every instruction
+  and suppresses its writes, still let a predicated scalar `setp` write the
+  predicate. The title's sun shadow has one in the half that reads the far
+  cascade, so the near cascade's pixels went on into the blend between the
+  two and some came out several times too bright. The predicate is now
+  stored under the instruction's condition like any other write
+  (`StorePredicate`, `predicated-setp-test`). Seen on the PC (RTX 5080) at
+  Blackout's start before and after; F.N.G.'s first room is unchanged. Of the
+  captured programs only Call of Duty 4's pixel shaders with such a `setp`
+  translate to another module
+  ([shaders.md](docs/shaders.md#predication)).
 - **Rumble on the phone's vibrator follows the shot and holds through
   sustained fire (C0031).** The title sets the motors every frame. The app
   started a new 160 ms vibration for every change (24 for one M4 shot in

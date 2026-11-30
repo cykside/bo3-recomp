@@ -483,6 +483,20 @@ takes the comparison against zero, the destination 0 where it holds and 1 where
 not (`setp_rstr` keeps the source, `setp_clr` writes FLT_MAX). Scalar
 comparisons test one component against zero.
 
+The predicate is itself one of those stores. The console does not run an
+instruction whose predicate fails, so a predicated scalar `setp` leaves the
+predicate as it was, and the translator stores the comparison under the
+instruction's condition like a register write (`StorePredicate`,
+`predicated-setp-test`). Call of Duty 4's sun shadow depends on it: the half
+that reads the far cascade is predicated, and a `setp_ne` inside it chooses
+whether the blend between the cascades runs. Stored regardless, the pixels
+of the near cascade went on into that blend, and some came out several times
+too bright: the bushes, rocks and water at the start of Blackout
+(cod4-recomp #2). The previous scalar and `a0` are still written by a
+suppressed instruction. No symptom of it is known, no captured program has a
+predicated `maxa`, and keeping the previous scalar would change three in ten
+of Modern Warfare 2's pixel shaders.
+
 Kills are deferred: the discard is recorded and performed after the sequencer
 finishes, because `OpKill` would terminate a block inside the dispatch switch.
 A straight-line program defers them too, so both forms behave alike. The
