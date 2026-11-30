@@ -416,16 +416,21 @@ against `android`:
 - Bots: the multiplayer has them, as the two later games do
   ([multiplayer.md](multiplayer.md#call-of-duty-4s-bots)). Not run: the AYN
   Thor, and a device joining an Android host that is full of bots.
-- Unlocks: none, and none needed where it was looked. A System Link match
-  offers ten ready-made classes (Grenadier to Sharpshooter) and no Create a
-  Class, so nothing is locked there. What a rank locks is Create a Class on
-  Xbox LIVE: the menus ask the stats through two expression operators,
-  `stat` (`sub_821F4968`) and `statRangeAnyBitsSet` (`sub_821F4830`), both
-  over `sub_821A1CC8(controller, index)`; a weapon's stat is 3000 and up, its
-  low sixteen bits the weapon, its attachments and its camouflages (derived
-  from the stock scripts' unlock functions, not run). Answering those two
-  with everything set would be the client-side switch; not done, there being
-  no ranked menu reached to check it against.
+- Unlocks: `MW2_UNLOCK_ALL`, on unless it is `0`
+  (`runtime/iw3_unlock_all.cpp`, [unlocks.md](unlocks.md)). A System Link
+  match offers ten ready-made classes (Grenadier to Sharpshooter) and no
+  Create a Class, so nothing is locked there. What a rank locks is Create a
+  Class on Xbox LIVE: the menus ask the stats through two expression
+  operators, `stat` (`sub_821F4968`) and `statRangeAnyBitsSet`
+  (`sub_821F4830`), both over `sub_821A1CC8(controller, index)`; a weapon's
+  stat is 3000 and up, its low sixteen bits the weapon, its attachments and
+  its camouflages. Those reads are answered with everything set while a
+  menu's expression runs, and the campaign's menus read `mis_01` as 20 and
+  `cheat_points` as 30; nothing is written. **Verified** on Windows at rank
+  1: a golden AK-47 with a Red Dot Sight in a private match and in a Find
+  Match between two copies; Arcade Mode and the eight cheats on a new
+  profile; with the switch off the same profiles lock again. Not run on
+  Android.
 - The published app played by hand: the levels, the multiplayer, the two
   devices in one match (above), and a way to give a release build
   `MW2_REPORT`.
