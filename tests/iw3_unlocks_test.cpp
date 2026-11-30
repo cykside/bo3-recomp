@@ -9,6 +9,7 @@
 
 #include <cassert>
 #include <cstdio>
+#include <initializer_list>
 
 using namespace iw3unlocks;
 

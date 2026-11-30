@@ -106,6 +106,7 @@ namespace
     thread_local iw3unlocks::MenuWrites t_menuWrites;
 }
 
+
 GUEST_HOOK(T_UI_RunOperator)
 {
     const uint32_t outer = t_operatorFrame > ctx.r1.u32 ? t_operatorFrame : 0;
@@ -121,7 +122,7 @@ GUEST_HOOK(T_UI_StatRead)
     GUEST_ORIG(T_UI_StatRead)(ctx, base);
     if (!menu) return;
     const uint32_t value = ctx.r3.u32;
-    const uint32_t answer = On() ? iw3unlocks::AnswerStat(index, value) : value;
+    uint32_t answer = On() ? iw3unlocks::AnswerStat(index, value) : value;
     if (unlock::Trace() && unlock::FirstTime("stat" + std::to_string(index)))
         LOGI("unlock: a menu asks stat( %d ): 0x%X, answered 0x%X", index, value, answer);
     ctx.r3.u64 = answer;
@@ -171,6 +172,7 @@ GUEST_HOOK(T_UI_StatWrite)
     }
     GUEST_ORIG(T_UI_StatWrite)(ctx, base);
 }
+
 
 #endif
 
