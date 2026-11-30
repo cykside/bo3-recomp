@@ -302,9 +302,10 @@
 #define T_DATA_DebugMonitorPtr    0x82000A20u   // the KeDebugMonitorData import record
 #define T_DATA_ModuleHandlePtr    0x820008A8u   // the XexExecutableModuleHandle import record
 
-// Unlocks (bo3_unlock_all.cpp): the multiplayer's below, matched once with
-// its size (108 bytes).
+// Unlocks (bo3_unlock_all.cpp): the multiplayer's below, each matched once
+// with its size (108 and 248 bytes).
 #define T_Unlock_AllItemsUnlocked 821C9168
+#define T_Emblem_BackgroundLocked 8218D918
 
 // Not derived for this title: the code that reads each of these checks for zero.
 #define T_DATA_DeviceTable        0u
@@ -430,6 +431,12 @@
 // (sub_821CDF68), the script's isItemLocked (sub_823C93A8), an item's cost
 // and the "new" marks.
 #define T_Unlock_AllItemsUnlocked 821C90C0
+// A calling card (an emblem background) has a check of its own, which asks
+// nothing of the above: T_Emblem_BackgroundLocked (controller, background)
+// answers yes for one whose prestige, challenge (sub_821CED80) or rank the
+// player has not reached. The Lua EmblemBackgroundIsLocked (sub_825CAF60) is
+// it; EmblemIconIsLocked (sub_825CA9C0) calls no check and answers no.
+#define T_Emblem_BackgroundLocked 8218DA20
 
 // Not derived for this title: the code that reads each of these checks for zero.
 #define T_DATA_DeviceTable        0u

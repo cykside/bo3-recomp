@@ -12,10 +12,8 @@
 // NetworkVersion): the relay keeps copies that differ in either apart, so
 // "everyone" is everyone this copy could play with. A thread says Alive once
 // a second, so a copy the title is not
-// polling -- while a map loads -- stays known. Which copy on the machine this
-// one is, its slot, is counted as on lan: by the first free port above
-// MW2_LAN_PORT (3074), which is held and never used. What goes to the relay
-// leaves from a port the system picks.
+// polling -- while a map loads -- stays known. What goes to the relay leaves
+// from a port the system picks.
 //
 // The relay also keeps what copies list for matchmaking (relay/src/directory.rs).
 // A listing is said again every few seconds, so one lost on the way, or a relay
@@ -80,7 +78,6 @@ namespace
                 if (id_) Say(relay::Kind_Bye, id_, nullptr, 0);
                 udp::CloseSocket(own_);
             }
-            if (slotHeld_ != kNoSocket) udp::CloseSocket(slotHeld_);
         }
 
         bool Open() override
@@ -96,17 +93,15 @@ namespace
                 return false;
             }
             if (!Resolve()) return false;
-            slotHeld_ = udp::OpenOwnSocket(uint16_t(env::Number("MW2_LAN_PORT", 3074)), slot_);
-            // Not the slot's port: every first copy has the same one, and two
-            // machines behind one router then come to the relay from one
-            // port. A router that keeps a copy's port (most do) has to give
-            // the second machine another, and one that does not manage to
-            // leaves it unanswered: "did not answer within 5 seconds" for
-            // whoever in the household started second (seen from a PC with an
-            // AYN Thor in a match on the same network, while every other port
-            // was answered).
+            // Not a port every copy has: two machines behind one router then
+            // come to the relay from one port. A router that keeps a copy's
+            // port (most do) has to give the second machine another, and one
+            // that does not manage to leaves it unanswered: "did not answer
+            // within 5 seconds" for whoever in the household started second
+            // (seen from a PC with an AYN Thor in a match on the same
+            // network, while every other port was answered).
             own_ = udp::OpenSocket(0, false);
-            if (slotHeld_ == kNoSocket || own_ == kNoSocket) { LOGE("online: server could not open a socket"); return false; }
+            if (own_ == kNoSocket) { LOGE("online: server could not open a socket"); return false; }
 
             char text[INET_ADDRSTRLEN];
             inet_ntop(AF_INET, &relay_.sin_addr, text, sizeof text);
@@ -156,7 +151,6 @@ namespace
 
         const char* Name() const override { return "server"; }
         uint64_t LocalId() const override { return id_; }
-        uint32_t Slot() const override { return slot_; }
         bool Public() const override { return true; }
 
         bool SendTo(uint64_t peer, const void* bytes, size_t size) override
@@ -557,8 +551,6 @@ namespace
         std::string where_, password_;
         sockaddr_in relay_{};
         Socket own_ = kNoSocket;                 // to the relay and back
-        Socket slotHeld_ = kNoSocket;            // bound for the slot it stands for; nothing is sent from it
-        uint32_t slot_ = 0;
         uint64_t id_ = 0;
         std::atomic<Clock::rep> said_{ 0 };   // when this copy last sent the relay anything
         std::atomic<uint64_t> token_{ 0 };    // the relay's Challenge, on everything sent after it

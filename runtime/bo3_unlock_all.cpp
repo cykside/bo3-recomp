@@ -13,22 +13,22 @@
 // tokens, and the script's isItemLocked, which is how a match takes a class.
 // So a class made with the switch on is one the title would have taken in
 // such a mode, and it is checked by whoever hosts with the same answer.
+//
+// A calling card has a check of its own (T_Emblem_BackgroundLocked: its
+// prestige, challenge and rank), answered "not locked".
 #include <ppc_recomp_shared.h>
 #include "title.h"
 #include "log.h"
-
-#include <cstdlib>
+#include "unlock_switch.h"
 
 #if defined(BO3_TITLE) && defined(T_Unlock_AllItemsUnlocked)
 
 namespace
 {
-    // The switch every title shares: on unless it is exactly "0".
     bool UnlockAll()
     {
         static const bool on = [] {
-            const char* text = std::getenv("MW2_UNLOCK_ALL");
-            const bool value = !(text && text[0] == '0' && text[1] == 0);
+            const bool value = unlock::Enabled();
             if (value) LOGI("unlock: MW2_UNLOCK_ALL: every item reads as unlocked; the statistics are not changed");
             else LOGI("unlock: MW2_UNLOCK_ALL=0: items are unlocked as they are earned");
             return value;
@@ -42,5 +42,13 @@ GUEST_HOOK(T_Unlock_AllItemsUnlocked)
     if (!UnlockAll()) { GUEST_ORIG(T_Unlock_AllItemsUnlocked)(ctx, base); return; }
     ctx.r3.u64 = 1;
 }
+
+#if defined(T_Emblem_BackgroundLocked)
+GUEST_HOOK(T_Emblem_BackgroundLocked)
+{
+    if (!UnlockAll()) { GUEST_ORIG(T_Emblem_BackgroundLocked)(ctx, base); return; }
+    ctx.r3.u64 = 0;
+}
+#endif
 
 #endif
