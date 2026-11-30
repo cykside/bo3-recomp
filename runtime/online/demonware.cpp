@@ -66,7 +66,7 @@ namespace
 
     // bdByteBuffer's type bytes.
     constexpr uint8_t kBool = 1, kUByte8 = 3, kUInt16 = 6, kInt32 = 7, kUInt32 = 8, kUInt64 = 10, kFloat32 = 13,
-                      kString = 16, kBlob = 19;
+                      kString = 16, kBlob = 19, kNothing = 20;   // the last: a value left out, the byte alone
 
     // bdLobbyErrorCode.
     constexpr uint32_t kNoError = 0, kResultExceedsBuffer = 100, kParamParseError = 106, kNoFile = 1000,
@@ -107,6 +107,13 @@ namespace
         size_t Left() const { return size_t(end_ - at_); }
         // Whether the next value is of that type, for one a task may leave out.
         bool Next(uint8_t type) const { return ok_ && Left() && *at_ == type; }
+        // Takes a value the task left out (kNothing); false when one is there.
+        bool Nothing()
+        {
+            if (!Next(kNothing)) return false;
+            at_++;
+            return true;
+        }
 
         bool Bool() { return Is(kBool) && Byte() != 0; }
         uint8_t UByte8() { return Is(kUByte8) ? Byte() : 0; }
@@ -1114,14 +1121,22 @@ namespace
     // The sessions are the online service's listings, as Advanced Warfare's
     // are (above): the id, the key and the words a query does not name are a
     // listing's 60 bytes, the room is its open slots and what a query
-    // compares are its numbers. The host's address and XUID are not carried:
-    // the service says who listed a session.
+    // compares are its numbers, then the host's XUID, which a joiner's
+    // request names (the service's own number for the host is another: it
+    // is what the address is made of). The words after the float are not
+    // carried, four signed and two unsigned, where the publisher's servers
+    // placed a host on the map and which every host sends as zero: in the
+    // room of the first four goes what the host offers to a probe
+    // (XNetQosListen, kernel/net.cpp; twelve bytes, behind a byte for their
+    // number), which the title asks of every session found before it joins
+    // one.
     constexpr size_t kXnAddrSize = 36, kAddressSize = kXnAddrSize + 6, kSessionIdSize = 8, kKeySize = 16;
     constexpr size_t kSigned = 8, kLater = 4, kUnsigned = 2;
     constexpr size_t kFirstNamed = 1, kNamed = 6, kRoom = 7;   // among the eight signed words
     constexpr uint16_t kTitlePort = 1002;
     constexpr size_t kMostFound = 50;   // what the title asks for at most
-    static_assert(kSessionIdSize + kKeySize + 4 * (2 + 1 + kLater + kUnsigned) <= online::kSessionInfoSize);
+    constexpr size_t kOfferRoom = 4 * kLater - 1;
+    static_assert(kSessionIdSize + kKeySize + 4 * (2 + 1) + 1 + kOfferRoom + 8 <= online::kSessionInfoSize);
 
     struct MatchSession
     {
@@ -1175,14 +1190,21 @@ namespace
     };
 
     // What this copy's last search asked for: a found session is filled in
-    // from it where a listing does not carry a word.
+    // from it where a listing does not carry a word. And the session this
+    // copy lists, to list again when what it offers to a probe changes.
     std::mutex g_matchLock;
-    MatchSession g_sought;
+    MatchSession g_sought, g_listed;
+    bool g_listing = false;
 
     void ListSession(const MatchSession* session)
     {
         auto* service = online::Get();
         if (!service || !service->Matchmaking()) return;
+        {
+            std::lock_guard g(g_matchLock);
+            g_listing = session != nullptr;
+            if (session) g_listed = *session;
+        }
         if (!session) { service->List(nullptr); return; }
         online::SessionListing listing;
         std::memcpy(listing.session, session->id, kSessionIdSize);
@@ -1192,8 +1214,15 @@ namespace
         carry(session->words[0]);
         carry(session->gameType);
         carry(session->real);
-        for (const uint32_t word : session->later) carry(word);
-        for (const uint32_t word : session->counts) carry(word);
+        const std::vector<uint8_t> offer = kernel::SessionOffer();
+        if (offer.size() <= kOfferRoom)
+        {
+            at[0] = uint8_t(offer.size());
+            std::memcpy(at + 1, offer.data(), offer.size());
+        }
+        else LOGW("dw: the session offers %zu bytes to a probe, more than a listing carries", offer.size());
+        at += 1 + kOfferRoom;
+        for (int shift = 0; shift < 64; shift += 8) *at++ = uint8_t(session->host >> shift);
         const uint32_t room = std::min(session->words[kRoom], session->maxPlayers);
         listing.openPublic = room;
         listing.filledPublic = session->maxPlayers - room;
@@ -1222,15 +1251,23 @@ namespace
         in.UInt32();
         const uint32_t most = in.UInt32();
         MatchSession sought;
-        for (size_t i = 0; i < kNamed; i++) sought.words[kFirstNamed + i] = in.Int32Bits();
-        sought.words[kRoom] = in.Int32Bits();
+        // A number the query does not ask about is left out: the zombies
+        // name no party size, and take a session with any room.
+        bool named[kNamed]{};
+        for (size_t i = 0; i < kNamed; i++)
+        {
+            named[i] = !in.Nothing();
+            if (named[i]) sought.words[kFirstNamed + i] = in.Int32Bits();
+        }
+        sought.words[kRoom] = in.Nothing() ? 1 : in.Int32Bits();
         auto* service = online::Get();
         if (!in.Ok()) { answer.error = kParamParseError; return; }
         if (!service || !service->Matchmaking()) return;
         online::SessionSearch search;
         search.room = sought.words[kRoom];
         search.most = uint32_t(std::min(size_t(most), kMostFound));
-        for (size_t i = 0; i < kNamed; i++) search.wants.push_back({ uint32_t(i), sought.words[kFirstNamed + i], false });
+        for (size_t i = 0; i < kNamed; i++)
+            if (named[i]) search.wants.push_back({ uint32_t(i), sought.words[kFirstNamed + i], false });
         {
             std::lock_guard g(g_matchLock);
             g_sought = sought;
@@ -1267,17 +1304,17 @@ namespace
             session.words[0] = carried();
             session.gameType = carried();
             session.real = carried();
-            for (uint32_t& word : session.later) word = carried();
-            for (uint32_t& word : session.counts) word = carried();
+            const uint8_t* offer = at + 1;
+            const size_t offerSize = std::min(size_t(at[0]), kOfferRoom);
+            at += 1 + kOfferRoom;
+            session.host = 0;
+            for (int shift = 0; shift < 64; shift += 8) session.host |= uint64_t(*at++) << shift;
             session.words[kRoom] = one.openPublic;
             session.maxPlayers = one.openPublic + one.filledPublic;
             session.numPlayers = one.filledPublic;
-            // The XUID Live knows the host by: the console's prefix over the
-            // service's number for the player (kernel/xam.cpp).
-            session.host = 0x0009000000000000ull | (one.host & 0xFFFFFFFFFFFFull);
             session.Write(answer.objects);
             answer.results++;
-            kernel::NoteSessionLag(one.session, one.lag);
+            kernel::NoteSessionLag(one.session, one.lag, offer, offerSize);
         }
         LOGI("dw: the search found %u sessions", answer.results);
         return true;
@@ -1673,3 +1710,16 @@ std::shared_ptr<online::demonware::Lobby> online::demonware::Connect(uint64_t xu
     LOGI("dw: the title connects to the lobby");
     return std::make_shared<LocalLobby>(xuid, files);
 }
+
+#if defined(BO3_TITLE)
+void online::demonware::Relist()
+{
+    MatchSession session;
+    {
+        std::lock_guard g(g_matchLock);
+        if (!g_listing) return;
+        session = g_listed;
+    }
+    ListSession(&session);
+}
+#endif

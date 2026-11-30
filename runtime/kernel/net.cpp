@@ -540,7 +540,14 @@ PPC_FUNC(__imp__NetDll_XNetQosServiceLookup)
 namespace
 {
     std::mutex g_lagLock;
-    std::map<std::array<uint8_t, 8>, uint32_t> g_sessionLags;
+    struct SessionProbe
+    {
+        uint32_t milliseconds = 0;
+        std::vector<uint8_t> offer;   // what the host gave XNetQosListen
+    };
+    std::map<std::array<uint8_t, 8>, SessionProbe> g_sessionLags;
+    // What this copy's own session offers to a machine that probes it.
+    std::vector<uint8_t> g_offer;
 }
 
 void kernel::ForgetSessionLags()
@@ -549,22 +556,29 @@ void kernel::ForgetSessionLags()
     g_sessionLags.clear();
 }
 
-void kernel::NoteSessionLag(const void* id8, uint32_t milliseconds)
+void kernel::NoteSessionLag(const void* id8, uint32_t milliseconds, const uint8_t* offer, size_t offerSize)
 {
     std::array<uint8_t, 8> id;
     std::memcpy(id.data(), id8, id.size());
     std::lock_guard g(g_lagLock);
-    g_sessionLags[id] = milliseconds;
+    g_sessionLags[id] = { milliseconds, offer ? std::vector<uint8_t>(offer, offer + offerSize) : std::vector<uint8_t>() };
+}
+
+std::vector<uint8_t> kernel::SessionOffer()
+{
+    std::lock_guard g(g_lagLock);
+    return g_offer;
 }
 
 // (xnet, count, XNADDR*[], XNKID*[], XNKEY*[], services, ids, service ids,
 // probes, bits a second, flags, event, XNQOS** out), the last five on the stack.
 // The title probes what a search found, to rank the hosts by their round trip
 // and drop those over its limit. It reads the flags, the round trips and the
-// speed up, none of what a host offers with XNetQosListen. A search's answer
-// already holds the round trip, so every probe here is complete at once; a
-// host no search found reads as one that does not answer probes. The line
-// is not what limits a match on a relay, so it reads as wide, as in
+// speed up, and Black Ops III what the host offers with XNetQosListen too,
+// without which it takes no host. A search's answer already holds the round
+// trip and that offer, so every probe here is complete at once; a host no
+// search found reads as one that does not answer probes. The line is not
+// what limits a match on a relay, so it reads as wide, as in
 // XNetQosServiceLookup.
 #ifdef T_QOS_DATA
 // The title that reads what the host offers (title.h): its probe is asked of
@@ -765,27 +779,51 @@ PPC_FUNC(__imp__NetDll_XNetQosLookup)
     const auto* stack = GuestPtr<be32>(ctx.r1.u32 + 108);
     const uint32_t event = stack[0];
     auto* out = GuestPtr<be32>(uint32_t(stack[2]));
+    if (online::Trace())
+    {
+        const auto* kid = ids && count ? GuestPtr<uint8_t>(uint32_t(ids[0])) : nullptr;
+        LOGI("net-trace: XNetQosLookup of %u, the first %02x%02x%02x%02x%02x%02x%02x%02x, lr %08X", count,
+             kid ? kid[0] : 0, kid ? kid[1] : 0, kid ? kid[2] : 0, kid ? kid[3] : 0, kid ? kid[4] : 0,
+             kid ? kid[5] : 0, kid ? kid[6] : 0, kid ? kid[7] : 0, uint32_t(ctx.lr));
+    }
     if (!ids || !out || !count || count > 64) { ctx.r3.u64 = X_WSAENETDOWN; return; }
-    const uint32_t size = 8 + 24 * count;
+    std::lock_guard g(g_lagLock);
+    // The offers lie after the probes, in the one block a release frees.
+    uint32_t size = 8 + 24 * count;
+    std::vector<const SessionProbe*> probes(count, nullptr);
+    for (uint32_t i = 0; i < count; i++)
+    {
+        std::array<uint8_t, 8> id{};
+        if (const auto* kid = GuestPtr<uint8_t>(uint32_t(ids[i]))) std::memcpy(id.data(), kid, id.size());
+        const auto lag = g_sessionLags.find(id);
+        if (lag == g_sessionLags.end()) continue;
+        probes[i] = &lag->second;
+        size += uint32_t(lag->second.offer.size());
+    }
     const uint32_t qos = kernel::AllocateGuest(size, 16);
     if (!qos) { ctx.r3.u64 = X_WSAENETDOWN; return; }
     auto* p = GuestPtr<uint8_t>(qos);
     std::memset(p, 0, size);
     *reinterpret_cast<be32*>(p + 0) = count;             // cxnqos
+    uint32_t offers = 8 + 24 * count;
     {
-        std::lock_guard g(g_lagLock);
         for (uint32_t i = 0; i < count; i++)
         {
             uint8_t* info = p + 8 + 24 * i;
-            std::array<uint8_t, 8> id{};
-            if (const auto* kid = GuestPtr<uint8_t>(uint32_t(ids[i]))) std::memcpy(id.data(), kid, id.size());
-            const auto lag = g_sessionLags.find(id);
-            if (lag == g_sessionLags.end())
+            if (!probes[i])
             {
                 info[0] = 0x01 | 0x04;                   // COMPLETE | DISABLED
                 continue;
             }
-            const uint16_t ms = uint16_t(std::min<uint32_t>(lag->second, 0xFFFF));
+            const uint16_t ms = uint16_t(std::min<uint32_t>(probes[i]->milliseconds, 0xFFFF));
+            const auto& offer = probes[i]->offer;
+            if (!offer.empty())
+            {
+                std::memcpy(p + offers, offer.data(), offer.size());
+                *reinterpret_cast<be16*>(info + 6) = uint16_t(offer.size());   // cbData
+                *reinterpret_cast<be32*>(info + 8) = qos + offers;             // pbData
+                offers += uint32_t(offer.size());
+            }
             info[0] = 0x01 | 0x02;                       // COMPLETE | TARGETCONTACTED
             *reinterpret_cast<be16*>(info + 2) = 1;      // probes sent
             *reinterpret_cast<be16*>(info + 4) = 1;      // and answered
@@ -810,14 +848,34 @@ PPC_FUNC(__imp__NetDll_XNetQosRelease)
     if (ctx.r4.u32) kernel::FreeGuest(ctx.r4.u32);
     ctx.r3.u64 = 0;
 }
-// A host offering its session's details to machines that probe it before
-// joining. Nothing probes: invitations and the party's own join do not --
-// but for the title that reads them (T_QOS_DATA, above).
+// (xnet, XNKID*, data, its size, bits a second, flags): a host offering its
+// session's details to machines that probe it before joining. The title that
+// reads probes itself (T_QOS_DATA, above) answers them; for the others the
+// probes are answered from a search's answer (above), so what is offered goes
+// into the session's listing, where a title lists one that way (Black Ops
+// III, online/demonware.cpp); the other titles' joiners read no offer.
 PPC_FUNC(__imp__NetDll_XNetQosListen)
 {
 #ifdef T_QOS_DATA
     QosListen(ctx);
 #else
+    constexpr uint32_t kDisable = 0x02, kSetData = 0x04, kRelease = 0x10, kLargestOffer = 0x200;
+    const uint32_t size = ctx.r6.u32, flags = ctx.r8.u32;
+    const auto* data = ctx.r5.u32 ? GuestPtr<uint8_t>(ctx.r5.u32) : nullptr;
+    if (online::Trace())
+    {
+        char hex[3 * 32 + 1]{};
+        for (uint32_t i = 0; data && i < size && i < 32; i++) std::snprintf(hex + 3 * i, 4, "%02x ", data[i]);
+        LOGI("net-trace: XNetQosListen id %08x, %u bytes: %s, flags %x", ctx.r4.u32, size, hex, flags);
+    }
+    {
+        std::lock_guard g(g_lagLock);
+        if (flags & (kDisable | kRelease)) g_offer.clear();
+        else if ((flags & kSetData) && data && size <= kLargestOffer) g_offer.assign(data, data + size);
+    }
+#if defined(BO3_TITLE)
+    online::demonware::Relist();
+#endif
     ctx.r3.u64 = 0;
 #endif
 }

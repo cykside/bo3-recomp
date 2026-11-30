@@ -341,16 +341,16 @@ namespace
 {
     // Black Ops III's Play Online asks for a profile on Xbox LIVE, and takes
     // no answer for none: the menu stays as it was, and nothing says why.
-    // Signed in, it wants the publisher's title storage and lobby servers
-    // before its menus, which nothing here stands in for (online::Live), so
-    // the player is told where the other players are: Find LAN Game lists
-    // the games of everyone the online service reaches, a relay's included.
-    // Said by the title itself, as the error its next frame raises.
+    // Signed in it plays through the online service's relay (online::Live);
+    // signed out -- the local network chosen, or no relay answering -- the
+    // player is told where the other players are: Find LAN Game lists the
+    // games of everyone the online service reaches. Said by the title
+    // itself, as the error its next frame raises.
     constexpr uint32_t kSigninOnlineOnly = 0x2;   // XSSUI_FLAGS_SHOWONLYONLINEENABLED
     constexpr char kPlayOnlineText[] =
-        "Play Online needs the publisher's servers, which this port does not stand in for yet. "
-        "To play with other people choose FIND LAN GAME: it lists the games hosted on the network "
-        "chosen in the port's settings, its online server included.";
+        "Play Online needs the port's online server: choose Online in the port's settings, check the "
+        "connection and start the game again. Without it choose FIND LAN GAME, which lists the games "
+        "hosted on the network chosen in the port's settings.";
     static_assert(sizeof kPlayOnlineText <= T_LIVE_ERROR_ROOM);
 
     bool SayPlayOnlineIsShut(uint32_t flags)

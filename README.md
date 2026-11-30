@@ -167,7 +167,7 @@ hardware is untested.
 | Multiplayer: the other maps and modes | ⚠️ | on Windows all 16 maps and every mode the 360 has load and play; on the phones only Combine, Spire and Rise were played (Rise: 57.1 on the Flip 2, 110.9 on the Thor, 27 November) |
 | Freerun | ✅ | all four courses on the Flip 2, 56.8 to 57.3 FPS; the first on the Thor, 110.5 (27 November) |
 | Looking by touch | ✅ | both phones: a 2 cm swipe turned the view 26 degrees of the 26 asked, slow or as a flick |
-| Two players, LAN or the project's server | ⚠️ | two copies on Windows met in **Find LAN Game** and played a match on Combine, and a Zombies match on Shadows of Evil, through the project's server; not tried between two phones. **Play Online** says it is not available and points to Find LAN Game |
+| Two players, the project's server or LAN | ⚠️ | **Play Online** (Public Match, Find Match; the zombies' Join Public Game) through the project's server: a Team Deathmatch on Combine and a Zombies game on Shadows of Evil, between two copies on Windows and between Windows and an AYN Thor; not tried between two phones or with more than two players. **Find LAN Game** (under Play Local) as before |
 
 ## Known limits
 
@@ -181,11 +181,12 @@ This is a first release. What has **not** been shown:
 - **A thin streak from a zombie's head** shows for one frame now and then in
   Shadows of Evil (one to nine frames in a match of 4,000 on the Flip 2).
 - **Online play is the project's own server or your own network**, not Xbox
-  LIVE: one player opens **Multiplayer** or **Zombies** (a lobby), the
-  others choose **Find LAN Game** and join it from the list. With *Online*
-  chosen in the app's Settings (the default) the list has every lobby on
-  the project's server. **Play Online** needs the publisher's servers and
-  only says so.
+  LIVE. With *Online* chosen in the app's Settings (the default) the game
+  opens signed in to the project's server: **Multiplayer**, Public Match,
+  Find Match and a playlist, or **Zombies**, Join Public Game, find the
+  other players there; the playlists are this project's own, of the disc's
+  maps, and what you unlock is kept on your device. **Play Local** leads to
+  **Find LAN Game**, which lists the lobbies on your own network.
 - **Only two devices have run it.** Anything that is not a Snapdragon with an
   Adreno GPU may not start at all.
 
