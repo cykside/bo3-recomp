@@ -23,6 +23,19 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   still recorded and nothing is marked as new or unlocked in the stats.
 
 ### Changed
+- **A small graphics chip is offered frame-rate limits under 30, and its
+  Auto may settle on 20.** Where the game is drawn for a small chip (Small
+  graphics chip mode, Auto: a Mali of one or two shader cores), Settings
+  and the game's menu offer 20 and 25 beside 30, 60 and faster, each only
+  where the screen shows it evenly, a whole number of blanks a frame: 20
+  on a 60 Hz panel (D3D's interval of three), 25 only where the screen has
+  a 50 or 100 Hz mode, since on 60 Hz its frames would stay for two blanks
+  and three by turns. Auto (the default) keeps starting at the screen's
+  rate and may now go down to 20 as well as 30 on such a chip (60, 30, 20
+  on a K56). On the K56 Call of Duty 4's The Bog runs at about 29 frames a
+  second under 30, and Auto keeps it there; a limit of 20 holds it steady.
+  The other chips are offered what they were (`FrameRates.kt`,
+  `FrameRatesTest`).
 - **A small Mali draws Call of Duty 4's models coarser sooner, a Mali's
   depth pass and lit pass agree, and 20 frames a second is a pacing of the
   console's (measured on the K56).** Call of Duty 4 has the PC game's
@@ -38,7 +51,7 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   byte. `MW2_FPS_LIMIT=20` is paced as 30 is,
   by D3D's present interval (three) and the window holding each frame for
   three blanks, for a device that does not reach 30
-  (`tests/frame_rate_test.cpp`); the app does not offer it yet. Not
+  (`tests/frame_rate_test.cpp`). Not
   taken: limits on samplers' anisotropy and mip filtering and a mip bias
   (no change on the K56: 35.1 ms either way), leaving out the two dozen
   points a frame that write nothing (33.8 ms against 34.1), and

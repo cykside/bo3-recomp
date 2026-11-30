@@ -670,7 +670,10 @@ class SettingsActivity : AppCompatActivity() {
         smallGpu.setOnSeekBarChangeListener(object : Simple() {
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
                 smallGpuLabel.text = getString(R.string.small_gpu, shadowChoices[value])
-                if (fromUser) prefs.smallGpu = value
+                if (!fromUser) return
+                prefs.smallGpu = value
+                // A small chip is offered caps under 30 (Prefs.fpsLimits).
+                showFpsLimit()
             }
         })
 
@@ -731,6 +734,15 @@ class SettingsActivity : AppCompatActivity() {
         showing = false
     }
 
+    /** The frame-rate slider's stops and where it is, as Prefs has them. */
+    private fun showFpsLimit() {
+        fpsStops = prefs.fpsLimits
+        val fps: SeekBar = findViewById(R.id.fps_limit)
+        fps.max = fpsStops.size
+        fps.progress = if (prefs.fpsFollowsDevice) 0 else fpsStops.indexOf(prefs.fpsLimit) + 1
+        findViewById<TextView>(R.id.fps_limit_label).text = fpsText(fps.progress)
+    }
+
     /**
      * The presets and the Advanced page as Prefs has them: at the start,
      * after a preset or Reset to automatic wrote them all, and on coming
@@ -742,11 +754,7 @@ class SettingsActivity : AppCompatActivity() {
         resolution.progress = ((prefs.resolutionScale * 100f) - 35f).roundToInt().coerceIn(0, 65)
         findViewById<TextView>(R.id.resolution_label).text = getString(R.string.resolution, resolution.progress + 35)
 
-        fpsStops = prefs.fpsLimits
-        val fps: SeekBar = findViewById(R.id.fps_limit)
-        fps.max = fpsStops.size
-        fps.progress = if (prefs.fpsFollowsDevice) 0 else fpsStops.indexOf(prefs.fpsLimit) + 1
-        findViewById<TextView>(R.id.fps_limit_label).text = fpsText(fps.progress)
+        showFpsLimit()
 
         val shadows: SeekBar = findViewById(R.id.sun_shadows)
         shadows.progress = prefs.sunShadows
