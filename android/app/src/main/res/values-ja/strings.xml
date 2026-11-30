@@ -221,6 +221,11 @@
     <string name="sun_shadows_hint">太陽による影は1フレームの5分の1以上の負荷がかかります。「自動」は30秒のプレイで余裕を持ってフレームレートを維持できた場合に影を表示します。「オン」はフレームレートが下がっても表示し、「オフ」は表示しません。</string>
     <string name="small_gpu">小型グラフィックチップモード: %1$s</string>
     <string name="small_gpu_hint">小型のグラフィックチップを搭載したスマートフォンや携帯機向けです。ゲームはメニューやHUDも含めて小さな画像を描き、画面がそれを拡大します。やわらかくなりますが、速くなります。自動では、コアが1つか2つのMaliチップでオンになります。次回のゲーム起動時から有効です。</string>
+    <string name="depth_of_field">被写界深度: %1$s</string>
+    <string name="depth_of_field_hint">ピントの合っていない部分をぼかすゲームの効果です。「オフ」にするとぼかしがなくなり、使われている場面では1フレームあたり1〜2ミリ秒のグラフィックチップ時間が浮き、背景がくっきりします。</string>
+    <string name="menu_depth_of_field">被写界深度</string>
+    <string name="preset_lowest">最低</string>
+    <string name="preset_lowest_line">太陽の影なし、被写界深度なし、小さめの3Dシーンで、この端末が維持できる最も高いフレームレートで動かします。ほかのプリセットでは重い端末向けです。</string>
     <string name="sharpening">シャープネス: %1$d%%</string>
     <string name="sharpening_off">シャープネス: オフ</string>
     <string name="sharpening_hint">画面サイズに拡大するときに映像をシャープにし、拡大でぼやけたディテールを一部取り戻します。目安は80〜100% ideal（画面本来のサイズで描画した映像に最も近い）です。解像度スケールの設定にかかわらず、ゲームは画面のフル解像度で表示されます。グラフィックチップの処理時間を1フレームあたり0.3〜0.5ミリ秒使います。チップがすでに限界の場合、毎秒数フレーム下がります。</string>

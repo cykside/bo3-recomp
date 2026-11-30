@@ -329,6 +329,7 @@ MW2_NATIVE(jboolean, nativeApplyOption)(JNIEnv* env, jobject, jstring key, jstri
     }
     else if (name == "MW2_FPS_AUTO") adaptive::PlayerSetLimit(0);
     else if (name == "MW2_SHADOWS") live::SetSunShadows(text.empty() ? -1 : text != "0");
+    else if (name == "MW2_DOF") live::SetDepthOfField(text != "0");
     else if (name == "MW2_FOV") applied = live::SetFieldOfView(std::strtod(text.c_str(), nullptr));
     else if (name == "MW2_LOD_BIAS") applied = live::SetDetailBias(std::strtod(text.c_str(), nullptr));
     else if (name == "MW2_TEXTURE_BUDGET_MB")

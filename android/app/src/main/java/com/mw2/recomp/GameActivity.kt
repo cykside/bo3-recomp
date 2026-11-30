@@ -1378,6 +1378,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
         if (prefs.smallGpu != 0) {
             NativeBridge.nativeSetOption("MW2_SMALL_GPU", if (prefs.smallGpu == 1) "1" else "0")
         }
+        if (!prefs.depthOfField) NativeBridge.nativeSetOption("MW2_DOF", "0")
         NativeBridge.nativeSetOption("MW2_STUTTERS", "1")
         // Full synchronous precompile at boot when the player asked for it in
         // Settings; otherwise the tiered instant-boot budget + background warmup.
@@ -1606,10 +1607,12 @@ class GameActivity : AppCompatActivity(), NativeListener {
     private fun graphicsPage(): GameMenu.Page {
         val rows = mutableListOf<GameMenu.Row>()
 
+        // Lowest is the last of them, after Custom, where the title has it
+        // (GraphicsPresets.LOWEST).
         val preset = prefs.graphicsPreset
-        rows.add(GameMenu.Choice(
-            getString(R.string.menu_preset), resources.getStringArray(R.array.preset_names).toList(), preset,
-        ) { chooseGraphicsPreset(it) })
+        val presets = resources.getStringArray(R.array.preset_names).toList() +
+            (if (Title.hasDepthOfFieldSwitch) listOf(getString(R.string.preset_lowest)) else emptyList())
+        rows.add(GameMenu.Choice(getString(R.string.menu_preset), presets, preset) { chooseGraphicsPreset(it) })
 
         val percents = (35..100 step 5).toList()
         rows.add(GameMenu.Choice(
@@ -1657,6 +1660,17 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 applySunShadows()
             }
         })
+
+        if (Title.hasDepthOfFieldSwitch) {
+            rows.add(GameMenu.Choice(
+                getString(R.string.menu_depth_of_field), onOff(), if (prefs.depthOfField) 1 else 0,
+            ) {
+                advanced {
+                    prefs.depthOfField = it == 1
+                    applyDepthOfField()
+                }
+            })
+        }
 
         val views = (65..110 step 5).toList()
         rows.add(GameMenu.Choice(
@@ -1707,21 +1721,24 @@ class GameActivity : AppCompatActivity(), NativeListener {
             getString(R.string.msaa), onOff(), if (prefs.multisampling) 1 else 0, afterRestart = true,
         ) { prefs.multisampling = it == 1 })
 
+        val line = if (preset == GraphicsPresets.LOWEST) getString(R.string.preset_lowest_line)
+        else resources.getStringArray(R.array.preset_lines)[preset]
         return GameMenu.Page(
-            getString(R.string.menu_graphics), rows,
-            resources.getStringArray(R.array.preset_lines)[preset] + "\n" + getString(R.string.menu_after_restart),
+            getString(R.string.menu_graphics), rows, line + "\n" + getString(R.string.menu_after_restart),
         )
     }
 
     /**
-     * A preset chosen in the menu: the frame rate, the sun's shadows and the
-     * resolution are the running game's at once, the rest at the next
-     * start, and the page is shown again with the preset's values in it.
+     * A preset chosen in the menu: the frame rate, the sun's shadows, the
+     * depth of field and the resolution are the running game's at once, the
+     * rest at the next start, and the page is shown again with the preset's
+     * values in it.
      */
     private fun chooseGraphicsPreset(preset: Int) {
         prefs.choosePreset(preset)
         applyFpsLimit()
         applySunShadows()
+        applyDepthOfField()
         resizeSurface()
         menu.replace(graphicsPage())
     }
@@ -1786,6 +1803,11 @@ class GameActivity : AppCompatActivity(), NativeListener {
     /** The sun's shadows as Prefs has them, given to the running title. */
     private fun applySunShadows() {
         NativeBridge.nativeApplyOption("MW2_SHADOWS", when (prefs.sunShadows) { 1 -> "1"; 2 -> "0"; else -> "" })
+    }
+
+    /** The depth of field as Prefs has it, given to the running title. */
+    private fun applyDepthOfField() {
+        if (Title.hasDepthOfFieldSwitch) NativeBridge.nativeApplyOption("MW2_DOF", if (prefs.depthOfField) "1" else "0")
     }
 
     /**
