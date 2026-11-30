@@ -415,6 +415,9 @@ class MainActivity : AppCompatActivity() {
         // for has changed, and what the last run said of the one in use
         // (DriverAuto.kt).
         considerDriver()
+        // The game's own disc read error, which ends the run without a word
+        // of its own: said here, once (DirtyDisc.kt).
+        considerDirtyDisc()
         // The launcher asks for the mode the game will ask for (the limit may
         // have been changed in Settings since), and says so when the system
         // has not given it after the moment a mode change takes.
@@ -481,6 +484,44 @@ class MainActivity : AppCompatActivity() {
                         .show()
                 }
                 rescue?.let(::askRescue)
+            }
+        }
+    }
+
+    private var dirtyDiscDialog: AlertDialog? = null
+
+    /**
+     * The last run ended at the game's own "dirty disc": it could not read
+     * part of the disc image. Said once per run, off the main thread for the
+     * log and the images, with what to do and that it is not the driver.
+     */
+    private fun considerDirtyDisc() {
+        if (dirtyDiscDialog?.isShowing == true) return
+        thread(name = "dirty-disc", isDaemon = true) {
+            val pid = try {
+                DirtyDisc.pending(this, prefs)
+            } catch (_: Throwable) {
+                null
+            } ?: return@thread
+            val images = DirtyDisc.images(this, prefs)
+            val message = DirtyDisc.message(this, images)
+            runOnUiThread {
+                if (isFinishing || isDestroyed || dirtyDiscDialog?.isShowing == true || prefs.dirtyDiscSeen == pid) return@runOnUiThread
+                prefs.dirtyDiscSeen = pid
+                val builder = AlertDialog.Builder(this)
+                    .setTitle(R.string.dirty_disc_title)
+                    .setMessage(message)
+                    .setPositiveButton(R.string.close, null)
+                    .setNeutralButton(R.string.view_log, null)
+                // An image that is the supported disc byte for byte is not the cause: no other is asked for.
+                if (!DirtyDisc.imagesVerified(images)) {
+                    builder.setNegativeButton(R.string.setup_disc_pick_other) { _, _ ->
+                        startActivity(Intent(this, if (Setup.guided && !Setup.complete(this)) SetupActivity::class.java else InstallActivity::class.java))
+                    }
+                }
+                val dialog = builder.show()
+                dirtyDiscDialog = dialog
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { showLog() }
             }
         }
     }

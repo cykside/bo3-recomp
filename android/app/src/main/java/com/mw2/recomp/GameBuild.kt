@@ -384,9 +384,13 @@ object GameBuild {
     }
 
     /** Writes why [image] was refused, as the classes and messages of what was thrown, to the report a bug report carries. */
-    fun logDiscImage(context: Context, image: String, error: Throwable) {
+    fun logDiscImage(context: Context, image: String, error: Throwable) =
+        logLine(context, "disc image ${DiscImage.label(context, image)}: ${DiscRefusal.describe(error)}")
+
+    /** Writes [line] to the report a bug report carries (what the setup found of a disc image, DiscCheck). */
+    fun logLine(context: Context, line: String) {
         try {
-            report(context).appendText("disc image ${DiscImage.label(context, image)}: ${DiscRefusal.describe(error)}\n")
+            report(context).appendText("$line\n")
         } catch (_: IOException) {
             // The report is for the player's bug report; a store that cannot take a line is not the disc's problem.
         }

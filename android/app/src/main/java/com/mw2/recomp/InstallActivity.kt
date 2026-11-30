@@ -480,7 +480,39 @@ class InstallActivity : AppCompatActivity() {
 
     // ---- installing ---------------------------------------------------------------
 
+    /**
+     * The chosen images held to the supported disc first (DiscCheck): one
+     * that is not its size, or is cut short, is asked about, never refused.
+     */
     private fun start() {
+        if (!NativeBridge.isLoaded() || running) return
+        val images = listOf(source, installDisc).filter { it.isNotEmpty() && !isFolder(it) }
+        begin.isEnabled = false
+        thread(name = "install-check") {
+            val doubts = images.mapNotNull { image ->
+                val kind = DiscImage.kindOf(this, image)?.takeIf { it != DiscImage.Kind.OTHER } ?: return@mapNotNull null
+                DiscCheck.check(this, image, kind)
+                    ?.also { GameBuild.logLine(this, "disc image ${DiscImage.label(this, image)}: $it") }
+                    ?.takeIf { !it.matches }
+            }
+            handler.post {
+                showSources()
+                if (isFinishing || isDestroyed) return@post
+                if (doubts.isEmpty()) {
+                    startChecked()
+                    return@post
+                }
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.disc_check_title)
+                    .setMessage(doubts.joinToString("\n\n") { DiscCheck.warning(this, it) })
+                    .setPositiveButton(R.string.setup_disc_pick_other) { _, _ -> pick.performClick() }
+                    .setNegativeButton(R.string.disc_check_use) { _, _ -> startChecked() }
+                    .show()
+            }
+        }
+    }
+
+    private fun startChecked() {
         if (!NativeBridge.isLoaded() || running) return
         val target = gameDirectory()
         target.mkdirs()
@@ -565,6 +597,8 @@ class InstallActivity : AppCompatActivity() {
         setBusy(false)
 
         if (error == null) {
+            // An image played from where it lies, held to the supported disc's SHA-256 in the background.
+            DiscHash.start(this)
             // TU6 builds install the disc first; the update applies after.
             if (isTu6() && !safelyInstalled(target)) {
                 startTuUpdate(target)

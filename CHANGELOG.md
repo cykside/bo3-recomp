@@ -106,6 +106,26 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   Seoul's loading movie: the thread at -16, no gap in the movie's sound
   before or after, 112.2 and 110.1 frames a second; the Thor did not
   reproduce the break-up itself, so the 730G is not yet confirmed.
+- **A disc read error ("dirty disc") is said instead of closing the app
+  without a word (C0033, C0035, C0050).** A title that cannot read part of
+  its disc reports a dirty disc and quits; the app closed about two seconds
+  later with nothing on screen, and players blamed the graphics driver. Now
+  the launcher reads the last run's log when it comes back and, for a run
+  that logged `the title reported a dirty disc`, says once that the game
+  could not read part of the .iso file, that the image is damaged,
+  incomplete or not a copy of the supported disc, that it is not the driver,
+  what to do (make the image again from your own disc; the supported disc's
+  size; the size of the player's file), with View log and Choose another
+  file, in 14 languages and for every game (`DirtyDisc.kt`). The setup
+  holds a picked image to the supported disc before the build
+  (`DiscCheck.kt`): its size against the whole image's and that of its game
+  partition alone, and that every file of the disc lies inside it (an image
+  cut short says by how much); one that differs is warned about with what
+  was checked, and can be used anyway. An image of the whole disc's size is
+  then compared with the supported disc's SHA-256 in the background, with
+  progress on the setup's screen; the dirty-disc message says when an image
+  was found identical, as the image is then not the cause
+  ([android.md](docs/android.md#a-disc-read-error-dirty-disc)).
 - **Rumble on the phone's vibrator follows the shot and holds through
   sustained fire (C0031).** The title sets the motors every frame. The app
   started a new 160 ms vibration for every change (24 for one M4 shot in

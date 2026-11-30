@@ -142,5 +142,17 @@
             android:textColor="#8B949E"
             android:textSize="13sp"
             android:visibility="gone" />
+
+        <!-- The disc image held to the supported disc's SHA-256, read in the
+             background after the image was taken (DiscHash): how far, then
+             what it found. -->
+        <TextView
+            android:id="@+id/setup_disc_hash"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="#8B949E"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

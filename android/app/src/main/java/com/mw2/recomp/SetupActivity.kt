@@ -63,6 +63,7 @@ class SetupActivity : AppCompatActivity() {
     private lateinit var secondary: Button
     private lateinit var tertiary: Button
     private lateinit var share: Button
+    private lateinit var discHash: TextView
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -160,6 +161,7 @@ class SetupActivity : AppCompatActivity() {
         tertiary = findViewById(R.id.setup_tertiary)
         share = findViewById(R.id.setup_share)
         share.setOnClickListener { shareLog() }
+        discHash = findViewById(R.id.setup_disc_hash)
         // The installer is the runtime's. The launcher has loaded it, but
         // not when the system made this screen again by itself.
         if (!NativeBridge.isLoaded()) NativeBridge.launcher(this)
@@ -176,6 +178,8 @@ class SetupActivity : AppCompatActivity() {
         // answer about the toolchain package, carries on.
         GameBuildService.resumeIfInterrupted(this)
         search()
+        // The images taken before, whose SHA-256 was not read to the end.
+        DiscHash.start(this)
         handler.post(tick)
     }
 
@@ -220,13 +224,24 @@ class SetupActivity : AppCompatActivity() {
         )
     }
 
-    /** Sets the game up from what the player chose: disc images, or the folder they are in. */
-    private fun take(choices: List<String>) {
+    /**
+     * Sets the game up from what the player chose: disc images, or the
+     * folder they are in. An image that is not the supported disc's size, or
+     * is cut short, is asked about first (DiscCheck); [accepted] are those
+     * the player said to use anyway.
+     */
+    private fun take(choices: List<String>, accepted: Set<String> = emptySet()) {
         checking = true
         discProblem = null
         show()
         thread(name = "setup-disc") {
-            val failed = choices.firstNotNullOfOrNull { takeChoice(it) }
+            var doubt: DiscCheck.Result? = null
+            val failed = try {
+                choices.firstNotNullOfOrNull { takeChoice(it, accepted) }
+            } catch (asked: Doubt) {
+                doubt = asked.result
+                null
+            }
             handler.post {
                 checking = false
                 discProblem = failed
@@ -234,27 +249,49 @@ class SetupActivity : AppCompatActivity() {
                 found = null
                 search()
                 show()
+                // The image's SHA-256 against the supported disc's, while the player goes on.
+                if (failed == null && doubt == null) DiscHash.start(this)
+                doubt?.let { askDoubt(it, accepted) }
             }
         }
     }
 
+    /** An image to ask the player about before it is set up. */
+    private class Doubt(val result: DiscCheck.Result) : Exception()
+
+    /**
+     * The image is not the supported disc's size, or its files run past its
+     * end: what was checked and found, and the choice -- never refused, as
+     * an image rebuilt by a tool can hold the same files.
+     */
+    private fun askDoubt(result: DiscCheck.Result, accepted: Set<String>) {
+        if (isFinishing || isDestroyed) return
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.disc_check_title)
+            .setMessage(DiscCheck.warning(this, result))
+            .setPositiveButton(R.string.setup_disc_pick_other) { _, _ -> pickFile() }
+            .setNegativeButton(R.string.disc_check_use) { _, _ -> take(listOf(result.image), accepted + result.image) }
+            .show()
+    }
+
     /** One thing the player chose; null, or the sentence that says why it was not taken. */
-    private fun takeChoice(choice: String): String? {
-        if (DiscImage.isDocument(choice) || !File(choice).isDirectory) return takeImage(choice)
+    private fun takeChoice(choice: String, accepted: Set<String>): String? {
+        if (DiscImage.isDocument(choice) || !File(choice).isDirectory) return takeImage(choice, accepted)
         // A folder: the one the images are in, which is what a player who
         // keeps them in a folder of their own means by it.
         val inside = DiscImage.inFolder(this, File(choice))
         val images = inside.games.take(1) + inside.installs.take(1)
         if (images.isEmpty()) return getString(R.string.setup_disc_none_in_folder, Setup.gameName(this))
-        return images.firstNotNullOfOrNull { takeImage(it.path) }
+        return images.firstNotNullOfOrNull { takeImage(it.path, accepted) }
     }
 
     /**
      * Checks that [image] is a disc of this game that this app supports and
      * sets the game up to play from it where it lies; null, or the sentence
-     * that says what is wrong with it.
+     * that says what is wrong with it. Throws [Doubt] for an image not in
+     * [accepted] that is not the supported disc's size or is cut short.
      */
-    private fun takeImage(image: String): String? {
+    private fun takeImage(image: String, accepted: Set<String>): String? {
         val game = Setup.gameName(this)
         val (kind, title) = try {
             DiscImage.inspect(this, image)
@@ -278,6 +315,12 @@ class SetupActivity : AppCompatActivity() {
                 if (GameBuild.offered(this)) GameBuild.takeFromImage(this, image)?.let { return it.text(this, image) }
             DiscImage.Kind.INSTALL -> Unit
         }
+        // Its size and whether it holds every file of the disc, written to
+        // the setup's report either way.
+        DiscCheck.check(this, image, kind)?.let { result ->
+            GameBuild.logLine(this, "disc image ${DiscImage.label(this, image)}: $result")
+            if (!result.matches && image !in accepted) throw Doubt(result)
+        }
         val source = DiscImage.source(this, image) ?: return getString(R.string.setup_disc_not_on_device, game)
         val target = Setup.gameFolder(this)
         target.mkdirs()
@@ -298,14 +341,14 @@ class SetupActivity : AppCompatActivity() {
             prefs.chosenImage = image
             prefs.gameDirectory = target.absolutePath
         }
-        return takeBeside(image, kind)
+        return takeBeside(image, kind, accepted)
     }
 
     /**
      * Advanced Warfare's other disc usually lies beside the one chosen, and
      * is taken with it; a document has no folder to look in.
      */
-    private fun takeBeside(image: String, kind: DiscImage.Kind): String? {
+    private fun takeBeside(image: String, kind: DiscImage.Kind, accepted: Set<String>): String? {
         if (!Title.isAw || DiscImage.isDocument(image)) return null
         val beside = File(image).parentFile?.let { DiscImage.inFolder(this, it) } ?: return null
         val other = when {
@@ -313,7 +356,7 @@ class SetupActivity : AppCompatActivity() {
             kind == DiscImage.Kind.INSTALL && prefs.gameDirectory.isEmpty() -> beside.games
             else -> emptyList()
         }.firstOrNull() ?: return null
-        return takeImage(other.path)
+        return takeImage(other.path, accepted)
     }
 
     // ---- step 2 of Black Ops III: the title update and the Compatibility Packs ------
@@ -453,6 +496,7 @@ class SetupActivity : AppCompatActivity() {
             else getString(R.string.setup_step, Setup.number(step), Setup.STEPS),
         )
         note.visibility = View.GONE
+        showHash()
         when (step) {
             Setup.Step.DISC, Setup.Step.SECOND_DISC -> showDisc(step, game)
             Setup.Step.UPDATE -> showUpdate()
@@ -480,6 +524,20 @@ class SetupActivity : AppCompatActivity() {
                 )
             }
         }
+    }
+
+    /** How far the disc images' SHA-256 is, then what it found (DiscHash); nothing before it starts or for an image of another layout. */
+    private fun showHash() {
+        val images = listOf(prefs.discImage, prefs.installDiscImage).filter { it.isNotEmpty() }
+        val verdicts = images.mapNotNull { DiscHash.found[it] }
+        val line = when {
+            DiscHash.percent >= 0 -> getString(R.string.disc_check_hashing, DiscHash.percent)
+            DiscHash.Verdict.DIFFERS in verdicts -> getString(R.string.disc_check_differs)
+            verdicts.isNotEmpty() && verdicts.size == images.size -> getString(R.string.disc_check_same)
+            else -> null
+        }
+        discHash.visibility = if (line == null) View.GONE else View.VISIBLE
+        put(discHash, line)
     }
 
     private fun showDisc(step: Setup.Step, game: String?) {

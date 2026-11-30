@@ -704,6 +704,24 @@
     <string name="setup_disc_no_space">There is not enough free space on this device to set the game up: about %1$s are needed. Free that much, then pick the file again.</string>
     <string name="setup_disc_none_in_folder">There is no .iso file of %1$s in that folder. Open the folder the file is in and tap the file.</string>
     <string name="setup_disc_failed">The disc image could not be set up: %1$s</string>
+    <!-- The game's own disc read error ("dirty disc"), said on the launcher
+         after the run that reported it (DirtyDisc.kt), and the disc image's
+         check in the setup (DiscCheck.kt): its size against the supported
+         disc's, whether it holds every file, and its SHA-256. -->
+    <string name="dirty_disc_title">The game could not read your disc image</string>
+    <string name="dirty_disc_message">%1$s stopped because it could not read part of the game\'s data from your .iso file (the game calls this a dirty disc). The image is damaged, incomplete, or not a copy of the supported disc. This is not a problem with your graphics driver or your phone.\n\nWhat to do: make the .iso file again from your own disc, then pick the new file.</string>
+    <string name="dirty_disc_expected">A complete image of the supported disc is %1$s bytes.</string>
+    <string name="dirty_disc_your_file">Your file %1$s is %2$s bytes.</string>
+    <string name="dirty_disc_differs">The setup compared it with the supported disc: it has the same size but not the same contents.</string>
+    <string name="dirty_disc_message_same">%1$s reported that it could not read part of its disc (a dirty disc), but your .iso file is identical to the supported disc: the setup checked its SHA-256. So the image is not the cause. Please send us the log (Log, then Share).</string>
+    <string name="disc_check_title">This .iso file may not be a complete copy of the disc</string>
+    <string name="disc_check_size">%1$s is %2$s bytes. A complete image of the supported %3$s disc is %4$s bytes, or %5$s bytes for an image of its game partition alone.</string>
+    <string name="disc_check_cut">The disc\'s files need %1$s bytes more than the file has: it is cut short, for example by a download or copy that did not finish. The game will stop with a disc read error.</string>
+    <string name="disc_check_checked">What was checked: the file\'s size, and that every file of the disc lies inside it. An image made another way (rebuilt or trimmed by a tool) can still work, so you may use it. If the game then stops with a disc read error, make the .iso file again from your own disc.</string>
+    <string name="disc_check_use">Use it anyway</string>
+    <string name="disc_check_hashing">Comparing your .iso file with the supported disc: %1$d%%</string>
+    <string name="disc_check_same">Your .iso file is identical to the supported disc (SHA-256 checked).</string>
+    <string name="disc_check_differs">Your .iso file is the size of the supported disc, but its contents differ (SHA-256): it may be damaged, or an image of another pressing. If the game stops with a disc read error, make the .iso file again from your own disc.</string>
     <!-- step 2 of Black Ops III alone (TitleUpdate.required): its title
          update and Compatibility Packs, off the player's own console. -->
     <string name="setup_update_heading">Add your title update</string>

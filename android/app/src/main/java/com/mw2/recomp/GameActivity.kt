@@ -2420,6 +2420,8 @@ class GameActivity : AppCompatActivity(), NativeListener {
          */
         fun start(activity: Activity, title: Title, launchData: String = "", level: String = "", then: () -> Unit = {}) {
             val go = {
+                // The game reads the image the setup may be hashing: it has the card to itself (DiscHash).
+                DiscHash.stop()
                 RunRequest(title, launchData, level).write(activity)
                 activity.startActivity(Intent(activity, GameActivity::class.java))
                 then()
