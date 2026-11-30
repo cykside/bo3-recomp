@@ -981,6 +981,30 @@ Advanced Warfare with title update 17 on Horizon (`awmp17`,
 `proof_reg_aw_tu17_pcpc.png`; its playlist's picture in Find Match is the
 missing-image checker). No match was played to its end.
 
+### A Windows PC and an Android phone (27 and 30 November 2026)
+
+Through `mw3.yassin.app:3074`, System Link, a Windows copy (`MW2_NETWORK=server`)
+and the Retroid Pocket Flip 2. On 30 November both sides were debug builds of
+`0d767ec` (the phone's apps under the package suffix `.xp3`, their game code
+built on the phone); on 27 November the PC builds of `27754dc` and the
+published apps (MW2/MW3 v0.1.12, CoD4 v0.1.7, AW v0.1.5).
+
+| Game | PC hosts, phone joins | Phone hosts, PC joins |
+|---|---|---|
+| Modern Warfare 2 | pass (30 Nov): the PC's game in the phone's Join Game list, both scoreboards list both at the same clock, a 3-minute Afghan match to its time limit with the end-of-match summary on both; a second match on Rust joined the same way; no kill (the two never met) | pass (27 Nov) |
+| Modern Warfare 3 | not run: the PC build of `0d767ec` is made, not yet played | pass (27 Nov) |
+| Advanced Warfare | not run: the PC build of `0d767ec` does not link with a recompiled tree copied from an older checkout (`stubs_generated.cpp` defines `XampXAuthGetTitleBuffer` and `XampXAuthShutdown`, which `runtime/kernel/xam_misc.cpp` now has; the tree's generated files have to be made again) | pass (27 Nov) |
+| Call of Duty 4 | pass (27 Nov) | pass (27 Nov) |
+
+Over `lan` the two were not tried: the PC (192.168.1.x) and the phone, behind
+a mesh router's own network (192.168.86.x), are two subnets
+([LAN and server](#lan-and-server)).
+
+On the PC, a short button press is missed while the machine is busy (the game
+at a few frames a second): menu presses in `MW2_INPUT_LIVE` are held
+(`a:0.6`). A debug app reads the same switch from its `options.txt`, which is
+how the phone was driven.
+
 ## The notice when a run cannot go online
 
 A mode that needs Xbox LIVE in a run that is not on it has the title ask the
