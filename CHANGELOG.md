@@ -23,6 +23,28 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   still recorded and nothing is marked as new or unlocked in the stats.
 
 ### Changed
+- **A small Mali draws Call of Duty 4's models coarser sooner, a Mali's
+  depth pass and lit pass agree, and 20 frames a second is a pacing of the
+  console's (measured on the K56).** Call of Duty 4 has the PC game's
+  `r_lodScaleRigid` and `r_lodScaleSkinned`; the runtime finds the two and
+  writes `MW2_LOD_BIAS` into them, and a small graphics chip is given 3
+  where nothing asks for more (`runtime/model_detail.cpp`): The Bog's
+  opening view went from 4,600 draws and 37.3 ms of the chip a frame to
+  34.1 ms, 25.8 to 29.4 frames a second (one run each; 28.2 at 2). The
+  vertex modules' position was decorated with number 0, which is
+  RelaxedPrecision, where Invariant (18) was meant: a Mali's module now says
+  Invariant, and the black holes in the fronds of The Bog's palms at their
+  middle meshes are gone; the other forms keep the word they had, byte for
+  byte. `MW2_FPS_LIMIT=20` is paced as 30 is,
+  by D3D's present interval (three) and the window holding each frame for
+  three blanks, for a device that does not reach 30
+  (`tests/frame_rate_test.cpp`); the app does not offer it yet. Not
+  taken: limits on samplers' anisotropy and mip filtering and a mip bias
+  (no change on the K56: 35.1 ms either way), leaving out the two dozen
+  points a frame that write nothing (33.8 ms against 34.1), and
+  `MW2_UNTESTED_PROGRAMS=1` again (34.7 ms against 35.3, and the black
+  behind the grass). None of the three titles draws a shadow map on the
+  K56 with the sun's shadows off ([switches.md](docs/switches.md)).
 - **A Mali is drawn for as a tile-based chip (measured on a Skyth K56:
   Unisoc T620, Mali-G57 with one shader core, driver r41p0).** A rendering
   instance covers the part of its surfaces the draws reach, not all 2,048

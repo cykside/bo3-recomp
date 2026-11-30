@@ -958,9 +958,19 @@ namespace
             Module::Emit(m_module.Decorations(), Op::Decorate,
                          { m_position, uint32_t(Decoration::BuiltIn), uint32_t(BuiltIn::Position) });
             // The same position from every program that computes it the same
-            // way (see Emit): the depth pass and the lit pass are two.
+            // way (see Emit): the depth pass and the lit pass are two. Until
+            // December 2026 the decoration written here was number 0, which
+            // is RelaxedPrecision and not Invariant (18), and no module had
+            // the latter. On a Mali-G57 (r41p0, a K56) the middle meshes of
+            // The Bog's palms were then drawn with black holes in their
+            // fronds, and are whole with it (the black along that level's
+            // horizon is something else and still there). The Mali form of
+            // the module (finitePosition) says Invariant; the others keep the
+            // word they had, so that they stay byte for byte what those
+            // devices have compiled and cached.
             Module::Emit(m_module.Decorations(), Op::Decorate,
-                         { m_position, uint32_t(Decoration::Invariant) });
+                         { m_position, uint32_t(m_finitePosition ? Decoration::Invariant
+                                                                 : Decoration::RelaxedPrecision) });
             m_entryInterface.push_back(m_position);
 
             // A point list needs a point size written, and the program's own

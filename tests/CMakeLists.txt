@@ -205,6 +205,13 @@ add_executable(adaptive-test
 target_include_directories(adaptive-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME adaptive COMMAND adaptive-test)
 
+# What paces a frame-rate limit (runtime/frame_rate.h): the console's blank
+# at 60, 30 and 20, the display at its own rate, the limiter for the rest.
+add_executable(frame-rate-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/frame_rate_test.cpp")
+target_include_directories(frame-rate-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME frame-rate COMMAND frame-rate-test)
+
 # ---- the DemonWare lobby stand-in ------------------------------------------
 # What MW3's multiplayer logs on to instead of its publisher's servers
 # (runtime/online/demonware.cpp): the stream's framing, the player's files read

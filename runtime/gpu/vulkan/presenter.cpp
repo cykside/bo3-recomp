@@ -1320,7 +1320,7 @@ namespace
                 {
                     shown = g.frameQueue.front();
                     g.frameQueue.pop_front();
-                    if (frame_rate::ConsoleBlanks() == 2)
+                    if (frame_rate::ConsoleBlanks() >= 2)
                     {
                         g.held = shown;
                         g.holdsLeft = frame_rate::BlanksAFrame() - 1;

@@ -76,9 +76,9 @@ namespace spirv
 
     enum class Decoration : uint32_t
     {
-        Invariant = 0, Block = 2, BufferBlock = 3, ArrayStride = 6, BuiltIn = 11, Flat = 14,
-        NonWritable = 24, Location = 30, Binding = 33, DescriptorSet = 34,
-        Offset = 35, RelaxedPrecision = 0, NoContraction = 42, NonUniform = 5300,
+        RelaxedPrecision = 0, Block = 2, BufferBlock = 3, ArrayStride = 6, BuiltIn = 11, Flat = 14,
+        Invariant = 18, NonWritable = 24, Location = 30, Binding = 33, DescriptorSet = 34,
+        Offset = 35, NoContraction = 42, NonUniform = 5300,
     };
 
     enum class BuiltIn : uint32_t
