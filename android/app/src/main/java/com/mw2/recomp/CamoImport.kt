@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -240,7 +241,7 @@ object CamoImport {
             if (maps["specular"] == null && maps["colour"] == null) continue
             val digest = MessageDigest.getInstance("SHA-256")
             for (role in listOf("colour", "specular")) maps[role]?.let { digest.update(it.read()) }
-            val content = target to digest.digest().joinToString("") { "%02x".format(it) }
+            val content = target to digest.digest().joinToString("") { "%02x".format(Locale.US, it) }
             val leaf = folder.substringAfterLast('/')
             val naming = (if (" - " in leaf) 2 else 0) + (if (leaf !in listOf("all", "images", "")) 1 else 0)
             val have = byContent[content]

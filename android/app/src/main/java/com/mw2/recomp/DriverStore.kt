@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.zip.ZipInputStream
 
 /**
@@ -378,7 +379,7 @@ class DriverStore(private val context: Context) {
                     digest.update(buffer, 0, count)
                 }
             }
-            return digest.digest().joinToString("") { "%02x".format(it) }
+            return digest.digest().joinToString("") { "%02x".format(Locale.US, it) }
         }
 
         /**

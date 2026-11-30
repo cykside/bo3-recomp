@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.Locale
 
 /**
  * A player's own downloadable content (docs/dlc.md): the map packs, and for
@@ -20,7 +21,7 @@ object Dlc {
     private val TITLE_ID = Title.titleId.toInt()
 
     /** The game's folder on the console's hard disk, below Content\0000000000000000. */
-    val consoleFolder: String = "%08X".format(Title.titleId)
+    val consoleFolder: String = "%08X".format(Locale.US, Title.titleId)
 
     /** What the app installs itself, from Advanced Warfare's install disc: not a pack the player added. */
     private val installDisc = if (Title.isAw) setOf("41560914051BF3C0", "4156091407406280") else emptySet()

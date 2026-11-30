@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.zip.ZipFile
 import org.json.JSONObject
 
@@ -114,7 +115,7 @@ class Toolchain private constructor(
                     }
                 }
             }
-            if (digest.digest().joinToString("") { "%02x".format(it) } != archiveHash) {
+            if (digest.digest().joinToString("") { "%02x".format(Locale.US, it) } != archiveHash) {
                 throw IOException("the toolchain package's data archive is damaged: install the package again")
             }
             val root = data.canonicalPath + File.separator

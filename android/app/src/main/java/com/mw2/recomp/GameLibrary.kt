@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.Locale
 
 /**
  * The recompiled game code, where the app is published without it
@@ -205,7 +206,7 @@ object GameLibrary {
      */
     internal fun shortHash(statement: String): String =
         MessageDigest.getInstance("SHA-256").digest(statement.toByteArray(Charsets.ISO_8859_1))
-            .joinToString("") { "%02x".format(it) }.substring(0, 12)
+            .joinToString("") { "%02x".format(Locale.US, it) }.substring(0, 12)
 
     /**
      * One library's part of the game-code line. A library nobody has built

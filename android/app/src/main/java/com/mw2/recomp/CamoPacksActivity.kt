@@ -30,6 +30,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import kotlin.math.roundToInt
@@ -288,7 +289,7 @@ class CamoPacksActivity : AppCompatActivity() {
                             }
                         }
                     }
-                    if (digest.digest().joinToString("") { "%02x".format(it) } != pack.sha256.lowercase()) {
+                    if (digest.digest().joinToString("") { "%02x".format(Locale.US, it) } != pack.sha256.lowercase()) {
                         throw IllegalStateException(getString(R.string.camo_pack_checksum))
                     }
                     // The archive is the pack's folder, `<id>/...`; nothing of it may land outside.

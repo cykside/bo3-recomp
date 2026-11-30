@@ -4,6 +4,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.Locale
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -82,6 +83,19 @@ internal object InTextTables {
         return out.toByteArray()
     }
 
+    /**
+     * One entry as the script writes it. The recompiler's TOML parser takes
+     * ASCII digits only, so the numbers are written as they are in any
+     * language: the phone's own would have made the register "r = ٣" in
+     * Arabic and stopped every build there (C0069).
+     */
+    internal fun switchEntry(base: Long, register: Long, labels: List<Long>): String = buildString {
+        append("\n").append(MARK)
+        append("[[switch]]\nbase = 0x%08X\nr = %d\ndefault = 0x%08X\nlabels = [\n".format(Locale.US, base, register, labels[0]))
+        labels.forEach { append("    0x%08X,\n".format(Locale.US, it)) }
+        append("]\n")
+    }
+
     /** Appends an entry for every such table [tables] has not got. Returns how many. */
     fun add(executable: File, tables: File): Int {
         val image = image(executable)
@@ -121,9 +135,7 @@ internal object InTextTables {
         val added = StringBuilder()
         var count = 0
         fun entry(base: Long, register: Long, labels: List<Long>) {
-            added.append("\n").append(MARK).append("[[switch]]\nbase = 0x%08X\nr = %d\ndefault = 0x%08X\nlabels = [\n".format(base, register, labels[0]))
-            labels.forEach { added.append("    0x%08X,\n".format(it)) }
-            added.append("]\n")
+            added.append(switchEntry(base, register, labels))
             count++
         }
         for ((start, end) in code) {
