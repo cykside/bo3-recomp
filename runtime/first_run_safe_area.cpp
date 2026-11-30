@@ -19,9 +19,9 @@
 // the first run altogether. A profile that has been through the first run
 // never opens these screens, so it keeps its own margins, and the Options
 // menu's safe area is another menu, untouched. Black Ops' screen goes on by
-// the game's language, in Russian to a warning of its own; with a Russian
-// console language that screen is left as it is (a disc without Russian
-// plays in English and goes on to the content screen as the others do).
+// the game's language (loc_language), in Russian to a warning of its own;
+// a game in Russian is left with its screen (a disc without Russian plays a
+// Russian console in English and goes on to the content screen).
 //
 // Advanced Warfare's screen is Lua, whose way from Brightness to the next
 // screen never leaves the script, and its A waits for a first press of a
@@ -117,11 +117,14 @@ namespace
         return 0;
     }
 
-    bool PassOver()
+    bool PassOver(uint8_t* base)
     {
         if (AsTheConsole()) return false;
-#ifdef T_SAFE_AREA_NOT_IN_RUSSIAN
-        if (kernel::ConsoleLanguage() == 12) return false;   // XC_LANGUAGE_RUSSIAN
+#ifdef T_DATA_SafeAreaLanguageDvar
+        // The game's language, not the console's: a disc without Russian
+        // plays a Russian console in English, and goes on as in English.
+        if (const uint32_t dvar = PPC_LOAD_U32(T_DATA_SafeAreaLanguageDvar))
+            if (PPC_LOAD_U32(dvar + T_DVAR_INT_VALUE) == T_SAFE_AREA_LANGUAGE_KEPT) return false;
 #endif
         return true;
     }
@@ -131,7 +134,7 @@ GUEST_HOOK(T_Menus_Open)
 {
     const uint32_t context = ctx.T_MENUS_OPEN_CONTEXT.u32;
     const uint32_t menu = ctx.T_MENUS_OPEN_MENU.u32;
-    if (SameName(MenuName(base, menu), T_SAFE_AREA_MENU) && PassOver())
+    if (SameName(MenuName(base, menu), T_SAFE_AREA_MENU) && PassOver(base))
     {
         if (const uint32_t instead = FindMenu(base, context, T_SAFE_AREA_NEXT))
         {
