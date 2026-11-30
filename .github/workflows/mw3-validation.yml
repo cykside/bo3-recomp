@@ -15,8 +15,9 @@ jobs:
     # set by the owner's Register-CiRunner.ps1; docs/ci.md), GitHub's
     # otherwise. The runner has no sudo, so their tools come from
     # tools/ci_toolchain.sh and not from apt. public-dependencies (apt:
-    # clang-18, Mesa; a recompiler build) and relay-tests (Rust) stay on
-    # GitHub's runners, which have what they need.
+    # clang-18, Mesa; a recompiler build) and relay-tests (Rust) need GitHub's
+    # runners, which a private repository's minutes do not pay for: they are
+    # skipped where LINUX_RUNNER is set and run in the public mirrors.
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
@@ -110,6 +111,7 @@ jobs:
           ctest --test-dir build-tests --output-on-failure
 
   public-dependencies:
+    if: vars.LINUX_RUNNER == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -153,6 +155,7 @@ jobs:
           if-no-files-found: error
 
   relay-tests:
+    if: vars.LINUX_RUNNER == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

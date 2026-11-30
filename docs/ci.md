@@ -33,7 +33,7 @@ request from a fork would run its code on that machine.
 | tests | checks | `LINUX_RUNNER` |
 | announce-release | announce | `LINUX_RUNNER` |
 | mw3-validation | static-validation, unit-tests | `LINUX_RUNNER` |
-| mw3-validation | public-dependencies, relay-tests | `ubuntu-24.04`: apt packages with sudo (clang-18, Mesa), a recompiler build, Rust |
+| mw3-validation | public-dependencies, relay-tests | `ubuntu-24.04`, only where `LINUX_RUNNER` is unset (`if: vars.LINUX_RUNNER == ''`): apt packages with sudo (clang-18, Mesa), a recompiler build, Rust. A private repository shows them skipped, not failed on GitHub's billing block; the public mirrors run the same jobs |
 | android-release-*, toolchain | all | `ubuntu-24.04`: the Android SDK and NDK, Gradle, a 90 to 240 minute build, the release keystore |
 | vulkan-stability-toolkit | compile | `ubuntu-latest`: runs on `master` branches only, which the mirrors do not have |
 
