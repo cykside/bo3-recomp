@@ -12,7 +12,9 @@ import fnmatch
 import importlib.util
 import io
 import json
+import os
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -27,6 +29,37 @@ release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 
 AT = b"@"  # the marks are put together here, so that this file has none
+
+# Every folder this run made, removed once more when the run ends however it ends, and then checked to be gone.
+RUN_FOLDERS = []
+
+
+def temporary(prefix):
+    folder = tempfile.mkdtemp(prefix=prefix)
+    RUN_FOLDERS.append(folder)
+    return folder
+
+
+def remove(folder):
+    """The folder and everything in it, git's objects too: git makes them read-only, and Windows refuses to delete
+    a read-only file, so a plain rmtree with ignore_errors left every filtered repository behind (~100 MB each)."""
+    def writable(function, path, _):
+        os.chmod(path, stat.S_IWRITE)
+        function(path)
+
+    if os.path.exists(folder):
+        shutil.rmtree(folder, onexc=writable)
+
+
+class TemporaryTest(unittest.TestCase):
+    def test_a_repository_git_made_is_removed_whole(self):
+        folder = temporary("unreleased-")
+        git = lambda *args: release.run("git", "-c", "user.name=t", "-c", "user.email=t@t", *args, cwd=folder)  # noqa: E731
+        git("init", "-q")
+        Path(folder, "a.txt").write_text("a\n")
+        git("add", "."), git("commit", "-q", "-m", "a"), git("gc", "-q")
+        remove(folder)
+        self.assertFalse(os.path.exists(folder))
 
 
 def marked(text):
@@ -193,8 +226,8 @@ class FilteredHistoryTest(unittest.TestCase):
             self.skipTest("git filter-repo is not installed")
 
     def filtered(self, commit, include=(), module=release, cleanup=None):
-        folder = tempfile.mkdtemp(prefix="unreleased-")
-        (cleanup or self.addCleanup)(shutil.rmtree, folder, ignore_errors=True)
+        folder = temporary("unreleased-")
+        (cleanup or self.addCleanup)(remove, folder)
         release.run("git", "init", "-q", folder)
         hidden = module.filter_private(folder, commit, ROOT, include) if include else \
             module.filter_private(folder, commit, ROOT)
@@ -228,8 +261,8 @@ class FilteredHistoryTest(unittest.TestCase):
         self.wanted()
         if subprocess.run(["git", "cat-file", "-e", self.BASELINE], cwd=ROOT).returncode:
             self.skipTest(f"{self.BASELINE[:9]} is not in this repository")
-        before = Path(tempfile.mkdtemp(prefix="release-before-"))
-        self.addCleanup(shutil.rmtree, before, ignore_errors=True)
+        before = Path(temporary("release-before-"))
+        self.addCleanup(remove, before)
         archive = subprocess.run(["git", "archive", self.BASELINE, "tools"], cwd=ROOT, capture_output=True, check=True)
         tarfile.open(fileobj=io.BytesIO(archive.stdout)).extractall(before, filter="data")
         loader = importlib.util.spec_from_file_location("release_before", before / "tools/release/release.py")
@@ -279,8 +312,8 @@ class FilteredHistoryTest(unittest.TestCase):
 
     def test_the_check_finds_what_a_filter_would_leave(self):
         """unreleased_problems on a small history of its own: a name, a message, a text and a mark."""
-        folder = tempfile.mkdtemp(prefix="unreleased-")
-        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        folder = temporary("unreleased-")
+        self.addCleanup(remove, folder)
         git = lambda *args: release.run("git", "-c", "user.name=t", "-c", "user.email=t@t", *args, cwd=folder)  # noqa: E731
         git("init", "-q", "-b", "refilter")
         Path(folder, "a.txt").write_text("fine\n")
@@ -303,4 +336,18 @@ class FilteredHistoryTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    # A failure, an error or Ctrl-C (KeyboardInterrupt goes through the finally) still removes what the run made;
+    # only a process killed from outside can leave a folder behind.
+    try:
+        result = unittest.main(exit=False).result
+    finally:
+        for folder in RUN_FOLDERS:
+            try:
+                remove(folder)
+            except OSError as error:
+                print(f"{folder}: {error}", file=sys.stderr)
+    left = [folder for folder in RUN_FOLDERS if os.path.exists(folder)]
+    if left:
+        sys.exit(f"left behind: {left}")
+    print(f"{len(RUN_FOLDERS)} temporary folders made and removed", file=sys.stderr)
+    sys.exit(not result.wasSuccessful())
