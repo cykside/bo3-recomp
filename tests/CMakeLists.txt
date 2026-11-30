@@ -71,6 +71,12 @@ target_include_directories(bc-test PRIVATE "${MW2_RUNTIME}")
 if(TARGET Vulkan::Vulkan)
     target_link_libraries(bc-test PRIVATE Vulkan::Vulkan)
     target_compile_definitions(bc-test PRIVATE MW2_HAVE_VULKAN=1)
+elseif(Vulkan_INCLUDE_DIR)
+    # The headers without the loader (tools/ci_toolchain.sh): FindVulkan
+    # calls that not found, but nothing here calls into the loader, so the
+    # headers are all the check needs.
+    target_include_directories(bc-test PRIVATE "${Vulkan_INCLUDE_DIR}")
+    target_compile_definitions(bc-test PRIVATE MW2_HAVE_VULKAN=1)
 endif()
 add_test(NAME bc COMMAND bc-test)
 

@@ -29,7 +29,10 @@ permissions:
 jobs:
   announce:
     if: endsWith(github.repository, '-recomp') && (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease)
-    runs-on: ubuntu-24.04
+    # The homelab runner where a private repository has one (LINUX_RUNNER is
+    # that repository's variable; docs/ci.md), GitHub's otherwise. It needs
+    # python3 and git only.
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6

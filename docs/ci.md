@@ -19,6 +19,43 @@ external dependency downloads. It needs CMake >=3.20, Ninja and a C++20
 compiler. Python tooling needs Python >=3.11 for tomllib. Relay tests need a
 Rust toolchain supporting edition 2024 and Cargo.lock's dependencies.
 
+## Self-hosted runner (private repositories)
+
+GitHub's own runners cost a private repository minutes from a monthly
+allowance; a public repository's are free. A private repository can set the
+Actions variable `LINUX_RUNNER` to the label of a self-hosted Linux runner, and
+the jobs below then run there; unset (as in every public repository) they run
+on `ubuntu-24.04`, as before. Never set it in a public repository, where a pull
+request from a fork would run its code on that machine.
+
+| Workflow | Job | Runs on |
+|---|---|---|
+| tests | checks | `LINUX_RUNNER` |
+| announce-release | announce | `LINUX_RUNNER` |
+| mw3-validation | static-validation, unit-tests | `LINUX_RUNNER` |
+| mw3-validation | public-dependencies, relay-tests | `ubuntu-24.04`: apt packages with sudo (clang-18, Mesa), a recompiler build, Rust |
+| android-release-*, toolchain | all | `ubuntu-24.04`: the Android SDK and NDK, Gradle, a 90 to 240 minute build, the release keystore |
+| vulkan-stability-toolkit | compile | `ubuntu-latest`: runs on `master` branches only, which the mirrors do not have |
+
+What a job on a runner that keeps its files between jobs must not do:
+
+- Use `sudo`, `apt-get`, Docker, `container:` or `services:`. The runner has
+  none of them; `tools/ci_toolchain.sh` installs the CMake, Ninja and Vulkan
+  headers the checks use (pinned, from PyPI and Khronos's repository) on both
+  kinds of runner.
+- Leave a tool, a download or a build behind that the next job would use. The
+  script writes only under `$RUNNER_TEMP` and empties its folder first; build
+  folders are in the workspace, which `actions/checkout` cleans (`git clean
+  -ffdx`) at every job; nothing is left in `/tmp` or `~/.cache` (pip runs
+  with `--no-cache-dir`).
+- Write a secret or a credential to disk. Checkouts use
+  `persist-credentials: false`, so the job's token is not left in `.git/config`
+  of a workspace the next job reuses; the Discord webhook and the `GITHUB_TOKEN`
+  reach `announce.py` through its environment only. The release keystore is
+  written by the Android release jobs, which stay on GitHub's runners (it is
+  decoded to `$RUNNER_TEMP`); move one to a self-hosted runner only after
+  deleting it in an always-run last step.
+
 ## Game data stays local
 
 CI never receives game files, and none are stored anywhere remote: no private

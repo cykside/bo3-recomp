@@ -20,18 +20,23 @@ permissions:
 
 jobs:
   checks:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # The homelab runner where a private repository has one (LINUX_RUNNER is
+    # that repository's variable, set by the owner's Register-CiRunner.ps1;
+    # docs/ci.md), GitHub's otherwise. The runner has no sudo, so the tools
+    # come from tools/ci_toolchain.sh and not from apt.
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Install the toolchain
-        run: |
-          # bc_decoder.cpp includes the Vulkan headers for the format constants
-          # it answers with. It opens no device and calls into no driver, so
-          # nothing more of Vulkan is wanted and the job needs no GPU.
-          sudo apt-get update
-          sudo apt-get install -y ninja-build libvulkan-dev
+        # CMake, Ninja and the Vulkan headers bc_decoder.cpp includes for the
+        # format constants it answers with. It opens no device and calls into
+        # no driver, so nothing more of Vulkan is wanted and the job needs no
+        # GPU.
+        run: bash tools/ci_toolchain.sh
 
       - name: Configure the checks
         run: cmake -S tests -B build-tests -G Ninja
