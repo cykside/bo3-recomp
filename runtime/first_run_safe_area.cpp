@@ -19,15 +19,21 @@
 // the first run altogether. A profile that has been through the first run
 // never opens these screens, so it keeps its own margins, and the Options
 // menu's safe area is another menu, untouched. Black Ops' screen goes on by
-// the language, in Russian to a warning of its own; with a Russian console
-// language that screen is left as it is.
+// the game's language, in Russian to a warning of its own; with a Russian
+// console language that screen is left as it is (a disc without Russian
+// plays in English and goes on to the content screen as the others do).
 //
 // Advanced Warfare's screen is Lua, whose way from Brightness to the next
-// screen never leaves the script. There the values the screen starts from
-// are set instead, once a first run's profile has been read: the screen
-// opens with its arrows at the screen's edges, and the title's own confirm
-// keeps them. (Black Ops III's, Lua as well, reads profile variables that
-// `setprofile` from the console did not reach; it is left as it is.)
+// screen never leaves the script, and its A waits for a first press of a
+// direction whatever the margins are. A first run's profile is given the
+// margins at the whole screen and the flag the main menu sets on its first
+// visit, so Start goes to the main menu, past Brightness and this screen.
+//
+// Black Ops III's profile is a save of its own (user_settings), loaded when
+// Start is pressed; the title makes it for a new player and fills it with its
+// defaults. Then the safe area is set to the whole screen with the title's
+// `setprofile`, before its first-time flow reaches the screen, which opens
+// with its arrows at the screen's edges and its Confirm keeps them.
 //
 // MW2_SAFE_AREA_SCREEN=1 leaves the screens as the console has them.
 #include <ppc_recomp_shared.h>
@@ -50,13 +56,30 @@ namespace
     }
 }
 
+namespace
+{
+    void WholeScreen()
+    {
+#ifdef T_SAFE_AREA_FRESH_PROFILE
+        static std::atomic<bool> done{false};
+        if (AsTheConsole() || done.exchange(true)) return;
+        LOGI("menus: a first run; the safe area starts at the whole screen");
+        console::RunNow(T_SAFE_AREA_FRESH_PROFILE);
+#endif
+    }
+}
+
 void safe_area::FreshProfile()
 {
-#ifdef T_SAFE_AREA_FRESH_PROFILE
-    static std::atomic<bool> done{false};
-    if (AsTheConsole() || done.exchange(true)) return;
-    LOGI("menus: a first run; the safe area starts at the whole screen");
-    console::RunNow(T_SAFE_AREA_FRESH_PROFILE);
+#ifndef T_SAFE_AREA_PROFILE_SAVE
+    WholeScreen();
+#endif
+}
+
+void safe_area::NewSave([[maybe_unused]] const std::string& name)
+{
+#ifdef T_SAFE_AREA_PROFILE_SAVE
+    if (name == T_SAFE_AREA_PROFILE_SAVE) WholeScreen();
 #endif
 }
 

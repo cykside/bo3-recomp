@@ -332,6 +332,14 @@
 // The Lua library's `require`, with Treyarch's lowering of the name: the one
 // user of the format `unable to load module "%s":%s` (820D7068); (state).
 #define T_Lua_Require          82502288
+// The first run's safe-area screen (first_run_safe_area.cpp): Lua
+// (ui/uieditor/actions/safeareamenu.lua), stepping the profile variables
+// safeAreaTweakable_horizontal and _vertical. The profile is the save
+// user_settings, made for a new player when Start is pressed; `setprofile`
+// reaches it from then on, and 1 opens the screen with its arrows at the
+// screen's edges.
+#define T_SAFE_AREA_PROFILE_SAVE  "user_settings"
+#define T_SAFE_AREA_FRESH_PROFILE "setprofile safeAreaTweakable_horizontal 1;setprofile safeAreaTweakable_vertical 1"
 // Cbuf_AddText(local client, text): the "p<digit> " prefix parse (112, 80,
 // 48, 32) the other titles' have, then the text appended to the client's
 // buffer; "exec %s\n" and the button configurations are queued through it.
@@ -598,10 +606,14 @@
 #define T_Lua_Error            8214C1F0
 // The first run's safe-area screen (first_run_safe_area.cpp): Lua
 // (ui/lui/bootscreenmargins.lua, `boot_screen_margins`), opened by Brightness'
-// A; it starts from profileMenuOption_safeAreaHorz and _Vert and keeps them
-// with profile_menuDvarsFinish, as Brightness does on every step. 1 puts its
-// arrows at the screen's edges.
-#define T_SAFE_AREA_FRESH_PROFILE "set profileMenuOption_safeAreaHorz 1;set profileMenuOption_safeAreaVert 1;profile_menuDvarsFinish"
+// A. Its A is held back until a direction has been pressed once (the menu's
+// ContinueMessageVisible), whatever the margins are, so no preset brings it
+// up. The lockout menu's Start opens Brightness only for a profile without
+// hasEverPlayed_MainMenu (main_menu sets it on every visit, with
+// profile_SetHasEverPlayed_MainMenu, and writes the profile): set here with
+// the margins at the whole screen (profileMenuOption_safeAreaHorz and _Vert,
+// kept by profile_menuDvarsFinish), Start goes to the main menu.
+#define T_SAFE_AREA_FRESH_PROFILE "set profileMenuOption_safeAreaHorz 1;set profileMenuOption_safeAreaVert 1;profile_menuDvarsFinish;profile_SetHasEverPlayed_MainMenu"
 // The streamed images' pool moves a block by having the GPU copy it (a vertex
 // shader's memory export, which the renderer drops), so the copy is made
 // here, at its draw (image_move.cpp). (destination, source, size, last):

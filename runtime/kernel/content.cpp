@@ -31,6 +31,7 @@
 #include "../env.h"
 #include "../console.h"
 #include "../../launcher/disc.h"
+#include "../first_run_safe_area.h"
 
 #include <algorithm>
 #include <chrono>
@@ -837,6 +838,7 @@ PPC_FUNC(__imp__XamContentCreateEx)
         LOGK("content: mounted %s: on %s (device %u, type %u, %s)", drive.c_str(),
              package.string().c_str(), device, type,
              !existed ? "new" : clear ? "emptied" : "existing");
+        if (!existed) safe_area::NewSave(file);
     }
     // Asked to open a package nobody has saved yet: the first look for a new
     // player's stats, or for a save before the first.
