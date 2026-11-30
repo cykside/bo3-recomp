@@ -2021,6 +2021,11 @@ namespace
         }
         image->restageDue = false;
         Reread job(id, *image);
+        // Only the pages written since it was staged, when those are known
+        // (BoxesToRead), as the end of a segment reads it: since every
+        // rewritten texture is read here, at its bind, this is the read the
+        // model lighting volume gets every frame.
+        job.boxes = BoxesToRead(*image);
         job.measure = true;
         PrepareAll(&job, 1);
         if (!Restage(job)) return;
