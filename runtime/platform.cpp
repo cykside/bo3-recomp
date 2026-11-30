@@ -460,18 +460,23 @@ void platform::PlaceMainThread()
 // which is enough to tell "crashed in the driver" from "crashed in the
 // recompiled code" -- the two that matter here.
 #include <unwind.h>
+#include "unwind_guard.h"
 
 namespace
 {
-    struct Frames { void** at; int taken; int room; };
+    // taken is volatile: a fault in the walk leaves it by siglongjmp
+    // (unwind_guard.h), and what was taken before it is still printed.
+    struct Frames { void** at; volatile int taken; int room; };
 
     _Unwind_Reason_Code TakeFrame(_Unwind_Context* context, void* argument)
     {
         auto* frames = static_cast<Frames*>(argument);
         const uintptr_t pc = _Unwind_GetIP(context);
         if (!pc) return _URC_NO_REASON;
-        if (frames->taken >= frames->room) return _URC_END_OF_STACK;
-        frames->at[frames->taken++] = reinterpret_cast<void*>(pc);
+        const int taken = frames->taken;
+        if (taken >= frames->room) return _URC_END_OF_STACK;
+        frames->at[taken] = reinterpret_cast<void*>(pc);
+        frames->taken = taken + 1;
         return _URC_NO_REASON;
     }
 }
@@ -480,8 +485,8 @@ void platform::PrintBacktrace(const char* why)
 {
     void* addresses[64];
     Frames frames{ addresses, 0, 64 };
-    _Unwind_Backtrace(&TakeFrame, &frames);
-    std::fprintf(stderr, "\n[E] ---- %s (%d frames) ----\n", why, frames.taken);
+    const bool whole = unwind_guard::Run([&] { _Unwind_Backtrace(&TakeFrame, &frames); });
+    std::fprintf(stderr, "\n[E] ---- %s (%d frames) ----\n", why, int(frames.taken));
     for (int i = 0; i < frames.taken; i++)
     {
         Dl_info info{};
@@ -501,6 +506,9 @@ void platform::PrintBacktrace(const char* why)
             std::fprintf(stderr, "[E]  #%02d %p\n", i, addresses[i]);
         }
     }
+    if (!whole)
+        std::fprintf(stderr, "[E]  the walk ended on a fault in the unwinder (a return address that failed"
+                             " its pointer check, case C0062)\n");
     std::fprintf(stderr, "[E] --------------------------------\n");
     std::fflush(stderr);
 }
