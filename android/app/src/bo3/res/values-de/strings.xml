@@ -23,4 +23,5 @@
     <string name="dlc_packs_missing">Fehlt noch: %1$s. Das Spiel braucht beide: Ohne eines davon meldet es nur, dass erforderliche Inhalte heruntergeladen werden müssen, und hier wird nichts heruntergeladen. Sie sind kostenlos und liegen auf der Festplatte deiner Konsole neben den Kartenpaketen, in Content\\0000000000000000\\4156091D\\00000002 (die Konsole hat sie mit dem Title Update geladen); füge sie hier genauso hinzu.</string>
     <string name="dlc_nothing_found_update">Keine dieser Dateien ist ein Black Ops III-Paket. Gesucht sind Dateien ohne Endung, deren Namen aus Buchstaben und Ziffern bestehen, in Content\\0000000000000000\\4156091D auf der Festplatte der Konsole.</string>
     <string name="disclaimer">INOFFIZIELL. KEINE VERBINDUNG ZU ACTIVISION, TREYARCH ODER MICROSOFT.</string>
+    <string name="network_mode_hint">Bei Online und LAN erscheinen die Spiele anderer im Menü „Find LAN Game“ des Spiels: Hoste dort eins oder tritt einem aus der Liste bei. Wirkt ab dem nächsten Spielstart.</string>
 </resources>

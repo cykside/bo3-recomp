@@ -107,7 +107,7 @@ namespace kernel
     bool XnAddrPeer(const void*, uint64_t&) { return false; }
     void NoteSessionId(const void*) {}
     void ForgetSessionLags() {}
-    void NoteSessionLag(const void*, uint32_t) {}
+    void NoteSessionLag(const void*, uint32_t, const uint8_t*, size_t) {}
     void SetXnAddrPeer(void*, uint64_t) {}
     // The dashboard language misc.cpp reads from MW2_LANGUAGE: English.
     uint32_t ConsoleLanguage() { return 1; }

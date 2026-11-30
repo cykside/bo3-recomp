@@ -23,4 +23,5 @@
     <string name="dlc_packs_missing">Ainda falta: %1$s. O jogo precisa dos dois: sem um deles, o jogo só avisa que é preciso baixar conteúdo obrigatório, e nada é baixado aqui. Eles são gratuitos e ficam no disco rígido do seu console junto dos pacotes de mapas, em Content\\0000000000000000\\4156091D\\00000002 (o console os baixou com a atualização de título); adicione-os aqui do mesmo jeito.</string>
     <string name="dlc_nothing_found_update">Nenhum desses arquivos é um pacote de Black Ops III. Eles são arquivos sem extensão, com nomes de letras e números, em Content\\0000000000000000\\4156091D no disco rígido do console.</string>
     <string name="disclaimer">NÃO OFICIAL. SEM AFILIAÇÃO COM ACTIVISION, TREYARCH OU MICROSOFT.</string>
+    <string name="network_mode_hint">Online e LAN mostram as partidas de outros jogadores no menu Find LAN Game do jogo: hospede uma lá ou entre em uma da lista. Vale a partir da próxima vez que o jogo iniciar.</string>
 </resources>

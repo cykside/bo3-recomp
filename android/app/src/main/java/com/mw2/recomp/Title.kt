@@ -29,6 +29,15 @@ enum class Title(val library: String, val executable: String) {
     val carried: Boolean
         get() = library.isNotEmpty()
 
+    /**
+     * Whether a run of this title reaches other players (Settings, NETWORK):
+     * every game's multiplayer, and both of Black Ops III's executables,
+     * whose first is the multiplayer and whose second, the zombies', is
+     * played by up to four.
+     */
+    val networked: Boolean
+        get() = this == MULTIPLAYER || isBo3
+
     /** Whether its executable is in the game folder. */
     fun installed(gameDirectory: String): Boolean =
         carried && gameDirectory.isNotEmpty() && File(gameDirectory, executable).isFile

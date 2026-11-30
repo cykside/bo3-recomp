@@ -33,6 +33,8 @@ namespace online::demonware
     constexpr uint32_t kServerAddress = 0xC6120001;
 #if defined(AW_TITLE_MP)
     constexpr uint16_t kLobbyPort = 1027;
+#elif defined(BO3_TITLE)
+    constexpr uint16_t kLobbyPort = 1029;
 #else
     constexpr uint16_t kLobbyPort = 1020;
 #endif
@@ -56,6 +58,11 @@ namespace online::demonware
     };
     // The player logged on, and the folder players' files are kept in.
     std::shared_ptr<Lobby> Connect(uint64_t xuid, const std::filesystem::path& files);
+#if defined(BO3_TITLE)
+    // Black Ops III's session, listed again: what it offers to a probe has
+    // changed (XNetQosListen), and a listing carries that.
+    void Relist();
+#endif
 
     // A request to one of the publisher's web servers (kernel/xhttp.cpp), from
     // the player with that XUID: its reply, or false for a server nothing

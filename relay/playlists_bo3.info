@@ -1,0 +1,110 @@
+// What Play Online offers Black Ops III on a relay, in the title's playlist
+// format (docs/relay.md, "Playlists"; the title's reader is sub_826A4D70).
+// Written for this project: the maps and the script game types are the disc's
+// own names, nothing else is the publisher's. Raise `version` when the file
+// changes.
+//
+// A category is listed by the executable whose session mode it names (mp, zm)
+// in the menu whose filter it names (Public Match asks for `playermatch`);
+// a playlist belongs to the category it names, and a category with no
+// playlist is not listed. None is `ranked`: a ranked match asks Xbox LIVE for
+// arbitration, which nothing answers.
+version 1
+
+gametype tdm
+script tdm
+name english "Team Deathmatch"
+
+gametype dm
+script dm
+name english "Free-for-all"
+
+gametype dom
+script dom
+name english "Domination"
+
+gametype koth
+script koth
+name english "Hardpoint"
+
+gametype conf
+script conf
+name english "Kill Confirmed"
+
+gametype zclassic
+script zclassic
+name english "Zombies"
+
+maplist mp_disc
+mp_apartments
+mp_biodome
+mp_chinatown
+mp_ethiopia
+mp_havoc
+mp_infection
+mp_metro
+mp_redwood
+mp_sector
+mp_spire
+mp_stronghold
+mp_veiled
+
+category core
+name english "Core"
+description english "Standard game modes."
+sessionmode mp
+filter playermatch
+
+category zombies
+name english "Zombies"
+description english "Up to four players against rounds of zombies."
+sessionmode zm
+filter playermatch
+
+playlist 1
+name english "Team Deathmatch"
+description english "Two teams. The first to the score limit wins."
+category core
+minparty 1
+maxparty 6
+mp_disc,tdm,1
+
+playlist 2
+name english "Free-for-all"
+description english "Every player for themselves."
+category core
+minparty 1
+maxparty 8
+mp_disc,dm,1
+
+playlist 3
+name english "Domination"
+description english "Capture and hold the flags."
+category core
+minparty 1
+maxparty 6
+mp_disc,dom,1
+
+playlist 4
+name english "Hardpoint"
+description english "Hold the hardpoint as it moves."
+category core
+minparty 1
+maxparty 6
+mp_disc,koth,1
+
+playlist 5
+name english "Kill Confirmed"
+description english "Collect the tags of the fallen."
+category core
+minparty 1
+maxparty 6
+mp_disc,conf,1
+
+playlist 20
+name english "Shadows of Evil"
+description english "Morg City."
+category zombies
+minparty 1
+maxparty 4
+zm_zod,zclassic,1

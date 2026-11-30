@@ -92,7 +92,7 @@ bool online::Live() { return true; }
 // lag; none of it is under test here.
 void kernel::TitleXnAddr(void* out36) { std::memset(out36, 0, 36); }
 void kernel::SetXnAddrPeer(void*, uint64_t) {}
-void kernel::NoteSessionLag(const void*, uint32_t) {}
+void kernel::NoteSessionLag(const void*, uint32_t, const uint8_t*, size_t) {}
 void kernel::ForgetSessionLags() {}
 #endif
 

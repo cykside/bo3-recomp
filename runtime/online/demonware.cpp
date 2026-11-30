@@ -38,6 +38,7 @@
 #include "service.h"
 #include "../env.h"
 #include "../kernel/kernel.h"
+#include "../kernel/volume.h"
 #include "../log.h"
 #include "../title.h"
 
@@ -65,7 +66,7 @@ namespace
 
     // bdByteBuffer's type bytes.
     constexpr uint8_t kBool = 1, kUByte8 = 3, kUInt16 = 6, kInt32 = 7, kUInt32 = 8, kUInt64 = 10, kFloat32 = 13,
-                      kString = 16, kBlob = 19;
+                      kString = 16, kBlob = 19, kNothing = 20;   // the last: a value left out, the byte alone
 
     // bdLobbyErrorCode.
     constexpr uint32_t kNoError = 0, kResultExceedsBuffer = 100, kParamParseError = 106, kNoFile = 1000,
@@ -73,7 +74,7 @@ namespace
 
     constexpr uint32_t kHello = 200;
     constexpr uint8_t kLogon = 7;
-    constexpr uint8_t kTaskReply = 1, kConnectionId = 4;
+    constexpr uint8_t kTaskReply = 1, kPushMessage = 2, kConnectionId = 4;
 
     // The largest message either side sends: bdLobbyService::connect asks for
     // buffers of 0xFFFF bytes (8252BA60), and the title hangs up on a longer
@@ -106,6 +107,13 @@ namespace
         size_t Left() const { return size_t(end_ - at_); }
         // Whether the next value is of that type, for one a task may leave out.
         bool Next(uint8_t type) const { return ok_ && Left() && *at_ == type; }
+        // Takes a value the task left out (kNothing); false when one is there.
+        bool Nothing()
+        {
+            if (!Next(kNothing)) return false;
+            at_++;
+            return true;
+        }
 
         bool Bool() { return Is(kBool) && Byte() != 0; }
         uint8_t UByte8() { return Is(kUByte8) ? Byte() : 0; }
@@ -227,6 +235,9 @@ namespace
         // them (FinishSearch): the reply waits for it, and every later one
         // behind it.
         uint32_t search = 0;
+        // A message the lobby sends of its own accord after the reply: its
+        // number and what follows it (827ADBA8 reads them).
+        Writer push;
     };
 
     // ---- bdStorage (service 10) --------------------------------------------
@@ -432,6 +443,88 @@ namespace
         GiveFile(bytes, answer);
     }
 
+#if defined(BO3_TITLE)
+    // Black Ops III's task 16 (82569628): several of the player's files in
+    // one request -- a count and that many (owner, account type), then a
+    // count and that many names, the Nth file being the Nth owner's. The
+    // title asks for its statistics and loadouts this way (stats_mp,
+    // loadouts_mp, stats_fr, stats_zm, loadouts_zm, each with its offline
+    // twin), and waits for an answer about every one of them.
+    //
+    // Each result (827B9DE8) is the owner, the account type, the name, the
+    // file's own error and the bytes. The title (82569470) finds each file
+    // it asked for among the results by name: error 0 is the file as it was
+    // uploaded (compressed by the title), 1000 is "no such file", which the
+    // title takes as a new player's and fills in for itself (the
+    // mp_reset_stats_online.cfg family), anything else a failure it asks
+    // again after. A file with no result is waited for without end, which is
+    // "The Call of Duty: Black Ops III service is not available".
+    void GetFiles(const Player& player, Reader& in, Answer& answer)
+    {
+        constexpr uint32_t kMostFiles = 16;
+        struct Owner { uint64_t xuid; std::string account; };
+        std::vector<Owner> owners;
+        const uint32_t owned = in.UInt32();
+        if (!in.Ok() || owned > kMostFiles) { answer.error = kParamParseError; return; }
+        for (uint32_t i = 0; i < owned; i++)
+        {
+            const uint64_t xuid = in.UInt64();
+            owners.push_back({ xuid, in.String(kNameSize) });
+        }
+        const uint32_t named = in.UInt32();
+        if (!in.Ok() || named != owned) { answer.error = kParamParseError; return; }
+        for (uint32_t i = 0; i < named; i++)
+        {
+            const std::string name = in.String(kNameSize);
+            if (!in.Ok() || !FileName(name)) { answer.error = kParamParseError; return; }
+            answer.note += (i ? " " : "") + name;
+            Bytes bytes;
+            uint32_t error = kNoFile;
+            if (ReadFile(player.Folder(player.Owner(owners[i].xuid)) / name, bytes))
+            {
+                // What does not fit beside the others is a failure of that
+                // file alone: the title asks for it again.
+                if (answer.objects.Written().size() + bytes.size() + (named - i) * (kNameSize + 64) > kLargestFile)
+                {
+                    bytes.clear();
+                    error = kResultExceedsBuffer;
+                }
+                else error = kNoError;
+            }
+            answer.objects.UInt64(owners[i].xuid);
+            answer.objects.String(owners[i].account);
+            answer.objects.String(name);
+            answer.objects.UInt32(error);
+            answer.objects.Blob(bytes);
+            answer.results++;
+        }
+    }
+
+    // Task 18 (82569870): the player's files, several at once, as the title
+    // compressed them -- the owner and the account type, a count, and that
+    // many (name, bytes, a word, a flag: both zero). They are kept as they
+    // came, which is how task 16 gives them back. The title reads no result,
+    // only whether it failed.
+    void PutFiles(const Player& player, Reader& in, Answer& answer)
+    {
+        const uint64_t owner = player.Owner(in.UInt64());
+        in.String(kNameSize);
+        const uint32_t count = in.UInt32();
+        if (!in.Ok() || count > 16) { answer.error = kParamParseError; return; }
+        if (owner != player.xuid) { answer.error = kPermissionDenied; return; }
+        for (uint32_t i = 0; i < count; i++)
+        {
+            const std::string name = in.String(kNameSize);
+            const Bytes bytes = in.Blob(kLargestMessage);
+            in.UInt32();
+            in.Bool();
+            if (!in.Ok() || !FileName(name)) { answer.error = kParamParseError; return; }
+            answer.note += (i ? " " : "") + name;
+            if (!StoreFile(player, name, bytes)) { answer.error = kPermissionDenied; return; }
+        }
+    }
+#endif
+
     // ---- the publisher's files ---------------------------------------------
     //
     // Two of them hold the menu up until they arrive (the test is 82351E18,
@@ -607,6 +700,84 @@ namespace
         return true;
     }
 
+#if defined(BO3_TITLE)
+    // ---- Black Ops III's -----------------------------------------------------
+    //
+    // Black Ops III asks for four files once it is logged on (task 21), by
+    // names with its update in them: <language>_core_mp_ffotd_ptu5_606.ff (the
+    // zombies' has zm), playlists_ptu5.gz, and motd- and
+    // featured_cards-<language>_ptu5.gz. Its online menus wait for the first
+    // two (8253EEE8: the playlists taken, and the fast file loaded, which
+    // 8256C420 only starts for one of more than no bytes); the other two are
+    // done without.
+    //
+    // The fast file of the day is a zone with the day's settings in it. None
+    // is published here, so the title gets a zone with nothing in it: the
+    // disc's own <language>_core_patch.ff, which is one, read where the
+    // player's game is.
+    bool DiscFile(const std::string& name, Bytes& bytes)
+    {
+        if (ReadFile(kernel::GameRoot() / name, bytes)) return true;
+        const auto& disc = kernel::Disc();
+        const auto* entry = disc ? disc->Find(name) : nullptr;
+        if (!entry || entry->directory || entry->size > kLargestFile) return false;
+        bytes.resize(size_t(entry->size));
+        const int descriptor = disc->Acquire();
+        const size_t got = disc->Read(descriptor, *entry, 0, bytes.data(), bytes.size());
+        disc->Release(descriptor);
+        return got == bytes.size();
+    }
+
+    // A zlib stream of one stored block: nothing in the game needs a
+    // compressor, and what is sent this way is small. False for more bytes
+    // than a block holds.
+    bool ZlibStored(const Bytes& bytes, Bytes& stream)
+    {
+        if (bytes.size() > 0xFFFF) return false;
+        const uint16_t size = uint16_t(bytes.size());
+        stream = { 0x78, 0x01, 0x01, uint8_t(size), uint8_t(size >> 8), uint8_t(~size), uint8_t(~size >> 8) };
+        stream.insert(stream.end(), bytes.begin(), bytes.end());
+        uint32_t a = 1, b = 0;   // Adler-32
+        for (const uint8_t byte : bytes)
+        {
+            a = (a + byte) % 65521;
+            b = (b + a) % 65521;
+        }
+        for (int shift = 24; shift >= 0; shift -= 8) stream.push_back(uint8_t(((b << 16) | a) >> shift));
+        return true;
+    }
+
+    bool PublisherFile(const std::string& name, Bytes& bytes)
+    {
+        const size_t language = name.find("_core_");
+        if (language != std::string::npos && name.find("_ffotd_") != std::string::npos && name.ends_with(".ff"))
+        {
+            if (DiscFile(name.substr(0, language) + "_core_patch.ff", bytes) && !bytes.empty() &&
+                bytes.size() <= kLargestFile)
+                return true;
+            LOGW("dw: the game has no %s_core_patch.ff to give as the fast file of the day",
+                 name.substr(0, language).c_str());
+        }
+        // The playlists: a zlib stream (825692C8 inflates what the lobby
+        // gives, whatever its name ends in) of a line the publisher's
+        // signature would be on, then the text (8256B550, which
+        // runtime/bo3_play_online.cpp answers while this lobby is the one
+        // logged on to; nothing here can sign for the key in the
+        // executable). The text is read as a string, so it is ended as one.
+        if (name.starts_with("playlists_") && name.ends_with(".gz"))
+        {
+            constexpr char kUnsigned[] = "ECDSA:unsigned\n";
+            const Bytes text = PlaylistText();
+            Bytes file(kUnsigned, kUnsigned + sizeof kUnsigned - 1);
+            file.insert(file.end(), text.begin(), text.end());
+            file.push_back(0);
+            if (ZlibStored(file, bytes) && bytes.size() <= kLargestFile) return true;
+            LOGW("dw: the playlists are %zu bytes, more than a reply holds; Play Online has nothing to offer",
+                 text.size());
+        }
+        return false;
+    }
+#else
     bool PublisherFile(const std::string& name, Bytes& bytes)
     {
 #if defined(T_DW_WAD)
@@ -630,6 +801,7 @@ namespace
         return false;
 #endif
     }
+#endif
 
     // getPublisherFile(name), 82534778.
     void GetPublisherFile(Reader& in, Answer& answer)
@@ -648,8 +820,10 @@ namespace
         Listing listing(in);
         answer.note = listing.filter;
         if (!in.Ok()) { answer.error = kParamParseError; return; }
+#if !defined(BO3_TITLE)
         for (const char* name : { kPlaylistsFile, kSocialFile })
             if (Bytes bytes; PublisherFile(name, bytes)) listing.Add(name, 0, bytes.size(), answer);
+#endif
     }
 
     void Storage(const Player& player, uint8_t task, Reader& in, Answer& answer)
@@ -663,13 +837,28 @@ namespace
         case 6: ListPublisherFiles(in, answer); break;
         case 7: GetPublisherFile(in, answer); break;
         case 8: UpdateFile(player, in, answer); break;
-#if defined(AW_TITLE_MP)
+#if defined(AW_TITLE_MP) || defined(BO3_TITLE)
         // Advanced Warfare's library has the player's files under later
         // numbers (upload 821C4128, get 821C42A0, list 821C43E0), each with
         // a context name first, which is empty.
         case 10: in.String(kNameSize); UploadFile(player, in, answer); break;
         case 12: in.String(kNameSize); GetFile(player, in, answer); break;
+#if defined(BO3_TITLE)
+        // Black Ops III lists a player's files with the account type after
+        // the owner. Nothing it keeps here is one it finds by listing, so it
+        // is told there are none.
+        case 13: break;
+#else
         case 13: in.String(kNameSize); ListFiles(player, in, answer); break;
+#endif
+#endif
+#if defined(BO3_TITLE)
+        // Black Ops III's has the publisher's files under later numbers too,
+        // with the same context name first.
+        case 20: in.String(kNameSize); ListPublisherFiles(in, answer); break;
+        case 21: in.String(kNameSize); GetPublisherFile(in, answer); break;
+        case 16: in.String(kNameSize); GetFiles(player, in, answer); break;
+        case 18: in.String(kNameSize); PutFiles(player, in, answer); break;
 #endif
         default: break;
         }
@@ -907,6 +1096,240 @@ namespace
         default: break;
         }
     }
+#elif defined(BO3_TITLE)
+    // ---- bdMatchMaking (service 21) ----------------------------------------
+    //
+    // Black Ops III finds its public matches here too, with the older
+    // service: a lobby's host creates a session (task 1), updates it (2, and
+    // 12 with a word after the session's id) and deletes it (3), and a
+    // player who chose a playlist asks for the sessions that match (5:
+    // a query number, where to start, the most results, then the query's
+    // numbers), creating its own when none is found.
+    //
+    // A session is the host's address, a game type, how many it takes and
+    // the title's part (823361D8 reads it): the console's session id as a
+    // number and its key, eight signed words, a float, four signed words,
+    // two unsigned and the host's XUID. The second to the seventh of the
+    // eight are what a query names first -- the playlist, the protocol
+    // (2072) and four of the lobby's kind -- and must be the same; the
+    // eighth is the largest party the session still has room for, of which a
+    // query names its own size.
+    //
+    // The address is not the console's XNADDR as it stands: its 36 bytes come
+    // last byte first, and the title's port (1002) and a zero word follow.
+    //
+    // The sessions are the online service's listings, as Advanced Warfare's
+    // are (above): the id, the key and the words a query does not name are a
+    // listing's 60 bytes, the room is its open slots and what a query
+    // compares are its numbers, then the host's XUID, which a joiner's
+    // request names (the service's own number for the host is another: it
+    // is what the address is made of). The words after the float are not
+    // carried, four signed and two unsigned, where the publisher's servers
+    // placed a host on the map and which every host sends as zero: in the
+    // room of the first four goes what the host offers to a probe
+    // (XNetQosListen, kernel/net.cpp; twelve bytes, behind a byte for their
+    // number), which the title asks of every session found before it joins
+    // one.
+    constexpr size_t kXnAddrSize = 36, kAddressSize = kXnAddrSize + 6, kSessionIdSize = 8, kKeySize = 16;
+    constexpr size_t kSigned = 8, kLater = 4, kUnsigned = 2;
+    constexpr size_t kFirstNamed = 1, kNamed = 6, kRoom = 7;   // among the eight signed words
+    constexpr uint16_t kTitlePort = 1002;
+    constexpr size_t kMostFound = 50;   // what the title asks for at most
+    constexpr size_t kOfferRoom = 4 * kLater - 1;
+    static_assert(kSessionIdSize + kKeySize + 4 * (2 + 1) + 1 + kOfferRoom + 8 <= online::kSessionInfoSize);
+
+    struct MatchSession
+    {
+        uint8_t address[kAddressSize]{};
+        uint32_t gameType = 0, maxPlayers = 0, numPlayers = 0;
+        uint8_t id[kSessionIdSize]{}, key[kKeySize]{};   // the id as the console has it
+        uint32_t words[kSigned]{}, real = 0, later[kLater]{}, counts[kUnsigned]{};
+        uint64_t host = 0;
+
+        void ReadTitlePart(Reader& in)
+        {
+            const uint64_t number = in.UInt64();
+            for (size_t i = 0; i < kSessionIdSize; i++) id[i] = uint8_t(number >> (8 * (kSessionIdSize - 1 - i)));
+            const Bytes keyBytes = in.Blob(kKeySize);
+            for (uint32_t& word : words) word = in.Int32Bits();
+            real = in.Float32Bits();
+            for (uint32_t& word : later) word = in.Int32Bits();
+            for (uint32_t& word : counts) word = in.UInt32();
+            host = in.UInt64();
+            if (keyBytes.size() == kKeySize) std::memcpy(key, keyBytes.data(), kKeySize);
+        }
+        // (address, game type, slots, the title's part), as the host sends it.
+        bool Read(Reader& in)
+        {
+            const Bytes addressBytes = in.Blob(kAddressSize);
+            gameType = in.UInt32();
+            maxPlayers = in.UInt32();
+            ReadTitlePart(in);
+            if (!in.Ok() || addressBytes.size() != kAddressSize) return false;
+            std::memcpy(address, addressBytes.data(), kAddressSize);
+            return true;
+        }
+        // As a result of a search (bdMatchMakingInfo, 827A4640, then 823361D8).
+        void Write(Writer& to) const
+        {
+            uint64_t number = 0;
+            for (const uint8_t byte : id) number = (number << 8) | byte;
+            to.Blob(Bytes(address, address + kAddressSize));
+            to.Blob(Bytes(id, id + kSessionIdSize));
+            to.UInt32(gameType);
+            to.UInt32(maxPlayers);
+            to.UInt32(numPlayers);
+            to.UInt64(number);
+            to.Blob(Bytes(key, key + kKeySize));
+            for (const uint32_t word : words) to.Int32Bits(word);
+            to.Float32Bits(real);
+            for (const uint32_t word : later) to.Int32Bits(word);
+            for (const uint32_t word : counts) to.UInt32(word);
+            to.UInt64(host);
+        }
+    };
+
+    // What this copy's last search asked for: a found session is filled in
+    // from it where a listing does not carry a word. And the session this
+    // copy lists, to list again when what it offers to a probe changes.
+    std::mutex g_matchLock;
+    MatchSession g_sought, g_listed;
+    bool g_listing = false;
+
+    void ListSession(const MatchSession* session)
+    {
+        auto* service = online::Get();
+        if (!service || !service->Matchmaking()) return;
+        {
+            std::lock_guard g(g_matchLock);
+            g_listing = session != nullptr;
+            if (session) g_listed = *session;
+        }
+        if (!session) { service->List(nullptr); return; }
+        online::SessionListing listing;
+        std::memcpy(listing.session, session->id, kSessionIdSize);
+        std::memcpy(listing.session + kSessionIdSize, session->key, kKeySize);
+        uint8_t* at = listing.session + kSessionIdSize + kKeySize;
+        const auto carry = [&](uint32_t word) { for (int shift = 0; shift < 32; shift += 8) *at++ = uint8_t(word >> shift); };
+        carry(session->words[0]);
+        carry(session->gameType);
+        carry(session->real);
+        const std::vector<uint8_t> offer = kernel::SessionOffer();
+        if (offer.size() <= kOfferRoom)
+        {
+            at[0] = uint8_t(offer.size());
+            std::memcpy(at + 1, offer.data(), offer.size());
+        }
+        else LOGW("dw: the session offers %zu bytes to a probe, more than a listing carries", offer.size());
+        at += 1 + kOfferRoom;
+        for (int shift = 0; shift < 64; shift += 8) *at++ = uint8_t(session->host >> shift);
+        const uint32_t room = std::min(session->words[kRoom], session->maxPlayers);
+        listing.openPublic = room;
+        listing.filledPublic = session->maxPlayers - room;
+        for (size_t i = 0; i < kNamed; i++) listing.numbers.push_back({ uint32_t(i), session->words[kFirstNamed + i] });
+        service->List(&listing);
+    }
+
+    // Tasks 1, 2 and 12: ([session id, [a word,]] session). The result of
+    // the first is the session's id, which the others name: the console's.
+    void ListMatch(uint8_t task, Reader& in, Answer& answer)
+    {
+        if (task != 1) in.Blob(kSessionIdSize);
+        if (task == 12) in.UInt32();
+        MatchSession session;
+        if (!session.Read(in)) { answer.error = kParamParseError; return; }
+        ListSession(&session);
+        if (task != 1) return;
+        answer.objects.Blob(Bytes(session.id, session.id + kSessionIdSize));
+        answer.results = 1;
+    }
+
+    // Task 5.
+    void FindMatches(Reader& in, Answer& answer)
+    {
+        in.UInt32();
+        in.UInt32();
+        const uint32_t most = in.UInt32();
+        MatchSession sought;
+        // A number the query does not ask about is left out: the zombies
+        // name no party size, and take a session with any room.
+        bool named[kNamed]{};
+        for (size_t i = 0; i < kNamed; i++)
+        {
+            named[i] = !in.Nothing();
+            if (named[i]) sought.words[kFirstNamed + i] = in.Int32Bits();
+        }
+        sought.words[kRoom] = in.Nothing() ? 1 : in.Int32Bits();
+        auto* service = online::Get();
+        if (!in.Ok()) { answer.error = kParamParseError; return; }
+        if (!service || !service->Matchmaking()) return;
+        online::SessionSearch search;
+        search.room = sought.words[kRoom];
+        search.most = uint32_t(std::min(size_t(most), kMostFound));
+        for (size_t i = 0; i < kNamed; i++)
+            if (named[i]) search.wants.push_back({ uint32_t(i), sought.words[kFirstNamed + i], false });
+        {
+            std::lock_guard g(g_matchLock);
+            g_sought = sought;
+        }
+        kernel::ForgetSessionLags();
+        answer.search = service->Search(search);
+    }
+
+    // The sessions a search found, as the title's results; false while the
+    // service has no answer yet.
+    bool FinishSearch(Answer& answer)
+    {
+        auto* service = online::Get();
+        std::vector<online::SessionFound> found;
+        if (service && !service->SearchResults(answer.search, found)) return false;
+        MatchSession sought;
+        {
+            std::lock_guard g(g_matchLock);
+            sought = g_sought;
+        }
+        for (const auto& one : found)
+        {
+            MatchSession session = sought;
+            uint8_t address[kXnAddrSize];
+            kernel::TitleXnAddr(address);
+            kernel::SetXnAddrPeer(address, one.host);
+            std::reverse_copy(address, address + kXnAddrSize, session.address);
+            session.address[kXnAddrSize] = uint8_t(kTitlePort);
+            session.address[kXnAddrSize + 1] = uint8_t(kTitlePort >> 8);
+            std::memcpy(session.id, one.session, kSessionIdSize);
+            std::memcpy(session.key, one.session + kSessionIdSize, kKeySize);
+            const uint8_t* at = one.session + kSessionIdSize + kKeySize;
+            const auto carried = [&] { at += 4; return Little32(at - 4); };
+            session.words[0] = carried();
+            session.gameType = carried();
+            session.real = carried();
+            const uint8_t* offer = at + 1;
+            const size_t offerSize = std::min(size_t(at[0]), kOfferRoom);
+            at += 1 + kOfferRoom;
+            session.host = 0;
+            for (int shift = 0; shift < 64; shift += 8) session.host |= uint64_t(*at++) << shift;
+            session.words[kRoom] = one.openPublic;
+            session.maxPlayers = one.openPublic + one.filledPublic;
+            session.numPlayers = one.filledPublic;
+            session.Write(answer.objects);
+            answer.results++;
+            kernel::NoteSessionLag(one.session, one.lag, offer, offerSize);
+        }
+        LOGI("dw: the search found %u sessions", answer.results);
+        return true;
+    }
+
+    void MatchMaking(uint8_t task, Reader& in, Answer& answer)
+    {
+        switch (task)
+        {
+        case 1: case 2: case 12: ListMatch(task, in, answer); break;
+        case 3: ListSession(nullptr); break;
+        case 5: FindMatches(in, answer); break;
+        default: break;
+        }
+    }
 #else
     bool FinishSearch(Answer&) { return true; }
 #endif
@@ -951,6 +1374,27 @@ namespace
         case 12: TitleUtilities(task, in, answer); break;
 #if defined(AW_TITLE_MP)
         case 138: MatchMaking(task, in, answer); break;
+#endif
+#if defined(BO3_TITLE)
+        case 21: MatchMaking(task, in, answer); break;
+#endif
+#if defined(BO3_TITLE)
+        // Black Ops III's event log, task 6: the title asks which categories
+        // of event it is to keep to itself, and the list comes as a message
+        // of the lobby's own, number 45 (827AABD0): a count and that many
+        // categories. Until it has that list the title's library drops every
+        // event (827A2608), and the title's own caller keeps hold of the
+        // task the library made for a dropped event after the library has
+        // freed it (82334D18): the first one, choosing a Specialist, stopped
+        // the title. No category is held back here; the events that follow
+        // are among the tasks that succeed with no results.
+        case 67:
+            if (task == 6)
+            {
+                answer.push.UInt32(45);
+                answer.push.UInt32(0);
+            }
+            break;
 #endif
         default: break;
         }
@@ -1046,6 +1490,14 @@ namespace
             Reader in(bytes + 2, size - 2);
             const uint8_t task = in.UByte8();
             if (!in.Ok()) { HangUp("sent a task with no number"); return; }
+            if (Traced())
+            {
+                // The start of the task's parameters, for reading a task nothing here answers yet.
+                char hex[3 * 256 + 1]{};
+                const size_t shown = std::min<size_t>(in.Left(), 256);
+                for (size_t i = 0; i < shown; i++) std::snprintf(hex + 3 * i, 4, "%02x ", bytes[3 + i]);
+                LOGI("dw: service %u task %u asks with %s", service, task, hex);
+            }
             Waiting& waiting = waiting_.emplace_back();
             waiting.service = service;
             waiting.task = task;
@@ -1079,6 +1531,13 @@ namespace
                     }
                 }
                 Reply(reply);
+                if (!answer.push.Written().empty())
+                {
+                    Writer message;
+                    message.Byte(kPushMessage);
+                    message.Append(answer.push);
+                    Reply(message);
+                }
                 if (Traced())
                 {
                     // What the task named is the title's text: only its plain characters are logged.
@@ -1118,7 +1577,7 @@ namespace
     };
 }
 
-#if defined(AW_TITLE_MP)
+#if defined(AW_TITLE_MP) || defined(BO3_TITLE)
 namespace
 {
     // ---- the auth server ---------------------------------------------------
@@ -1195,12 +1654,22 @@ namespace
         at += kTicketName + kSessionKeySize;   // the key: zeros, for a connection that is not encrypted
         const uint8_t serverTicket[kTicketSize]{};
 
+        // Black Ops III's reply parser (827B5F08, the same ticket) wants a
+        // second text beside the player's id, "extended_data", which it keeps
+        // (827C18C0) and nothing here gives a meaning: it is empty.
+#if defined(BO3_TITLE)
+        constexpr char kExtra[] = "{\\\"dpi\\\":\\\"%llu\\\",\\\"extended_data\\\":\\\"\\\"}";
+#else
+        constexpr char kExtra[] = "{\\\"dpi\\\":\\\"%llu\\\"}";
+#endif
+        char extra[96];
+        std::snprintf(extra, sizeof extra, kExtra, static_cast<unsigned long long>(xuid));
         char reply[1024];
         std::snprintf(reply, sizeof reply,
                       "{\"auth_task\":%u,\"code\":%u,\"iv_seed\":%u,\"client_ticket\":\"%s\","
-                      "\"server_ticket\":\"%s\",\"extra_data\":\"{\\\"dpi\\\":\\\"%llu\\\"}\"}",
+                      "\"server_ticket\":\"%s\",\"extra_data\":\"%s\"}",
                       task + 1, kAuthorised, seed, Base64(ticket, sizeof ticket).c_str(),
-                      Base64(serverTicket, sizeof serverTicket).c_str(), static_cast<unsigned long long>(xuid));
+                      Base64(serverTicket, sizeof serverTicket).c_str(), extra);
         LOGI("dw: the title logged on to the auth server");
         return reply;
     }
@@ -1210,8 +1679,13 @@ namespace
 bool online::demonware::Http(const std::string& host, const std::string& path, const std::string& body,
                              uint64_t xuid, std::string& reply)
 {
-#if defined(AW_TITLE_MP)
-    if (Served() && host.starts_with("aw-xbox360-auth3.") && path == "/auth/")
+#if defined(AW_TITLE_MP) || defined(BO3_TITLE)
+#if defined(BO3_TITLE)
+    constexpr char kAuthHost[] = "ops3-xbox360-auth3.";
+#else
+    constexpr char kAuthHost[] = "aw-xbox360-auth3.";
+#endif
+    if (Served() && host.starts_with(kAuthHost) && path == "/auth/")
     {
         reply = Authorise(body, xuid);
         return true;
@@ -1224,7 +1698,7 @@ bool online::demonware::Http(const std::string& host, const std::string& path, c
 
 bool online::demonware::Served()
 {
-#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP) || defined(T_DW_LOBBY)
+#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP) || defined(T_DW_LOBBY) || defined(BO3_TITLE)
     return online::Live();
 #else
     return false;
@@ -1236,3 +1710,16 @@ std::shared_ptr<online::demonware::Lobby> online::demonware::Connect(uint64_t xu
     LOGI("dw: the title connects to the lobby");
     return std::make_shared<LocalLobby>(xuid, files);
 }
+
+#if defined(BO3_TITLE)
+void online::demonware::Relist()
+{
+    MatchSession session;
+    {
+        std::lock_guard g(g_matchLock);
+        if (!g_listing) return;
+        session = g_listed;
+    }
+    ListSession(&session);
+}
+#endif

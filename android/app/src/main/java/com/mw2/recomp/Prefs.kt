@@ -948,17 +948,9 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_VOICE_PTT, true)
         set(value) = store.edit().putBoolean(KEY_VOICE_PTT, value).apply()
 
-    /**
-     * What the runtime is given as MW2_NETWORK: the relay when Online is
-     * chosen and there is an address for one, else the local network, which
-     * needs nothing set up.
-     */
+    /** What the runtime is given as MW2_NETWORK (NetworkSwitches.backend). */
     val networkBackend: String
-        get() = when (networkMode) {
-            NETWORK_OFF -> "none"
-            NETWORK_LAN -> "lan"
-            else -> if (relayAddress.isBlank()) "lan" else "server"
-        }
+        get() = NetworkSwitches.backend(networkMode, relayAddress)
 
     companion object {
         /**

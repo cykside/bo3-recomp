@@ -194,9 +194,12 @@ namespace kernel
     void NoteSessionId(const void* id8);
 
     // A search's answer, for XNetQosLookup: the round trip to the player
-    // hosting a session, by its id, until the next search.
+    // hosting a session and what that host offers to a probe, by the
+    // session's id, until the next search.
     void ForgetSessionLags();
-    void NoteSessionLag(const void* id8, uint32_t milliseconds);
+    void NoteSessionLag(const void* id8, uint32_t milliseconds, const uint8_t* offer = nullptr, size_t offerSize = 0);
+    // What this copy's session offers to a probe (XNetQosListen); empty when nothing.
+    std::vector<uint8_t> SessionOffer();
     // Puts a service's id for a peer into a 36-byte XNADDR.
     void SetXnAddrPeer(void* addr36, uint64_t peer);
 

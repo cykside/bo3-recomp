@@ -336,10 +336,41 @@ PPC_FUNC(__imp__XamUserAreUsersFriends)
 
 PPC_FUNC(__imp__XamUserCreateStatsEnumerator){ ctx.r3.u64 = X_ERROR_NOT_FOUND; }
 
+#if defined(BO3_TITLE)
+namespace
+{
+    // Black Ops III's Play Online asks for a profile on Xbox LIVE, and takes
+    // no answer for none: the menu stays as it was, and nothing says why.
+    // Signed in it plays through the online service's relay (online::Live);
+    // signed out -- the local network chosen, or no relay answering -- the
+    // player is told where the other players are: Find LAN Game lists the
+    // games of everyone the online service reaches. Said by the title
+    // itself, as the error its next frame raises.
+    constexpr uint32_t kSigninOnlineOnly = 0x2;   // XSSUI_FLAGS_SHOWONLYONLINEENABLED
+    constexpr char kPlayOnlineText[] =
+        "Play Online needs the port's online server: choose Online in the port's settings, check the "
+        "connection and start the game again. Without it choose FIND LAN GAME, which lists the games "
+        "hosted on the network chosen in the port's settings.";
+    static_assert(sizeof kPlayOnlineText <= T_LIVE_ERROR_ROOM);
+
+    bool SayPlayOnlineIsShut(uint32_t flags)
+    {
+        if (!(flags & kSigninOnlineOnly) || online::Live()) return false;
+        std::memcpy(GuestPtr<char>(T_DATA_LiveErrorText), kPlayOnlineText, sizeof kPlayOnlineText);
+        *GuestPtr<uint8_t>(T_DATA_LiveErrorPending) = 1;
+        LOGI("online: Play Online was chosen; the title says where the other players are (Find LAN Game)");
+        return true;
+    }
+}
+#endif
+
 // (panes, flags). The console's sign-in screen, which is signin.h's here; the
 // title hears of what was chosen as a change of who is signed in.
 PPC_FUNC(__imp__XamShowSigninUI)
 {
+#if defined(BO3_TITLE)
+    if (SayPlayOnlineIsShut(ctx.r4.u32)) { ctx.r3.u64 = X_ERROR_SUCCESS; return; }
+#endif
     signin::Ask();
     ctx.r3.u64 = X_ERROR_SUCCESS;
 }
@@ -563,9 +594,10 @@ namespace
                 for (const auto& [id, value] : g_searchedNumbers) listing.numbers.push_back({ id, value });
             }
         }
-#if !defined(AW_TITLE_MP)
-        // Advanced Warfare lists its sessions with its publisher's servers,
-        // whose stand-in tells the service (online/demonware.cpp).
+#if !defined(AW_TITLE_MP) && !defined(BO3_TITLE)
+        // Advanced Warfare and Black Ops III list their sessions with their
+        // publisher's servers, whose stand-in tells the service
+        // (online/demonware.cpp).
         service->List(best ? &listing : nullptr);
 #endif
         service->InGame(playing);
@@ -1152,6 +1184,57 @@ namespace
         return {};
     }
 
+#if defined(BO3_TITLE)
+    // XStorageEnumerate, which Black Ops III asks for the one title file it
+    // wants before its online menus (content_ids_1_<region>.csv, the
+    // marketplace numbers of its compatibility packs, 826D9A00): the file
+    // named is listed as there, with the size the download will give, and the
+    // title then downloads it by the path listed (826D9B48). The results are
+    // XSTORAGE_ENUMERATE_RESULTS { total, returned, items } and one packed
+    // XSTORAGE_FILE_INFO, whose path follows it in the same buffer.
+    Reply StorageEnumerate(uint32_t message)
+    {
+        constexpr size_t kHeader = 12, kInfo = 65;
+        constexpr size_t kInfoTitle = 0, kInfoStored = 29, kInfoInstalled = 33, kInfoPathChars = 55, kInfoPath = 57;
+        StorageRequest request;
+        StorageFile file;
+        if (!ReadStorageRequest(message, request) || !StoragePath(request.path, file) || !file.title)
+        {
+            LOGW("online: storage enumeration of an unknown path \"%s\"", request.path.c_str());
+            return { kFunctionFailed, X_ONLINE_E_STORAGE_FILE_NOT_FOUND };
+        }
+        const size_t chars = request.path.size() + 1;
+        auto* results = GuestPtr<uint8_t>(request.results);
+        if (!results || request.resultsSize < kHeader + kInfo + chars * 2)
+            return { kFunctionFailed, 0x8007007A };   // HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER)
+        std::vector<uint8_t> shared;
+        std::error_code ec;
+        uint32_t size = 0;
+        auto* service = online::Get();
+        if (service && service->TitleFile(file.path.filename().string(), shared)) size = uint32_t(shared.size());
+        else if (const auto there = fs::file_size(file.path, ec); !ec) size = uint32_t(there);
+        std::memset(results, 0, kHeader + kInfo + chars * 2);
+        auto* header = reinterpret_cast<be32*>(results);
+        header[0] = 1;
+        header[1] = 1;
+        header[2] = request.results + uint32_t(kHeader);
+        uint8_t* info = results + kHeader;
+        const auto put32 = [&](size_t at, uint32_t value) {
+            for (int i = 0; i < 4; i++) info[at + i] = uint8_t(value >> (24 - 8 * i));
+        };
+        put32(kInfoTitle, kTitleId);
+        put32(kInfoStored, size);
+        put32(kInfoInstalled, size);
+        info[kInfoPathChars] = uint8_t(chars >> 8);
+        info[kInfoPathChars + 1] = uint8_t(chars);
+        put32(kInfoPath, request.results + uint32_t(kHeader + kInfo));
+        uint8_t* path = info + kInfo;
+        for (size_t i = 0; i + 1 < chars; i++) path[2 * i + 1] = uint8_t(request.path[i]);
+        LOGI("online: storage lists %s, %u bytes", request.path.c_str(), size);
+        return {};
+    }
+#endif
+
     Reply StorageUpload(uint32_t message)
     {
         StorageRequest request;
@@ -1228,6 +1311,9 @@ namespace
         {
         case 0x00050009: return StorageDownload(param1);
         case 0x0005000B: return StorageUpload(param1);
+#if defined(BO3_TITLE)
+        case 0x0005000A: return StorageEnumerate(param1);
+#endif
         case 0x00058004:   // XOnlineGetLogonID
             if (auto* id = GuestPtr<be32>(param1)) *id = 1;
             return {};
@@ -1309,12 +1395,18 @@ namespace
         if (app == kAppXLiveBase)
             return message == 0x00050009 || message == 0x0005000B || message == 0x00058004 ||
                    message == 0x00058006 || (message == 0x00058007 && online::demonware::Served()) ||
-                   message == 0x0005800E || message == 0x00058023 || message == 0x00058035;
+                   message == 0x0005800E || message == 0x00058023 || message == 0x00058035
+#if defined(BO3_TITLE)
+                   || message == 0x0005000A
+#endif
+                   ;
         return false;
     }
 
     Reply XamMessage(uint32_t app, uint32_t message, uint32_t param1, uint32_t param2, uint32_t overlapped = 0)
     {
+        if (online::Trace() && app == kAppXLiveBase)
+            LOGI("net-trace: live message %08x (%08x, %08x)", message, param1, param2);
         if (!Handled(app, message))
         {
             // Answered "success" with nothing written; named once so a run shows
@@ -1537,11 +1629,16 @@ PPC_FUNC(__imp__XMsgCancelIORequest)
 }
 
 // Enumerators: the title asks XAM for a list -- content packages, Live's
-// title servers, friends -- by a handle it then pages through. Nothing here
-// has content or friends to list, so those enumerations end at once, which is
-// what the console answers for a player with no downloaded content. Live's
-// title servers are the one list with an entry: where MW3's multiplayer finds
-// its DemonWare lobby (online/demonware.h).
+// title servers, friends, the marketplace's offers -- by a handle it then
+// pages through. Nothing here has content or friends to list, so those
+// enumerations end at once, which is what the console answers for a player
+// with no downloaded content. Live's title servers are the one list with an
+// entry: where MW3's multiplayer finds its DemonWare lobby
+// (online/demonware.h). The marketplace has no offers here, and says so as a
+// catalog that answered with none: Black Ops III's Store takes the end of the
+// list a first page reports for the catalog not answering (826DB208, which
+// fails on any extended error) and showed "There was an error retrieving
+// Store items"; with an empty page it opens on no items.
 namespace
 {
     // The title reaches its private block through the enumerator object, whose
@@ -1549,7 +1646,7 @@ namespace
     // name it wants at +0x18 of what XamGetPrivateEnumStructureFromHandle
     // hands back, and goes on for the size it asked for.
     constexpr uint32_t kEnumeratorHeader = 0x18;
-    constexpr uint32_t kAppXLiveBaseEnumerators = 0xFC, kTitleServersOpen = 0x00058039;
+    constexpr uint32_t kAppXLiveBaseEnumerators = 0xFC, kTitleServersOpen = 0x00058039, kOffersOpen = 0x00058040;
     // XTITLE_SERVER_INFO { inaServer, dwFlags, szServerInfo[200] }
     constexpr uint32_t kTitleServerInfoSize = 0xD0, kTitleServerNameSize = 200;
     // After the name in that private block: a word, the size and then the
@@ -1562,6 +1659,7 @@ namespace
         uint32_t extra = 0;          // the object and the caller's private block after it
         uint32_t extraSize = 0;      // that block's size
         bool titleServers = false;   // XTitleServerCreateEnumerator's
+        bool offers = false;         // XMarketplaceCreateOfferEnumerator's
         bool listed = false;         // its one server was handed out
         bool downloaded = false;     // XContentCreateEnumerator's, for downloadable content
         size_t next = 0;             // the first package it has not handed out
@@ -1616,8 +1714,11 @@ namespace
 // (user, app, openMessage, closeMessage, extraSize, itemCount, flags, handleOut)
 PPC_FUNC(__imp__XamCreateEnumeratorHandle)
 {
-    const bool titleServers = ctx.r4.u32 == kAppXLiveBaseEnumerators && ctx.r5.u32 == kTitleServersOpen;
+    const bool liveBase = ctx.r4.u32 == kAppXLiveBaseEnumerators;
+    const bool titleServers = liveBase && ctx.r5.u32 == kTitleServersOpen;
     const uint32_t handle = NewEnumerator(ctx.r7.u32, titleServers);
+    if (auto enumerator = LookupHandleAs<Enumerator>(handle))
+        enumerator->offers = liveBase && ctx.r5.u32 == kOffersOpen;
     if (auto* out = GuestPtr<be32>(ctx.r10.u32)) *out = handle;
     ctx.r3.u64 = handle ? X_ERROR_SUCCESS : X_ERROR_NOT_ENOUGH_MEMORY;
     if (online::Trace())
@@ -1668,7 +1769,7 @@ PPC_FUNC(__imp__XamEnumerate)
     }
     if (const uint32_t overlapped = ctx.r8.u32)
     {
-        if (count) CompleteOverlappedEx(overlapped, X_ERROR_SUCCESS, X_ERROR_SUCCESS, count);
+        if (count || enumerator->offers) CompleteOverlappedEx(overlapped, X_ERROR_SUCCESS, X_ERROR_SUCCESS, count);
         else CompleteOverlappedEx(overlapped, kFunctionFailed, 0x80070000 | X_ERROR_NO_MORE_FILES, 0);
         ctx.r3.u64 = X_ERROR_IO_PENDING;
         return;
