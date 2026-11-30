@@ -1,0 +1,19 @@
+Call of Duty: Black Ops III for Android v0.1.2
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Everything unlocked, under Play Online too: every weapon, optic and attachment from rank 1, every camouflage and scorestreak, Calling Cards, and in Zombies every Classic GobbleGum and Weapon Kit slot. Nothing you earned is changed; turn it off in Settings, last tab, "Unlock everything".
+- Fewer frame drops on fast phones like the AYN Thor.
+- Disc: a damaged or cut-short .iso now gets a message saying the disc could not be read instead of a silent close; setup checks a picked .iso against the supported disc; the game no longer loses your .iso.
+- Arabic, Persian or Hindi phones: building the game code works again.
+- Play Online through the project's relay is on by default, and Zombies starts from the main menu.
+- Each game's app has its own icon on the home screen.
+
+Known issues
+- The Thor runs at about 103 to 118 FPS, not a full 120.
+- The zombies were played only to round 1 or 2, by a script, not by a person.
+- Only two devices were tested (AYN Thor, Retroid Pocket Flip 2).
+- The first minutes stutter while shaders compile.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.
