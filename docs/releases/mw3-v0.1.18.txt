@@ -1,0 +1,19 @@
+Modern Warfare 3 for Android v0.1.18
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Everything unlocked: every weapon at its top level with all attachments and camos, perks, streaks, titles, 15 custom classes, every mission and Survival map. Nothing you earned is lost; turn it off in Settings, last tab, "Unlock everything".
+- Arabic, Persian or Hindi phones: building the game code works again.
+- Mali phones: the driver self-test passes on the phone's own driver.
+- Fewer frame drops on fast phones like the AYN Thor.
+- In-game menu: a thumb rolling off down onto right no longer changes a setting (it could set Battery saver, 30 FPS).
+- The game no longer loses your .iso and restarts over and over; if the disc setting is ever cleared, the app finds the .iso again.
+
+Known issues
+- Adreno 8xx and gyro aiming haven't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Map packs are experimental; on Parish, buildings can be missing just after a respawn.
+- Multiplayer over the internet needs a relay server; see the README.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
