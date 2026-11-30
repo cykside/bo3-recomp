@@ -1003,6 +1003,17 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   chosen a driver finds the bundled one in the list, and the black screen's
   message offers it in place of an imported driver that failed. Untested
   on an Android 10 or 11 phone (docs/android.md, "Older Snapdragons").
+- **Bots (Modern Warfare 3, Modern Warfare 2, Call of Duty 4): a bot no
+  longer hangs in the air for minutes.** A bot that jumped to get past
+  something could stay where the jump ended, 40 units over the floor and
+  unable to move a unit whatever it pressed, until something killed it
+  (seen on Dome, Seatown and Terminal, on the PC and the Flip 2). A bot that
+  has not moved at all for three seconds, one of which it pressed to move,
+  is now put back where it last walked freely and takes another way; the
+  log says `was wedged at ... back to ...`. Measured with six bots on three
+  Modern Warfare 3 and five Modern Warfare 2 maps: the bots walk between
+  points, chase and change floors without path data
+  (`runtime/bots.cpp`, docs/multiplayer.md).
 - **Advanced Warfare: the drop pod's screens no longer vanish for a frame.**
   In Induction's pod the screens over the window went and the window showed
   washed white for one frame, a few times a descent (14 times in 150 s at

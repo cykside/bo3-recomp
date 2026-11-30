@@ -738,6 +738,50 @@ aiming down the sight, grenades, killstreaks or objectives; the bots are not
 in the party, and are added again after a map load. Title update 6 has no
 bots: its block has none of these addresses.
 
+### How far the bots get without path data (27 November 2026)
+
+Neither game's multiplayer maps carry path data (the multiplayer's game
+world asset has none), so the bots of both games walk by the feelers above.
+Measured with `MW2_TRACE_BOTS` (each bot's position every five seconds),
+six bots, Team Deathmatch from System Link, 200 to 260 s of play a map, the
+host standing at its spawn; "moving" is the share of five-second steps in
+which a bot covered 40 units or more, the cells are the 256-unit squares the
+six visited between them:
+
+| game, map | where | moving (per bot) | cells | targets down |
+|---|---|---|---|---|
+| MW3 Seatown | PC | 86 to 100%, one bot 38% (wedged for 120 s) | 81 | 20 |
+| MW3 Dome | PC, 3 runs before the fix | 88 to 100%; one bot a run wedged for 80 and 200 s in two of them | 69 to 77 | 25 to 38 |
+| MW3 Lockdown | PC | 90 to 95% | 66 | 38 |
+| MW2 Terminal | PC | 80 to 98% | 77 | 29 |
+| MW2 Highrise, Afghan, Rust, Favela | PC | 74 to 100% | 52 to 100 | 15 to 35 |
+| MW2 Terminal | Retroid Pocket Flip 2, first form of the fix | 74 to 94%, one bot 32% (wedged twice, the second time not caught) | 61 | 20 |
+| MW2 Rust | Retroid Pocket Flip 2, first form of the fix | 85 to 98% | 53 | 39 |
+| MW3 Dome, Seatown | Retroid Pocket Flip 2 (Seatown with the fix) | 90 to 98% | 88, 92 | 34, 27 |
+
+So the bots do move between points, chase what they see and change floors
+(height changes of 60 units or more between samples on every map but Rust,
+whose ground is flat). What can look like "no pathing" is a bot that had
+jumped to get past something and stayed where the jump ended: in the air,
+40 units over the floor, no velocity, and not one unit of movement whatever
+it pressed, until something killed it. Its player state (MW3) showed it was
+not the scripts: its command time kept up with the server's, so every move
+ran, and found no way out. It happened on Dome (three times in two spots),
+Seatown and Terminal (one spot there, again and again), on the PC and the
+phone.
+
+Since then (`bots.cpp`, `Server::Unwedge`) a bot that has not moved at all
+for three seconds, one of which it pressed to move, is put back where it
+walked freely (positions sampled every second while it moves; the newest at
+least 64 units away, as one right beside the spot sent it straight back in)
+and goes another way without jumping for five seconds; the game's own freeze
+(pm_flags 0x800, the countdown before a match) does not count. The log says
+`Bot <name> was wedged at ... back to ...`. Measured with this final form:
+Dome (two runs), Terminal (two) on the PC, Seatown and Terminal on the Flip
+2: every bot moving in 84% or more of the steps, no bot standing for more
+than 15 s outside its deaths, each wedge ended after three seconds, and on
+Terminal a bot put back 168 units from that spot did not go back in.
+
 ### Call of Duty 4's bots
 
 The same file again, and the same shape as Modern Warfare 2's: the IW3

@@ -1558,6 +1558,10 @@
 #define T_PS_VIEW_ANGLES          0x158u
 #define T_PS_VIEW_HEIGHT          0x168u
 #define T_PS_WEAPON               0x370u
+// pm_flags: 0x800 while the controls are frozen (seen in a bot's player state
+// through the countdown before a match, clear once it starts; 0x2000 in a jump).
+#define T_PS_PM_FLAGS             0xCu
+#define T_PMF_FROZEN              0x800u
 // The usercmd the stock think fills (0x2C bytes): +8 the pitch and +0xC the yaw
 // as 16-bit angles in a word each, +0x14 the weapon as a word, +0x1C forward and
 // +0x1D right as signed bytes.
@@ -2577,6 +2581,10 @@
 #define T_PS_VIEW_ANGLES          0x10Cu
 #define T_PS_VIEW_HEIGHT          0x11Cu
 #define T_PS_WEAPON               0x2B4u
+// pm_flags: 0x800 while the controls are frozen (seen in a bot's player state
+// through the countdown before a match, clear once it starts).
+#define T_PS_PM_FLAGS             0xCu
+#define T_PMF_FROZEN              0x800u
 // What the script's giveMaxAmmo (sub_8221CFB0, from the player method table at
 // 82028010) calls, in its order: the most rounds a player carries for a weapon,
 // the rounds he has outside the clip (the player state's fifteen {ammo type,

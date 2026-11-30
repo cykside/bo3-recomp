@@ -207,6 +207,14 @@ namespace
         Vec progressFrom;
         int32_t nextProgress = 0;
         int jump = 0;
+        Vec footing[4];             // where it last walked freely, newest first, sampled once a second
+        int footings = 0;
+        int32_t noJumpUntil = 0;    // after it was put back: the jump is what wedged it
+        Vec sample;
+        int32_t nextSample = 0;
+        Vec stillAt;                // where it has not moved from, since stillSince
+        int32_t stillSince = 0;
+        int pressed = 0;            // frames since then it pressed to move
     };
 
     // Server thread only.
@@ -451,6 +459,7 @@ namespace
         void Think(int slot, Bot& bot);
         void Fight(int slot, Bot& bot, const Skill& skill, const Vec& eye, uint32_t& buttons, int& forward, int& right);
         void Wander(int slot, Bot& bot, const Vec& origin, uint32_t& buttons, int& forward);
+        void Unwedge(int slot, Bot& bot, const Vec& origin, bool moving);
         int FindTarget(int slot, Bot& bot, const Skill& skill, const Vec& eye, uint32_t team);
         void Frame();
     };
@@ -740,7 +749,7 @@ namespace
             if (bot.nextProgress != 0 && dx * dx + dy * dy < 24.0f * 24.0f) {
                 bot.course = Wrap(bot.course + Random(70.0f, 290.0f));
                 bot.courseUntil = time + Random(700, 1500);
-                bot.jump = 2;
+                if (time >= bot.noJumpUntil) bot.jump = 2;
             }
             bot.progressFrom = origin;
             bot.nextProgress = time + 600;
@@ -782,6 +791,63 @@ namespace
         if (bot.reload) { bot.reload = false; buttons |= kButtonUseReload; }
     }
 
+    // A bot that jumps out of a tight spot can end up wedged in the world's
+    // collision: in the air at the top of the jump, no velocity, and not a unit
+    // of movement whatever it presses, until it is killed (seen on Dome, Seatown
+    // and Terminal, for minutes). So a bot that has not moved at all for three
+    // seconds, a third of which it pressed to move, is put back where it walked
+    // freely, 64 units or more away when it has been that far, and goes another
+    // way without jumping for five seconds: put back right beside the spot, it
+    // jumped into it again.
+    void Server::Unwedge(int slot, Bot& bot, const Vec& origin, bool moving)
+    {
+        const auto apart = [](const Vec& a, const Vec& b) {
+            const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+            return dx * dx + dy * dy + dz * dz;
+        };
+        if (time >= bot.nextSample) {
+            bot.nextSample = time + 1000;
+            if (apart(origin, bot.sample) > 24.0f * 24.0f) {
+                std::copy_backward(bot.footing, bot.footing + std::size(bot.footing) - 1, bot.footing + std::size(bot.footing));
+                bot.footing[0] = bot.sample;
+                bot.footings = std::min(bot.footings + 1, int(std::size(bot.footing)));
+            }
+            bot.sample = origin;
+        }
+        bool held = false;
+#ifdef T_PS_PM_FLAGS
+        // Held by the game (the countdown before a match): not wedged.
+        held = (U32(GameClient(slot) + T_PS_PM_FLAGS) & T_PMF_FROZEN) != 0;
+#endif
+        if (held || apart(origin, bot.stillAt) > 0.5f * 0.5f) {
+            bot.stillAt = origin;
+            bot.stillSince = time;
+            bot.pressed = 0;
+            return;
+        }
+        if (moving) ++bot.pressed;
+        if (time - bot.stillSince < 3000 || bot.pressed < 1000 / kFrame || bot.footings == 0) return;
+        int back = bot.footings - 1;
+        for (int i = 0; i < bot.footings; ++i)
+            if (apart(origin, bot.footing[i]) > 64.0f * 64.0f) { back = i; break; }
+        const Vec to = bot.footing[back];
+        if (apart(origin, to) < 1.0f) return;
+        LOGI("bots: %s was wedged at %.0f %.0f %.0f for %d s, back to %.0f %.0f %.0f", Name(slot), origin.x, origin.y, origin.z,
+             (time - bot.stillSince) / 1000, to.x, to.y, to.z);
+        PutVector(GameClient(slot) + T_PS_ORIGIN, to);
+        bot.stillAt = bot.sample = to;
+        bot.stillSince = time;
+        bot.pressed = 0;
+        // The newer ones led into the spot.
+        std::copy(bot.footing + back, bot.footing + bot.footings, bot.footing);
+        bot.footings -= back;
+        bot.course = Wrap(bot.course + Random(90.0f, 270.0f));
+        bot.courseUntil = time + 1500;
+        bot.nextProgress = 0;
+        bot.jump = 0;
+        bot.noJumpUntil = time + 5000;
+    }
+
     void Server::Think(int slot, Bot& bot)
     {
         const uint32_t client = Client(slot);
@@ -815,6 +881,12 @@ namespace
                 bot.nextProgress = 0;
                 bot.courseUntil = 0;
                 bot.trailCount = 0;
+                bot.sample = bot.stillAt = bot.footing[0] = Vector(game + T_PS_ORIGIN);
+                bot.footings = 1;
+                bot.noJumpUntil = 0;
+                bot.nextSample = time + 1000;
+                bot.stillSince = time;
+                bot.pressed = 0;
             }
             const Vec origin = Vector(game + T_PS_ORIGIN);
             Vec eye = origin;
@@ -853,6 +925,7 @@ namespace
 
             if (bot.target >= 0) Fight(slot, bot, skill, eye, buttons, forward, right);
             else Wander(slot, bot, origin, buttons, forward);
+            Unwedge(slot, bot, origin, forward != 0 || right != 0 || (buttons & kButtonJump));
 
             if (Traced() && time % 5000 == 0)
                 LOGI("bots: %s at %.0f %.0f %.0f, yaw %.0f, %s%s", Name(slot), origin.x, origin.y, origin.z, bot.yaw,
