@@ -8,6 +8,8 @@
 // runtime uses (crash.cpp).
 #include "unwind_guard.h"
 
+#include <unwind.h>
+
 #include <atomic>
 #include <csignal>
 #include <cstdio>
@@ -228,6 +230,111 @@ namespace
         g_stop = true;
         pthread_join(worker, nullptr);
     }
+
+    // The stall dump's ordinary case: a walk that does not fault gives under
+    // the guard the very stack the unwinder gives without it, from a plain
+    // call and from SIGUSR1 on another thread, as platform::PrintBacktrace
+    // walks it (_Unwind_Backtrace).
+    struct Taken
+    {
+        void* at[64];
+        volatile int n = 0;
+    };
+
+    _Unwind_Reason_Code Take(_Unwind_Context* context, void* argument)
+    {
+        auto* taken = static_cast<Taken*>(argument);
+        const uintptr_t pc = _Unwind_GetIP(context);
+        if (!pc) return _URC_NO_REASON;
+        const int n = taken->n;
+        if (n >= 64) return _URC_END_OF_STACK;
+        taken->at[n] = reinterpret_cast<void*>(pc);
+        taken->n = n + 1;
+        return _URC_NO_REASON;
+    }
+
+    struct Walks
+    {
+        Taken plain, guarded;
+        bool whole = false;
+    };
+
+    [[gnu::noinline]] void WalkBoth(Walks& walks)
+    {
+        _Unwind_Backtrace(&Take, &walks.plain);
+        walks.whole = unwind_guard::Run([&] { _Unwind_Backtrace(&Take, &walks.guarded); });
+    }
+
+    // Frames below WalkBoth that the walks must both have.
+    [[gnu::noinline]] int Chain(int depth, Walks& walks)
+    {
+        if (depth == 0) WalkBoth(walks);
+        else Chain(depth - 1, walks);
+        asm volatile("" ::: "memory");   // no tail call: each level keeps its frame
+        return depth;
+    }
+
+    void TheSameStack(const Walks& walks, int chain, const std::string& where)
+    {
+        const int p = walks.plain.n, g = walks.guarded.n;
+        Check(walks.whole, where + ": the guarded walk ran to its end");
+        // WalkBoth, the chain's levels, and whatever called them.
+        Check(p >= chain + 2, where + ": the plain walk has the chain (" + std::to_string(p) + " frames)");
+        // The guard's own frames (Run, the lambda) are on top, or inlined.
+        Check(g >= p, where + ": the guarded walk has no fewer frames (" + std::to_string(g) + " against " +
+                          std::to_string(p) + ")");
+        if (g < p || p < 2) return;
+        bool same = true;
+        for (int i = 1; i < p; i++) same = same && walks.plain.at[i] == walks.guarded.at[g - p + i];
+        Check(same, where + ": below WalkBoth the two walks are the same frames");
+    }
+
+    void AWholeWalkIsTheSameStackAsWithoutTheGuard()
+    {
+        Walks walks;
+        Chain(6, walks);
+        TheSameStack(walks, 6, "a plain call");
+    }
+
+    Walks g_signalWalks;
+    std::atomic<bool> g_signalWalked{ false };
+    std::atomic<bool> g_chainGo{ false };
+
+    void WalkFromSignal(int)
+    {
+        WalkBoth(g_signalWalks);
+        g_signalWalked = true;
+    }
+
+    [[gnu::noinline]] int Waiting(int depth)
+    {
+        if (depth == 0) { while (!g_signalWalked.load()) g_chainGo = true; }
+        else Waiting(depth - 1);
+        asm volatile("" ::: "memory");
+        return depth;
+    }
+
+    void* Waits(void*)
+    {
+        Waiting(4);
+        return nullptr;
+    }
+
+    void AWholeWalkFromSigusr1IsTheSameStack()
+    {
+        struct sigaction dump {};
+        dump.sa_handler = WalkFromSignal;
+        dump.sa_flags = SA_RESTART;
+        sigemptyset(&dump.sa_mask);
+        sigaction(SIGUSR1, &dump, nullptr);
+        pthread_t waiter;
+        pthread_create(&waiter, nullptr, Waits, nullptr);
+        while (!g_chainGo.load()) usleep(1000);
+        pthread_kill(waiter, SIGUSR1);
+        pthread_join(waiter, nullptr);
+        // Through the signal frame into Waiting's four levels and the thread's start.
+        TheSameStack(g_signalWalks, 4, "from SIGUSR1");
+    }
 }
 
 int main()
@@ -247,6 +354,8 @@ int main()
     AFaultOutsideAWalkIsTheHandlers();
     AFaultInAnInnerWalkEndsThatOneOnly();
     AThreadsDumpFromSigusr1Survives();
+    AWholeWalkIsTheSameStackAsWithoutTheGuard();
+    AWholeWalkFromSigusr1IsTheSameStack();
 
     if (g_failures)
     {
