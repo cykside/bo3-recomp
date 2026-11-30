@@ -153,9 +153,11 @@ more after the dropped write was narrowed to a menu's.
 
 Multiplayer and Exo Survival, the disc executable and title update 17
 (`runtime/aw_unlock_all.cpp`, rules in `runtime/aw_unlock_items.h`, on the
-branch `unlock-aw`). In memory: nothing is written to the stats or any file,
-so no backup is made and `0` shows normal progression again (a class that held
-an unearned item gets the title's own replacement, a Combat Knife for one).
+branch `unlock-aw`). The answers are given in memory and the stats are not
+rewritten. Turning the switch off: the title empties class slots that hold
+unearned items, so the runtime keeps two sets of custom classes
+(`saves/online/user/<xuid>/mpdata+classes`), one per setting, and puts back
+the set of the setting chosen; the Operator's gear is not kept apart.
 
 - Every row of `mp/unlocktable.csv` reads as unlocked: weapons, attachments,
   perks, Exo abilities, launchers, scorestreaks, wildcards, titles and icons;
@@ -170,10 +172,11 @@ an unearned item gets the title's own replacement, a Combat Knife for one).
   42) variant "Hardtip" chosen and carried in a private match; Riot started in
   Exo Survival; with `0`, "unlocked at level 42" and "Complete 50 more
   round(s) in Tier 1 maps".
-- Not done: camouflages (the disc's Create a Class has no entry for them that
-  was found), the update's menus were not paged through, two copies in one
-  match, phones. Exo Zombies' maps are gated by owning the packs, not by
-  progress. The Armory shows the first 84 items only.
+- Camouflages: all 32 of the title update's Personalize screen are open; the
+  disc build has no camouflage screen of its own.
+- Not done: two copies in one match, phones. Exo Zombies' maps are gated by
+  owning the map packs, not by progress. The disc's Armory shows 84 items by
+  its own menu (the update shows all).
 
 ## Black Ops III
 
