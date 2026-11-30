@@ -36,6 +36,44 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   the reports) ([android.md](docs/android.md#the-guided-setup-setupkt-setupactivitykt)).
 
 ### Fixed
+- **The renderer's thread reads far less texture memory again**
+  (`runtime/gpu/vulkan/texture_cache.cpp`). Two things. Since every
+  rewritten texture is read where a frame first binds it, the read of only
+  the pages written was never taken: the 2 MB model lighting volume was
+  read, swapped and staged whole every frame in every title (no run of the
+  release suite logged a part read). The bind's read now takes the written
+  pages' boxes, as a segment's end did (`MW2_TEXTURE_PARTS=0` reads whole).
+  And a fetch constant whose bytes an image is already held of, at another
+  address, takes that image instead of a second read, decode and upload: a
+  compacting image pool gives a texture a new address at every move
+  (`MW2_TEXTURE_SAME_BYTES=0` uploads as before). On the AYN Thor
+  (`visualqa.py suite <scenario> --frame-log`, the same `.vq` app with
+  `--switch MW2_TEXTURE_PARTS=0` and without, order alternated; frames a
+  second of play, seconds under 108 of the seconds played, the slowest
+  hundredth of the frame log's world frames, the renderer's thread; every
+  run PASS with the same notes both ways):
+
+  | | whole reads | part reads |
+  |---|---|---|
+  | Modern Warfare 2, S.S.D.D. | 114.2, 17 of 85, 40.3, 4.96 ms | 117.8, 1, 41.1, 4.09 ms |
+  | Modern Warfare 3, Black Tuesday | 114.1, 15 of 76, 31.3, 6.02 ms | 116.8, 2, 34.9, 4.59 ms |
+  | Call of Duty 4, The Bog | 118.0, 0 of 85, 38.6, 4.79 ms | 118.6, 0, 38.7, 3.44 ms |
+  | Advanced Warfare, Induction | 117.7, 1 of 140, 27.9, 4.36 ms | 117.8, 2, 28.8, 3.78 ms |
+
+  (3,700 to 14,000 part reads a run; the same-bytes rule was on in both
+  columns, 216 fetch constants in The Bog.)
+- **A thumb rolling off "down" onto "right" in the in-game menu changes no
+  setting** (`GameMenu.kt`, `MenuPush`). The Graphics page's rows wrap from
+  the last to Preset, where one step right of Automatic is Battery saver: 30
+  frames a second with the display in its 60 Hz mode. The Thor's owner's
+  video shows that in the Zombies menu: the focus runs down the page, lands
+  on Preset, which reads Battery saver, and goes back up; the game's counter
+  is at 30 and the Thor's own at 60 for 27 s until Preset is put back (his
+  log has the same `MW2_FPS_LIMIT=30`). That is what looked like a menu held
+  at 60: the same menu ran at 119 for 90 s here. That the step right was a
+  rolling thumb is read from the video, not known. A push across now counts
+  only while the pad points neither up nor down, hat, stick or keys
+  (`MenuPushTest`).
 - **A game played from its .iso file no longer loses the file and restarts
   itself without end.** On the owner's AYN Thor, a test build kept
   opening and closing. Its runs had no `MW2_DISC_IMAGE` and no `disc image:`
