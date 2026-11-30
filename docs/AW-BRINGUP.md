@@ -795,6 +795,72 @@ Start Game (the party's `go <map> <game type>` to every member).
   under Xbox LIVE lists its assault rifles without a padlock, and the
   campaign, which reads the same file, reaches its menu and New Game.
   `setup/setup.sh` builds for Android only and writes no such file.
+  **Everything, and on by default** (30 November; the file's opening
+  comment has the addresses' why). The switch is on unless it is `0`.
+  Three things are answered while the title runs and the rank and the
+  challenges are not written, so `0` shows what the player earned again:
+  the item check above (camouflages are rows of it); the
+  inventory of what a supply drop gave, which the service here keeps
+  none of and which is filled, once the title's fetch has ended, with
+  one of every weapon variant and piece of gear of `mp/statstable.csv`
+  (734 rows of the disc's 901, 1,163 of the update's 1,587; double XP and
+  the supply drop roll are left out, since owning one starts it); and
+  Exo Survival's table of the waves a tier of maps needs, which the
+  menus read as none. Seen on Windows under Xbox LIVE on the relay, from
+  profiles the run had just made (rank 1, no waves), disc executable:
+  the Armory full, Custom Outfit's Tops 51 pages long, the MK14 (level
+  42) with its eleven variants in Primary Weapons, "MK14 - Hardtip" put
+  in Custom 1 and carried in a private match on Retreat; Exo Survival's
+  Horizon to Riot "Unlocked" with Highest Wave Completed 0, and Riot
+  (tier 4) started. With `0` and the same profiles: "This item is
+  unlocked at level 42", padlocks on the perk and scorestreak slots,
+  "Complete 50 more round(s) in Tier 1 maps"; the title
+  itself had put a Combat Knife where the class held the variant, as it
+  does for any item a player may not carry.
+  **Camouflages, the update's menus, two copies, the classes when the
+  switch goes off** (30 November, later; `awmp17` unless said). Create a
+  Class has PERSONALIZE (Y) on a weapon: 32 camouflages, every row of
+  `mp/camotable.csv` that is not hidden, all "Completed" for a rank 1
+  profile; the last, a map pack's, was put on a Bal-27 and shows on the
+  class. The disc has no such screen: its Create a Class finds that the
+  weapon could be personalised and then adds no button
+  (`OnCacButtonOver`: the branch after `CanCustomizeWeapon` is empty; the
+  update's calls `AddCamoHelp`), so on the disc there is no camouflage to
+  unlock. Primary Weapons' six kinds list every weapon without a padlock,
+  the map packs' among them, and "M1 Irons - The Stranger" was chosen. The
+  Armory's All Loot is 89 pages, 1,068 items, paged to 43; the disc's is 7
+  pages, "0 free slots", by its own menu (`NumPages = 7`, twelve a page:
+  the 84 slots the Armory had before the update), not by anything here;
+  its Create a Class lists the variants all the same. Two copies through
+  the relay, both rank 1, one with the M1 Irons variant and one with "KF5
+  - Scout" and a camouflage: both chose Team Deathmatch in Find Match, one
+  found the other's lobby (`dw: the search found 1 sessions`), Terrace
+  loaded, each scoreboard lists both (Atlas and Sentinel) at the same
+  clock, each holds its weapon and fires it.
+  **Two sets of custom classes.** With `0` the title's menus go through
+  the classes when the player signs in (`ValidateEquippedLootItems`) and
+  empty each weapon slot that holds an item he has not earned, and write
+  that to his stats: seen, Custom 1's primary gone and the class at 9/13.
+  So the classes made with the switch on are kept beside the stats
+  (`saves/online/user/<xuid>/mpdata+classes`, 2,576 bytes; the twenty
+  classes are 2,560 bytes of the stats at 19,835 on the disc and 19,908
+  in the update, from the title's `mp/playerdata.def`) and put back
+  when the switch is on again, and the ones made with it off are kept
+  and put back the same way: a set for each setting. The first time the
+  switch is off the title still empties the slots of what becomes the
+  "off" set; that is its rule for a player without the items. Not kept
+  apart: the Operator's gear, which the same menu function sets back to
+  the default where a piece is not owned.
+  Seen (`awmp17`, one profile, three runs): `0`, Custom 1's primary
+  emptied; on, "M1 Irons - The Stranger" there again (`unlock: the custom
+  classes are the ones made with the switch on; the others are kept`);
+  `0`, the emptied class again. Not seen on the disc's executable, whose
+  stats differ only in where the classes are.
+  **Exo Zombies** (the update, Xbox LIVE, a profile with no rounds):
+  Private Match's Map Select lists Outbreak, Carrier and Descent, the maps
+  of the packs installed, with no padlock and nothing asked of the stats
+  but the personal bests: its maps are gated by owning a pack, not by
+  progress, so the switch has nothing to open there.
 
 ### Seen on Windows (RTX 5080, two copies on one PC, `MW2_NETWORK=lan`)
 
