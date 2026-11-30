@@ -42,7 +42,6 @@
 #include "console.h"
 #include "env.h"
 #include "log.h"
-#include "kernel/kernel.h"
 
 #include <atomic>
 #include <cstdint>
