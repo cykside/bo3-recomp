@@ -117,6 +117,10 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
     // push is one step and not one for every event it sends while held.
     private var pushedX = 0
     private var pushedY = 0
+    // The D-pad as keys: whether up or down is held, and whether the left or
+    // right now held began on its own (MenuPush).
+    private var rowKeysHeld = 0
+    private var acrossKeyCounts = false
 
     val isOpen: Boolean
         get() = scrim.parent != null
@@ -136,6 +140,8 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
                     .apply { marginStart = dp(18); topMargin = dp(40); bottomMargin = dp(10) },
             )
             host.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            // A key let go while the menu was shut never came here.
+            rowKeysHeld = 0
         }
         show(first, 0)
     }
@@ -285,10 +291,15 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
         // Held, a direction repeats; taking and going back do not.
         val first = down && event.repeatCount == 0
         when (event.keyCode) {
-            KeyEvent.KEYCODE_DPAD_UP -> if (down) move(0, -1)
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (down) move(0, 1)
-            KeyEvent.KEYCODE_DPAD_LEFT -> if (down) move(-1, 0)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) move(1, 0)
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+                val key = if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) 1 else 2
+                rowKeysHeld = if (down) rowKeysHeld or key else rowKeysHeld and key.inv()
+                if (down) move(0, if (key == 1) -1 else 1)
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (first) acrossKeyCounts = MenuPush.across(1, 0, rowKeysHeld) != 0
+                if (down && acrossKeyCounts) move(if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, 0)
+            }
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (first) take()
             KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> if (first) back()
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> if (first) close()
@@ -303,7 +314,8 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
         if (event.action != MotionEvent.ACTION_MOVE) return true
         val x = direction(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_X))
         val y = direction(event.getAxisValue(MotionEvent.AXIS_HAT_Y), event.getAxisValue(MotionEvent.AXIS_Y))
-        if (x != pushedX && x != 0) move(x, 0)
+        val across = MenuPush.across(x, pushedX, y)
+        if (across != 0) move(across, 0)
         if (y != pushedY && y != 0) move(0, y)
         pushedX = x
         pushedY = y
@@ -321,4 +333,22 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
             source and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
                 source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
     }
+}
+
+/**
+ * A push across a row, which changes its value at once: it counts only while
+ * the pad points neither up nor down. A thumb that rolls off "down" onto
+ * "right" is still choosing a row, and on the Graphics page, whose rows wrap
+ * from the last to Preset, that one stray step took Automatic to Battery
+ * saver: 30 frames a second, and the display in its 60 Hz mode, until the
+ * player found out why (an AYN Thor's owner, in the Zombies menu).
+ */
+internal object MenuPush {
+    /**
+     * The step a row's value takes: [x] is where the pad points across now
+     * (-1, 0, 1), [pushedX] where it pointed before, [rows] anything but zero
+     * while it points up or down as well. A push that began beside a row
+     * push is none when the row push ends either, since [pushedX] is then [x].
+     */
+    fun across(x: Int, pushedX: Int, rows: Int): Int = if (x != pushedX && rows == 0) x else 0
 }
