@@ -47,11 +47,29 @@ a challenge gave (`T_Unlock_InitRows` to `T_Unlock_GrantIcon` in
 and a title earned while the switch is on is still recorded. Prestige Mode and
 its shop are left as earned.
 
-Seen on Windows, a fresh profile, the switch unset: rank 1 with 0 XP shown in
-System Link, fifteen classes, a Barrett .50cal with every proficiency and
-attachment, and Gold selected in its camouflage list. Not seen in this round:
-the match (the run stopped in the renderer building pipelines while Seatown
-loaded), the switch at `0`, an existing profile, two copies in a match.
+Seen on Windows, fresh profiles (30 November 2026):
+
+- The switch unset, System Link: rank 1 with 0 XP shown, fifteen classes, a
+  Barrett .50cal with every proficiency and attachment and Gold chosen; a
+  Team Deathmatch on Seatown started and the player spawned with that gold
+  Barrett (the log's "a spawning player's class is checked against weapon
+  level 40").
+- `0`, the same build and map: Create a Class has its padlock at rank 1, the
+  match's class list offers the ready-made classes only, and the match plays.
+- Two copies through the public relay, the switch unset on both: an invited
+  private match on Seatown, both players on the scoreboard, the host with
+  the gold Barrett.
+
+A first map load on a build with no pipeline cache stops the picture for ten
+to forty seconds while the renderer builds pipelines; it does so with the
+switch at `0` too (the same stalls in both logs), so it is not the unlocks'.
+An invited copy that stalls so while its map loads is dropped by the host
+("Server Disconnected"); it joins once its cache has the map.
+
+**Not seen**: a profile with progress with the switch on and then off (the
+one made for it, a match against bots with `0`, has a win and ten minutes
+played but still rank 1 and 0 XP, and was not looked at again), the Callsign
+menus, Android.
 
 **Campaign and Special Ops** (`runtime/campaign_unlock_all.cpp`,
 `runtime/unlock_rows.cpp`; in memory, nothing written).
@@ -64,15 +82,31 @@ loaded), the switch at `0`, an existing profile, two copies in a match.
   level 50; the stats keep the real experience.
 - Rows of `sp/unlocktable.csv` and the profile's title and emblem bits read as
   unlocked, with the title's books kept honest as in the multiplayer.
+- The script reads the rank too: a Survival match works out what its
+  armouries sell from `getPlayerData("experience")`, and writes the
+  experience back as the match earns it. That read is raised the same way,
+  what it was raised by is remembered for the player, and a
+  `setPlayerData("experience", n)` has it taken off again before it reaches
+  the stats: they get what the player had plus what the match earned
+  (`T_Rank_Scr_GetPlayerData` to `T_Rank_ScrVm` in `runtime/title.h`).
 
-Seen on Windows, a fresh profile: with the first two only, twelve of the
-sixteen Survival maps read CLASSIFIED at level 1; with the rank read raised all
-sixteen are listed and Bakaara, the last, starts (`so_survival_mp_mogadishu`,
-wave 1). Not seen: the campaign's
-mission list and the Missions mode's list, the armouries inside a Survival
-match (the script reads the rank itself, and that read is not raised: raising
-it would have the script write the raised experience back), the switch at `0`,
-an existing profile, Special Ops over the relay.
+Seen on Windows, a fresh profile (30 November 2026): the campaign's Mission
+Select lists Act I to III and Act III's four missions; Special Ops' Missions
+lists all sixteen (two greyed: they need a second player) and Survival all
+sixteen maps at "Your Level: 50". Resistance played three times with the
+switch on (the log's "the script reads the experience as 2065400, the
+highest rank's; the stats say 0 and keep it"), then the same profile with
+`0`: Mission Select greyed out, twelve Survival maps CLASSIFIED, "Your
+Level: 1", and the trace's `getPlayerData(experience): the stats say 0`. So
+the raised number was not saved.
+
+**Not seen**: an armoury opened in a match (the player died in wave 1 each
+time, before reaching one, so what the raised rank changes there was not
+looked at; the script's `armory…` writes at the start of a match are the
+same with the switch on and off); the write of earned experience with the
+switch on (no experience was earned in those matches, so the rule that
+takes the raise off again has not run); a profile with real progress;
+Special Ops over the relay; Android.
 
 ## Modern Warfare 2
 
@@ -93,13 +127,28 @@ disc version, which is the one the apps carry). Every row of
 `isItemUnlocked`, with the title's books kept honest (`T_Unlock_InitRows`,
 `T_Unlock_MarkNew`, `T_Unlock_GrantCards`).
 
-Seen on Windows, a fresh profile, System Link, rank 1 (Private, 0 XP shown):
-Create a Class is open (the title's own answer for its row, `cac,feature,3`,
-is 0 in the trace), the AK-47 (rank 70) is chosen with a Red Dot Sight, and
-its camouflage list runs to Fall with no padlock. **Not seen**: a match with
-that class, the switch at `0`, an existing profile, the Callsign menus, the
-killstreaks' list, two copies in a match, the title update 6 build (it has
-no addresses and is in no app).
+Seen on Windows (30 November 2026), the disc version:
+
+- A fresh profile, rank 1 (Private, 0 XP shown): Create a Class is open (the
+  title's own answer for its row, `cac,feature,3`, is 0 in the trace), the
+  AK-47 (rank 70) with a Red Dot Sight and the Fall camouflage is the first
+  custom class, and a private Team Deathmatch on Afghan spawns the player
+  with it.
+- `0`, a fresh profile: Create a Class has its padlock, and a System Link
+  match on Afghan plays with the ready-made classes.
+- Two copies through the public relay, the switch unset on both: an invited
+  private match on Afghan, both players on the scoreboard, the host with
+  that AK-47. The invited copy has to have the map's pipelines in its cache
+  (as in Modern Warfare 3 above): without, it was dropped three times while
+  its picture stood still.
+- A profile that has played (two matches against bots with `0`: one win,
+  eight minutes, still rank 1 with 0 XP): after a session with the switch on
+  under Xbox LIVE, the stats file of its System Link account is the same
+  byte for byte. Xbox LIVE keeps its own file beside it.
+
+**Not seen**: a profile with rank or challenges earned, with the switch on
+and then off; the Callsign menus, the killstreaks' list, the title update 6
+build (it has no addresses and is in no app), Android.
 
 ## Call of Duty 4: Modern Warfare
 

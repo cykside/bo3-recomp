@@ -229,4 +229,107 @@ GUEST_HOOK(T_UI_GetPlayerData)
 }
 #endif
 
+#if defined(T_Rank_Scr_GetPlayerData) && defined(T_Rank_Scr_SetPlayerData) && defined(T_Rank_Scr_AddInt) \
+    && defined(T_Rank_Scr_GetString) && defined(T_Rank_ScrVm) && defined(T_StringTable_GetAsset) && defined(T_STR_RankTable)
+// Special Ops' script reads the rank as well: a Survival match opens its
+// three armouries and what each sells by the rank it works out from
+// getPlayerData("experience"), and writes the experience back as the match
+// earns it, setPlayerData("experience", what it read + what was earned). So
+// the read is raised to the highest rank's, what it was raised by is kept for
+// the player, and the write has it taken off again: the stats get what the
+// player had plus what the match earned, never the raised number. A write of
+// less than the raised number did not come from that read (experience only
+// grows) and goes through as it is, so nothing earned can be lowered.
+namespace
+{
+    // The script runs on one thread. Players are the script's entities 0..3.
+    constexpr uint32_t kPlayers = 4;
+    int32_t g_lift[kPlayers]{};      // what a player's last read of the experience was raised by
+    int32_t g_had[kPlayers]{};       // what the stats said at that read
+    int32_t* g_reading = nullptr;    // the read in progress is one of those
+
+    // The script's call: its arguments' count at +0x18 of the VM's state, the
+    // first argument's slot at +0x10 and each next one 8 bytes below, a slot
+    // {value, type} with type 2 a string and 6 an integer.
+    uint32_t ArgumentCount(uint8_t* base) { return PPC_LOAD_U32(T_Rank_ScrVm + 0x18); }
+    uint32_t ArgumentSlot(uint8_t* base, uint32_t index) { return PPC_LOAD_U32(T_Rank_ScrVm + 0x10) - index * 8; }
+
+    // The first argument when it is a string, on a frame of its own below the hook's.
+    const char* FirstName(PPCContext& ctx, uint8_t* base)
+    {
+        if (!ArgumentCount(base) || PPC_LOAD_U32(ArgumentSlot(base, 0) + 4) != 2) return nullptr;
+        const PPCContext saved = ctx;
+        ctx.r1.u64 = saved.r1.u32 - 0x100;
+        ctx.r3.u64 = 0;
+        GUEST_FUNC(T_Rank_Scr_GetString)(ctx, base);
+        const uint32_t text = ctx.r3.u32;
+        ctx = saved;
+        return text ? reinterpret_cast<const char*>(base + text) : nullptr;
+    }
+}
+
+// (the player's entity reference = r3, its number in the top 16 bits; the path is the script call's arguments)
+GUEST_HOOK(T_Rank_Scr_GetPlayerData)
+{
+    const uint32_t player = ctx.r3.u32 >> 16;
+    const char* name = FirstName(ctx, base);
+    if (unlock::Trace() && name && unlock::FirstTime(std::string("script get ") + name))
+        LOGI("unlock: trace the script's getPlayerData(%s%s)", name, ArgumentCount(base) > 1 ? ", ..." : "");
+    if (UnlockAll() && player < kPlayers && name && ArgumentCount(base) == 1 && !strcasecmp(name, "experience"))
+        g_reading = &g_lift[player];
+    GUEST_ORIG(T_Rank_Scr_GetPlayerData)(ctx, base);
+    g_reading = nullptr;
+}
+
+// (value = r3)
+GUEST_HOOK(T_Rank_Scr_AddInt)
+{
+    if (int32_t* lift = g_reading) {
+        g_reading = nullptr;
+        const int32_t earned = ctx.r3.s32;
+        const int32_t top = TopRankExperience(ctx, base);
+        *lift = earned < top ? top - earned : 0;
+        g_had[lift - g_lift] = earned;
+        if (*lift) {
+            if (unlock::FirstTime("script experience raised"))
+                LOGI("unlock: the script reads the experience as %d, the highest rank's; the stats say %d and keep it", top, earned);
+            ctx.r3.s64 = top;
+        }
+    }
+    GUEST_ORIG(T_Rank_Scr_AddInt)(ctx, base);
+}
+
+// (the player's entity reference = r3; the path and then the value are the script call's arguments)
+GUEST_HOOK(T_Rank_Scr_SetPlayerData)
+{
+    const uint32_t player = ctx.r3.u32 >> 16;
+    const char* name = FirstName(ctx, base);
+    if (unlock::Trace() && name) {
+        // The last argument is the value; its number when it is an integer.
+        const uint32_t last = ArgumentSlot(base, ArgumentCount(base) - 1);
+        const std::string value = PPC_LOAD_U32(last + 4) == 6 ? std::to_string(int32_t(PPC_LOAD_U32(last))) : "(not a number)";
+        const bool told = !strncasecmp(name, "armory", 6) || !strcasecmp(name, "experience");
+        if (unlock::FirstTime(std::string("script set ") + name + (told ? " " + value : "")))
+            LOGI("unlock: trace the script's setPlayerData(%s%s) = %s", name, ArgumentCount(base) > 2 ? ", ..." : "", value.c_str());
+    }
+    const uint32_t slot = ArgumentSlot(base, 1);
+    if (UnlockAll() && player < kPlayers && g_lift[player] > 0 && name && ArgumentCount(base) == 2
+        && !strcasecmp(name, "experience") && PPC_LOAD_U32(slot + 4) == 6) {
+        const int32_t written = int32_t(PPC_LOAD_U32(slot));
+        const int32_t honest = written - g_lift[player];
+        if (honest < g_had[player]) { GUEST_ORIG(T_Rank_Scr_SetPlayerData)(ctx, base); return; }
+        static int32_t said = -1;
+        if (said != honest) {
+            said = honest;
+            LOGI("unlock: the script writes the experience %d; the stats get %d, what was earned", written, honest);
+        }
+        PPC_STORE_U32(slot, uint32_t(honest));
+        GUEST_ORIG(T_Rank_Scr_SetPlayerData)(ctx, base);
+        PPC_STORE_U32(slot, uint32_t(written));
+        return;
+    }
+    GUEST_ORIG(T_Rank_Scr_SetPlayerData)(ctx, base);
+}
+#endif
+
 #endif

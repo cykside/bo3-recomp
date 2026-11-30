@@ -1855,6 +1855,19 @@
 // rank table's name, which sub_82126810 loads.
 #define T_StringTable_GetAsset  822F13C8
 #define T_STR_RankTable         0x8200CA58u   // "sp/rankTable.csv"
+// The script's side of the same (unlock_rows.cpp): the player methods
+// getPlayerData and setPlayerData (the only code that names "GetPlayerData"
+// and "SetPlayerData" for sub_8221B7F8 and sub_8221B8F0, which read the path
+// from the call's arguments and the stats by sp/playerdata.def), the integer
+// a read hands back (sub_8221B7F8's case 3), the string of an argument
+// (sub_8221B660 reads the path's names with it) and the VM's state, whose
+// +0x10 is the first argument's slot and +0x18 the arguments' count
+// (sub_822B9898, the type of an argument, and sub_822B9A38, the count).
+#define T_Rank_Scr_GetPlayerData 82229F78   // (entity reference)
+#define T_Rank_Scr_SetPlayerData 8222A048   // (entity reference)
+#define T_Rank_Scr_AddInt        822B9A80   // (value)
+#define T_Rank_Scr_GetString     822B90D0   // (index) -> text
+#define T_Rank_ScrVm             0x83BA8D80u
 
 #elif defined(MW2_TITLE_MP) && !defined(MW2_VERSION_TU0)
 
