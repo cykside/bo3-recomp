@@ -243,6 +243,20 @@ if(NOT WIN32)
     add_test(NAME signal-forward COMMAND signal-forward-test)
 endif()
 
+# ---- a stack walk that faults -----------------------------------------------
+# A fault inside a walk of a thread's stack ends the walk, not the process
+# (runtime/unwind_guard.h): on a processor that traps a failed pointer
+# authentication, the unwinder's check of a stopped thread's return address
+# took SIGILL and MW3 died of the stall watch's diagnostic (case C0062).
+if(NOT WIN32)
+    add_executable(unwind-guard-test
+        "${CMAKE_CURRENT_SOURCE_DIR}/unwind_guard_test.cpp")
+    target_include_directories(unwind-guard-test PRIVATE "${MW2_RUNTIME}")
+    find_package(Threads REQUIRED)
+    target_link_libraries(unwind-guard-test PRIVATE Threads::Threads)
+    add_test(NAME unwind-guard COMMAND unwind-guard-test)
+endif()
+
 # ---- exit() by someone else -------------------------------------------------
 # Once armed, exit() from anywhere runs the report and ends the process with
 # the armed status, without the destructors registered before the latest arm

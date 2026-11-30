@@ -65,6 +65,7 @@ const char* crash::LastStep()
 #define MW2_LIBRARY_FILE "libmw2.so"
 #endif
 #include "signal_forward.h"
+#include "unwind_guard.h"
 #include <fcntl.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -225,6 +226,9 @@ namespace
         // page before it claims a fault, so asking it is safe.
         if (sig == SIGSEGV && gpu::watch::HandleFault(info->si_addr)) return;
         if (sig == SIGTRAP && watchpoint::HandleStep(uctx)) return;
+        // A thread's stack being written when the unwinder faulted: the walk
+        // ends there and the run goes on (unwind_guard.h, case C0062).
+        if (sig == SIGILL || sig == SIGSEGV || sig == SIGBUS) unwind_guard::Leave();
 
         uint8_t* base = guest::Base();
         void* addr = info->si_addr;

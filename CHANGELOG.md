@@ -18,6 +18,21 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   the reports) ([android.md](docs/android.md#the-guided-setup-setupkt-setupactivitykt)).
 
 ### Fixed
+- **A thread's stack that the unwinder cannot finish no longer ends the run
+  (C0062), untested on the phone.** A motorola XT2611-1 (Snapdragon SM8845,
+  Android 17) died twice of SIGILL (si_code 2, ILL_ILLOPN) in MW3 0.1.16 at
+  `libmw3.so+0x55604c`, the `autia1716` with which the NDK's libunwind checks
+  a frame's signed return address. It happened as level sp_intro loaded,
+  while the stall watch wrote every thread's stack from SIGUSR1. A processor
+  with FEAT_FPAC traps a check that fails; without it the walk goes on with
+  a bad address. The fault handler's own walk then took the same SIGILL with
+  SIGILL blocked, which killed the process before its report. A walk now runs
+  under `runtime/unwind_guard.h`: a SIGILL, SIGSEGV or SIGBUS inside it ends
+  the walk (the frames so far are printed, with a line saying it ended), and
+  the run goes on. Every title's runtime has it. Checked with
+  `unwind-guard-test` on the PC, and in qemu-aarch64 `-cpu max`, where the NDK
+  r28 libunwind re-checking an already-checked return address takes this
+  SIGILL at its `autia1716`.
 - **exit() from a driver or the title ends the run with a report instead of
   a crash in Android's audio library (C0057), untested on the phone.** A
   Retroid Pocket 4 Pro (Mali-G77, Android 13) on its own Vulkan driver died
