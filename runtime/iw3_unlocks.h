@@ -39,13 +39,28 @@ namespace iw3unlocks
         return value;
     }
 
-    // Whether a write is a menu taking the "new" mark off an item that is in
-    // truth still locked: the one write that would keep it unlocked with the
-    // switch off. The rank script unlocks with a 2.
-    constexpr bool WriteWouldUnlock(int32_t index, uint32_t stored, uint32_t value)
+    // A menu's writes of the stats, one after another, and which of them is
+    // dropped: the one that would keep a locked item unlocked with the switch
+    // off. A menu takes the "new" mark off an item it shows by writing 1 over
+    // the 2 the rank script unlocked it with; shown a locked one, it would
+    // write that 1 over a 0. The menus write twice, the stat without its
+    // "new" bit and then the 1: the first is 0 over the 2 of an item the
+    // player has, and the 1 that follows it is the player's own.
+    struct MenuWrites
     {
-        return IsMark(index) && stored == 0 && value == 1;
-    }
+        // The mark a menu has just written 0 over an unlocked value of.
+        int32_t cleared = -1;
+
+        constexpr void Forget() { cleared = -1; }
+
+        // Whether the write of `value` over `stored` is dropped.
+        constexpr bool Drops(int32_t index, uint32_t stored, uint32_t value)
+        {
+            const bool wasCleared = cleared == index;
+            cleared = IsMark(index) && stored != 0 && value == 0 ? index : -1;
+            return IsMark(index) && stored == 0 && value == 1 && !wasCleared;
+        }
+    };
 
     // A dvar of the profile that a menu reads, and the least it is answered
     // with: a number to reach, and bits to have.

@@ -44,16 +44,43 @@ int main()
     // ---- the one write that is dropped --------------------------------------
     // A menu takes the "new" mark off what it shows: 1 over the 2 of an item
     // the player unlocked goes through, 1 over the 0 of a locked one does not.
-    assert(WriteWouldUnlock(260, 0, 1));
-    assert(WriteWouldUnlock(165, 0, 1));
-    assert(!WriteWouldUnlock(260, 2, 1));
-    assert(!WriteWouldUnlock(260, 1, 1));
-    // The rank script's unlock (a 2) and every other stat go through.
-    assert(!WriteWouldUnlock(260, 0, 2));
-    assert(!WriteWouldUnlock(165, 0, 2));
-    assert(!WriteWouldUnlock(200, 0, 1));
-    assert(!WriteWouldUnlock(201, 0, 1));
-    assert(!WriteWouldUnlock(3020, 0, 1));
+    {
+        MenuWrites menu;
+        assert(menu.Drops(260, 0, 1));
+        assert(menu.Drops(165, 0, 1));
+        assert(menu.Drops(165, 0, 1));   // and not the second time either
+        assert(!menu.Drops(260, 2, 1));
+        assert(!menu.Drops(260, 1, 1));
+        // The rank script's unlock (a 2) and every other stat go through.
+        assert(!menu.Drops(260, 0, 2));
+        assert(!menu.Drops(165, 0, 2));
+        assert(!menu.Drops(200, 0, 1));
+        assert(!menu.Drops(201, 0, 1));
+        assert(!menu.Drops(3020, 0, 1));
+    }
+    // The menus write twice, the stat without its "new" bit and then 1. An
+    // item the player unlocked (2) is left seen (1), not locked.
+    {
+        MenuWrites menu;
+        assert(!menu.Drops(187, 2, 0));
+        assert(!menu.Drops(187, 0, 1));
+        // One already seen: 1 and 1.
+        assert(!menu.Drops(182, 1, 1));
+        assert(!menu.Drops(182, 1, 1));
+        // A locked one: its 0 is what it holds, and the 1 is dropped.
+        assert(!menu.Drops(186, 0, 0));
+        assert(menu.Drops(186, 0, 1));
+        // The 0 over one item says nothing of another, nor of a later write
+        // of the same one once another write, or the title's own, came between.
+        assert(!menu.Drops(187, 2, 0));
+        assert(menu.Drops(186, 0, 1));
+        assert(!menu.Drops(187, 2, 0));
+        assert(!menu.Drops(201, 0, 5));
+        assert(menu.Drops(187, 0, 1));
+        assert(!menu.Drops(187, 2, 0));
+        menu.Forget();
+        assert(menu.Drops(187, 0, 1));
+    }
 
     // ---- the campaign's dvars ----------------------------------------------
     assert(AnswerDvar(kCod4Campaign, "mis_01", 0) == 20);

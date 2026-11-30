@@ -101,6 +101,9 @@ namespace
 
     // How many of the title's own writers of progress are running here.
     thread_local int t_progressWrites = 0;
+
+    // The menus' writes on this thread, as far as they decide the next.
+    thread_local iw3unlocks::MenuWrites t_menuWrites;
 }
 
 GUEST_HOOK(T_UI_RunOperator)
@@ -144,16 +147,20 @@ GUEST_HOOK(T_CG_ServerCommand)
 // A menu that shows a perk or a feature takes its "new" mark off by writing
 // 1 over the 2 the rank script put there. Shown one that is still locked, it
 // would write that 1 over a 0, and the item would stay unlocked with the
-// switch off: that one write of a menu's is dropped.
+// switch off: that one write of a menu's is dropped (iw3unlocks::MenuWrites).
 GUEST_HOOK(T_UI_StatWrite)
 {
     const uint32_t controller = ctx.r3.u32, value = ctx.r5.u32;
     const int32_t index = ctx.r4.s32;
     if (unlock::Trace() && (iw3unlocks::IsMark(index) || iw3unlocks::IsWeapon(index)))
         LOGI("unlock: stat %d is written 0x%X%s", index, value, t_progressWrites ? "" : " by a menu");
-    if (value == 1 && iw3unlocks::IsMark(index) && !t_progressWrites && On()) {
+    if (t_progressWrites || !On()) {
+        t_menuWrites.Forget();
+    } else if (!iw3unlocks::IsMark(index)) {
+        t_menuWrites.Drops(index, 0, value);
+    } else {
         GUEST_ORIG(T_UI_StatRead)(ctx, base);
-        if (iw3unlocks::WriteWouldUnlock(index, ctx.r3.u32, value)) {
+        if (t_menuWrites.Drops(index, ctx.r3.u32, value)) {
             if (unlock::Trace() && unlock::FirstTime("write" + std::to_string(index)))
                 LOGI("unlock: stat %d is locked and a menu marks it seen; not written", index);
             return;
