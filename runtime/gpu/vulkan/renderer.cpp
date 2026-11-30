@@ -234,11 +234,13 @@ bool vk::renderer::Initialise()
             if (g.tightPasses)
                 LOGI("renderer: a pass loads and stores the part of its targets the draws reach (%s)",
                      asked ? "MW2_TIGHT_PASSES" : "a Mali");
-            const char* const untested = env::Text("MW2_UNTESTED_PROGRAMS");
-            g.untestedPrograms = untested ? env::Flag("MW2_UNTESTED_PROGRAMS") : properties.vendorID == kArm;
+            // Off unless asked, a Mali included: on the K56 it left Call of
+            // Duty 4's The Bog black behind the grass along the horizon,
+            // where the sky and the far town show without it.
+            g.untestedPrograms = env::Flag("MW2_UNTESTED_PROGRAMS");
             if (g.untestedPrograms)
-                LOGI("renderer: a draw with the alpha test off uses its pixel program built without the test (%s)",
-                     untested ? "MW2_UNTESTED_PROGRAMS" : "a Mali");
+                LOGI("renderer: a draw with the alpha test off uses its pixel program built without the test"
+                     " (MW2_UNTESTED_PROGRAMS)");
             const char* const stays = env::Text("MW2_DEPTH_ONLY_STAYS");
             g.depthOnlyStays = stays ? env::Flag("MW2_DEPTH_ONLY_STAYS") : properties.vendorID == kArm;
             if (g.depthOnlyStays)

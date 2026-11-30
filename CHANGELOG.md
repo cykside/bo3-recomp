@@ -29,14 +29,17 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   rows of them, and a resolve's clear is of those rows (`MW2_TIGHT_PASSES`);
   a draw that writes no colour stays in the instance open over its depth
   surface (`MW2_DEPTH_ONLY_STAYS`: Modern Warfare 3 went from 27 instances a
-  frame over the scene's surfaces to 4); a draw with the alpha test off uses
-  its pixel program built without the test, so without a discard
-  (`MW2_UNTESTED_PROGRAMS`); and the scene may step down to 42% of its width
-  while the chip is half a frame and more behind at 58% (`MW2_SCENE_FLOOR`).
-  All four are a Mali's defaults and off elsewhere, where the modules and the
-  commands are what they were. Modern Warfare 3's Black Tuesday went from
-  7.6 to 11 frames a second there before the lower floor, Call of Duty 4's
-  The Bog from 15 to 18 with it ([switches.md](docs/switches.md)).
+  frame over the scene's surfaces to 4); and the scene may step down to 42%
+  of its width while the chip is half a frame and more behind at 58%
+  (`MW2_SCENE_FLOOR`). The three are a Mali's defaults and off elsewhere,
+  where the commands are what they were. A pixel program built without the
+  alpha test for draws with the test off (`MW2_UNTESTED_PROGRAMS=1`) is
+  there to be asked for and off everywhere: on the K56 it drew Call of Duty
+  4's The Bog black behind the grass along the horizon. Measured on the K56
+  at the level's opening view against the code before (three runs of the old
+  code each, two or three of this): Modern Warfare 3's Black Tuesday from 7.8
+  to 13.7 frames a second, Call of Duty 4's The Bog from 14.1 to 17.5
+  ([switches.md](docs/switches.md)).
 - **On a chip with two big cores the title's threads may use every core.**
   They were held to the two with the renderer's, which were both full while
   six little cores idled: the renderer's thread took 57 ms a frame in Call of

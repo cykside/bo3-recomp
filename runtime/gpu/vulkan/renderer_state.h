@@ -337,7 +337,8 @@ namespace vk::renderer::detail
         // A pixel program drawn with the alpha test off is the one built
         // without it (bindings::UntestedProgram): no discard, so the depth
         // is tested and written before the program runs and hidden pixels
-        // are not shaded. A Mali's default; MW2_UNTESTED_PROGRAMS=1 or 0 says.
+        // are not shaded. Off unless MW2_UNTESTED_PROGRAMS=1, a Mali
+        // included (renderer.cpp).
         bool untestedPrograms = false;
         // A draw that writes no colour stays in the open instance where its
         // depth surface is that instance's (renderer_draw.cpp), by the key
