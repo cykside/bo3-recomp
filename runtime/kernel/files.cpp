@@ -12,6 +12,7 @@
 // too, read-only, and read where it lies.
 #include <ppc_recomp_shared.h>
 #include "kernel.h"
+#include "dirty_disc.h"
 #include "objects.h"
 #include "volume.h"
 #include "../guest.h"
@@ -324,6 +325,18 @@ namespace
         return {};
     }
 
+    // A file the disc image's directory names and its end comes before: the
+    // copy was cut short of it, which is not the same as a file the disc has
+    // not (dirty_disc.h).
+    bool CutOffOnDisc(const Mount& at, const std::string& relative)
+    {
+        if (relative.empty()) return false;
+        if (at.volume && at.volume->CutOff(relative)) return true;
+        for (const auto& other : at.joined)
+            if (other->CutOff(relative)) return true;
+        return false;
+    }
+
 #ifdef AW_TITLE
     // Advanced Warfare in another language (docs/languages.md). The install
     // disc has nine languages' code_post_gfx, common, ui and soundfile1 (the
@@ -633,6 +646,7 @@ namespace
                 std::snprintf(detail, sizeof(detail),
                               " (device=%s, relative=%s, access=%08X, disposition=%u, options=%08X)",
                               device.c_str(), relative.c_str(), desiredAccess, disposition, options);
+                if (CutOffOnDisc(at, relative)) kernel::dirtydisc::NoteCutOff(relative);
                 NoteMissing(operation, guestPath, detail);
                 return X_STATUS_OBJECT_NAME_NOT_FOUND;
             }

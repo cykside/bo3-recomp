@@ -175,6 +175,16 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   progress on the setup's screen; the dirty-disc message says when an image
   was found identical, as the image is then not the cause
   ([android.md](docs/android.md#a-disc-read-error-dirty-disc)).
+- **A cut-short image is a dirty disc for Call of Duty 4 as well.** Its
+  engine does not ask the console for the error screen: a missing zone is
+  `Com_Error` ("Could not find zone"), the message is left as launch data
+  and the title starts its own executable again, which the app took for the
+  other executable and ran as a new run. That run, the newest in the log,
+  said nothing of the disc, and the screen stayed black. The image's reader
+  now keeps the files its directories name whose data lies past the end of
+  the copy (`Source::CutOff`, `ReadVolume::CutOff`); a title that is refused
+  one and then ends on an error this way gets the same line in the log and
+  its run ends, instead of starting again (`runtime/kernel/dirty_disc.h`).
 - **Rumble on the phone's vibrator follows the shot and holds through
   sustained fire (C0031).** The title sets the motors every frame. The app
   started a new 160 ms vibration for every change (24 for one M4 shot in

@@ -7,10 +7,12 @@
 #include "../log.h"
 #include "../crash.h"
 #include "../install/install.h"
+#include "dirty_disc.h"
 #include "../diagnostics.h"
 #include "../platform.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
@@ -201,6 +203,7 @@ PPC_FUNC(__imp__XamLoaderGetLaunchData)
     std::memcpy(GuestPtr<uint8_t>(ctx.r3.u32), data.data(), std::min<size_t>(data.size(), ctx.r4.u32));
     ctx.r3.u64 = X_ERROR_SUCCESS;
 }
+namespace { std::atomic<bool> g_launchLeftError{ false }; }   // the launch data the title left holds a message
 // (data, size)
 PPC_FUNC(__imp__XamLoaderSetLaunchData)
 {
@@ -216,6 +219,7 @@ PPC_FUNC(__imp__XamLoaderSetLaunchData)
     while (at < 16 && at < ctx.r4.u32 && !(data[at] >= 32 && data[at] < 127)) at++;
     for (uint32_t i = at; i < ctx.r4.u32 && i < at + 240 && data[i]; i++)
         text += (data[i] >= 32 && data[i] < 127) ? char(data[i]) : '?';
+    g_launchLeftError = !text.empty();
     if (!text.empty())
     {
         LOGW("XamLoaderSetLaunchData: %u bytes, text \"%s\"", ctx.r4.u32, text.c_str());
@@ -245,6 +249,11 @@ PPC_FUNC(__imp__XamLoaderLaunchTitle)
         if (const size_t slash = name.find_last_of("\\/:"); slash != std::string::npos) name.erase(0, slash + 1);
         for (char& c : name) c = char(std::tolower(uint8_t(c)));
         LOGI("XamLoaderLaunchTitle: %s (flags %X)", path, ctx.r4.u32);
+        // An error the title ended on, after it was refused a file its disc
+        // image was cut short of, is a dirty disc: said, and not started
+        // again (the app would take it for the other executable and the next
+        // run, the newest in the log, would not tell of it).
+        if (kernel::dirtydisc::OnRestart(g_launchLeftError)) EndTitle("the title left for the dashboard");
         install::SetNextTitle(name);
         EndTitle("the title started its other executable");
     }

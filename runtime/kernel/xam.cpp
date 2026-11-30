@@ -8,6 +8,7 @@
 #include <ppc_recomp_shared.h>
 #include "kernel.h"
 #include "objects.h"
+#include "dirty_disc.h"
 #include "voice.h"
 #include "../guest.h"
 #include "../log.h"
@@ -404,7 +405,7 @@ PPC_FUNC(__imp__XamShowFriendsUI)
 PPC_FUNC(__imp__XamShowGamerCardUIForXUID) { ctx.r3.u64 = X_ERROR_SUCCESS; }
 PPC_FUNC(__imp__XamShowDirtyDiscErrorUI)
 {
-    LOGE("the title reported a dirty disc and asked for the error UI");
+    dirtydisc::TitleAsked();   // logs the line the launcher looks for
     ctx.r3.u64 = X_ERROR_SUCCESS;
 }
 

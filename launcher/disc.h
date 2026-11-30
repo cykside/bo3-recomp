@@ -49,6 +49,13 @@ namespace install
         // Warfare's install disc, which lie where a console's hard disk has
         // them (content/0000000000000000/<title>/00000002/).
         virtual const std::vector<File>& DeepFiles() const = 0;
+        // The files the image's directories name that are in none of the
+        // lists above because their data does not lie inside the image: it
+        // was cut short. Each by its path below the root ("<folder>/<file>");
+        // a folder whose own table is cut off by its path and a slash
+        // ("snd/"), which stands for everything in it. Empty for a folder,
+        // and for an image that is whole.
+        virtual const std::vector<std::string>& CutOff() const = 0;
         // Reads `size` bytes of `file` from `offset` into `out`.
         virtual bool Read(const File& file, uint64_t offset, void* out, size_t size) = 0;
 

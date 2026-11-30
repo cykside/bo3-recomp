@@ -10,6 +10,7 @@
 #include "runtime/online/service.h"
 #include "runtime/presence.h"
 #include "runtime/signin.h"
+#include "runtime/kernel/dirty_disc.h"
 #include "runtime/kernel/objects.h"
 
 #ifdef NDEBUG
@@ -286,7 +287,13 @@ namespace
         assert(Call(__imp__XamShowSigninUI, 1, 0) == X_ERROR_SUCCESS && g_signinAsked == signin + 1);
         assert(Call(__imp__XamShowFriendsUI, 0) == X_ERROR_SUCCESS && g_friendsAsked == friends + 1);
         assert(Call(__imp__XamShowMessageBoxUIEx) == X_ERROR_NOT_FOUND);
-        assert(Call(__imp__XamShowDirtyDiscErrorUI) == X_ERROR_SUCCESS);   // it is reported, not acted on
+        // It is reported, not acted on, and the run is not told of a second
+        // time when it then ends on an error (kernel/dirty_disc.h).
+        dirtydisc::Reset();
+        dirtydisc::NoteCutOff("scoutsniper.ff");
+        assert(Call(__imp__XamShowDirtyDiscErrorUI) == X_ERROR_SUCCESS);
+        assert(!dirtydisc::OnRestart(true));
+        dirtydisc::Reset();
     }
 
     // ---- notifications ------------------------------------------------------------------

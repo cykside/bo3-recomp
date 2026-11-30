@@ -6,6 +6,7 @@
 #include "tests/fake_guest.h"
 #include "tests/fake_crash.h"
 #include "runtime/kernel/objects.h"
+#include "runtime/kernel/dirty_disc.h"
 #include "runtime/kernel/volume.h"
 #include "runtime/install/crypto.h"
 #include "runtime/movie_trace.h"
@@ -692,6 +693,51 @@ int main()
         }
         close(held);
         assert(Slurp(imageFile) == image);
+
+        // The same image cut short (a copy that was not finished): its
+        // directory still names the file whose data is past the end, and
+        // that one is told from a file the disc does not have. Asked for and
+        // then ended on an error, the title's run is a dirty disc; asked for
+        // a file the disc never had, it is not.
+        {
+            const fs::path cutFile = base / "cut.iso";
+            { std::ofstream(cutFile, std::ios::binary) << image.substr(0, 46 * kSector); }
+            assert(MountDisc(cutFile.string(), error) && Disc());
+            assert(Disc()->Find("highmip\\tex.hi") == nullptr && Disc()->CutOff("HighMip\\Tex.hi"));
+            assert(Disc()->Find("common.ff") != nullptr && !Disc()->CutOff("common.ff"));
+            assert(!Disc()->CutOff("absent.ff") && !Disc()->CutOff(""));
+
+            dirtydisc::Reset();
+            assert(Open("D:\\absent.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+            assert(!dirtydisc::OnRestart(true));
+            assert(Open("D:\\highmip\\tex.hi") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+            assert(!dirtydisc::OnRestart(false));   // it left no error: a start of the other executable
+            assert(dirtydisc::OnRestart(true));
+            assert(!dirtydisc::OnRestart(true));    // said once
+            dirtydisc::Reset();
+
+            // A folder whose own table lies past the end (its entry moved
+            // there): everything it holds is cut off, at any depth.
+            const fs::path cutFolder = base / "cut-folder.iso";
+            {
+                std::string moved = image.substr(0, 46 * kSector);
+                const size_t folderEntry = 33 * kSector + 24;   // "highmip", after "Common.ff"
+                for (int i = 0; i < 4; i++) moved[folderEntry + 4 + i] = char(50 >> (8 * i));
+                std::ofstream(cutFolder, std::ios::binary) << moved;
+            }
+            assert(MountDisc(cutFolder.string(), error) && Disc());
+            assert(Disc()->CutOff("HighMip\\Tex.hi") && Disc()->CutOff("highmip\\deeper\\any.bin"));
+            assert(!Disc()->CutOff("common.ff") && !Disc()->CutOff("absent.ff") && !Disc()->CutOff("highmip"));
+            assert(Open("D:\\highmip\\deeper\\any.bin") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+            assert(dirtydisc::OnRestart(true));
+            dirtydisc::Reset();
+
+            // A whole image never says it.
+            assert(MountDisc(imageFile.string(), error) && Disc());
+            assert(!Disc()->CutOff("highmip\\tex.hi") && Disc()->Find("highmip\\tex.hi") != nullptr);
+            assert(Open("D:\\absent.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+            assert(!dirtydisc::OnRestart(true));
+        }
     }
 
 #ifdef AW_TITLE
