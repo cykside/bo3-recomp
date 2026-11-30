@@ -219,6 +219,8 @@
         <item>Aus</item>
     </string-array>
     <string name="sun_shadows_hint">Die Schatten der Sonne kosten ein Fünftel eines Frames oder mehr. Auto zeigt sie, wenn eine halbe Minute Spielzeit die Bildrate mit Reserve gehalten hat; An behält sie bei niedrigerer Bildrate; Aus zeichnet sie nie.</string>
+    <string name="small_gpu">Modus für kleine Grafikchips: %1$s</string>
+    <string name="small_gpu_hint">Für Handys und Handhelds mit kleinem Grafikchip. Das Spiel zeichnet ein kleineres Bild, Menüs und HUD eingeschlossen, und der Bildschirm vergrößert es: weicher und schneller. Auto schaltet es bei einem Mali-Chip mit einem oder zwei Kernen ein. Es gilt ab dem nächsten Start des Spiels.</string>
     <string name="sharpening">Schärfe: %1$d%%</string>
     <string name="sharpening_off">Schärfe: aus</string>
     <string name="sharpening_hint">Schärft das Bild beim Hochskalieren auf den Bildschirm und holt so einen Teil der dabei verlorenen Details zurück; 80 bis 100% ist am nächsten an einem Bild in nativer Bildschirmgröße. Das Spiel wird dann unabhängig von der Auflösungsskalierung in voller Bildschirmauflösung angezeigt. Es kostet den Grafikchip pro Frame eine drittel bis halbe Millisekunde: ein paar Bilder pro Sekunde, wenn der Chip schon am Limit ist.</string>

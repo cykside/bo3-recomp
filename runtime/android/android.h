@@ -296,6 +296,11 @@ namespace android::perf
     // titles that take another size (render_size.cpp). Everything else a
     // device is given follows what it is measured to sustain (adaptive.h).
     bool Adreno6xx();
+    // The shader cores of the Mali the kernel's driver names ("Mali-G57 1
+    // cores r0p1 0x9091" in its gpuinfo), or 0 where there is no Mali or
+    // the kernel does not say. Known before Vulkan is, as the Adreno's
+    // model: the title is told its sizes by it (render_size.cpp).
+    uint32_t MaliCores();
     // The Adreno's clock now as a share of its fastest (587 of 670 MHz is
     // 0.88): its governor lowers the clock while the chip has time in hand,
     // so a frame's time on the chip is that much longer than it need be.

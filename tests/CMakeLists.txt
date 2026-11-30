@@ -164,6 +164,13 @@ add_executable(untested-program-test
 target_include_directories(untested-program-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME untested-program COMMAND untested-program-test)
 
+add_executable(relaxed-pixels-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/relaxed_pixels_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(relaxed-pixels-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME relaxed-pixels COMMAND relaxed-pixels-test)
+
 # ---- a NaN vertex position is clipped where asked --------------------------
 # A title computes a NaN position to throw a vertex away; a Mali's compiler at
 # r32p1 aborts the process on the constant NaN it folds to (aw-recomp #2).

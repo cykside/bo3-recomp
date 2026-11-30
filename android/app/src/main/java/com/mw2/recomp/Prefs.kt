@@ -231,6 +231,17 @@ class Prefs(context: Context) {
         get() = store.getInt(KEY_SUN_SHADOWS, 0).coerceIn(0, 2)
         set(value) = custom().putInt(KEY_SUN_SHADOWS, value.coerceIn(0, 2)).apply()
 
+    /**
+     * The settings a small graphics chip is given (MW2_SMALL_GPU): a smaller
+     * frame for the game, its menus and HUD included, and what goes with it
+     * (runtime/render_size.h). 0 leaves it to the runtime, which takes a
+     * Mali of one or two shader cores for one, 1 is on and 2 off. No preset
+     * sets it: it is the chip's, not the picture's.
+     */
+    var smallGpu: Int
+        get() = store.getInt(KEY_SMALL_GPU, 0).coerceIn(0, 2)
+        set(value) = store.edit().putInt(KEY_SMALL_GPU, value.coerceIn(0, 2)).apply()
+
     // ---- the presets --------------------------------------------------------
 
     /**
@@ -1003,6 +1014,7 @@ class Prefs(context: Context) {
         private const val KEY_LIVE_SIGN_IN = "liveSignIn"
         private const val KEY_FPS_LIMIT = "fpsLimit"
         private const val KEY_SUN_SHADOWS = "sunShadows"
+        private const val KEY_SMALL_GPU = "smallGpu"
         /** The frame-rate limits a player is offered, where the screen has a mode that fast (fpsLimits). */
         val FPS_LIMITS = listOf(30, 60, 90, 120)
         private const val KEY_RESOLUTION = "resolutionScale"

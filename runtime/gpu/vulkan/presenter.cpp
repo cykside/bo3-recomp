@@ -627,6 +627,39 @@ namespace
                                          caps.minImageExtent.height, caps.maxImageExtent.height);
         }
         if (!g.extent.width || !g.extent.height) return false;   // minimised: nothing to make
+#ifdef MW2_ANDROID
+        // On a Mali (MW2_WINDOW_FRAME=0|1 for any chip) the swapchain's
+        // images are the title's frame's size at the window's shape, not the
+        // window's size: the frame is copied in pixel for pixel, and the
+        // compositor's scaler makes it the window's size as it does any
+        // buffer of another size. The copy stretched to a 1344x756 window
+        // took a Mali-G57 with one shader core 3 ms of every frame.
+        {
+            constexpr uint32_t kArm = 0x13B5;
+            VkPhysicalDeviceProperties device{};
+            vkGetPhysicalDeviceProperties(g.physical, &device);
+            const char* const asked = env::Text("MW2_WINDOW_FRAME");
+            if (asked ? env::Flag("MW2_WINDOW_FRAME") : device.vendorID == kArm)
+            {
+                const render::Size frame = render::Frame();
+                const uint32_t scale = uint32_t(std::clamp<uint64_t>(env::Number("MW2_SCALE", 1), 1, 3));
+                uint32_t width = frame.width * scale, height = frame.height * scale;
+                if (uint64_t(g.extent.width) * height > uint64_t(g.extent.height) * width)
+                    width = uint32_t(uint64_t(height) * g.extent.width / g.extent.height);
+                else
+                    height = uint32_t(uint64_t(width) * g.extent.height / g.extent.width);
+                const VkExtent2D window = g.extent;
+                g.extent.width = std::clamp(width, caps.minImageExtent.width, caps.maxImageExtent.width);
+                g.extent.height = std::clamp(height, caps.minImageExtent.height, caps.maxImageExtent.height);
+                static bool told = false;
+                if (!told)
+                    LOGI("vulkan: the swapchain is the frame's size, %ux%u, and the compositor scales it to the"
+                         " %ux%u window (%s)", g.extent.width, g.extent.height, window.width, window.height,
+                         asked ? "MW2_WINDOW_FRAME" : "a Mali");
+                told = true;
+            }
+        }
+#endif
 
         uint32_t formatCount = 0;
         vkGetPhysicalDeviceSurfaceFormatsKHR(g.physical, g.surface, &formatCount, nullptr);

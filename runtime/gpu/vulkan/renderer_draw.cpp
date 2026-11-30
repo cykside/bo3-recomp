@@ -568,6 +568,14 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             pixelName = name;
         }
     }
+    // A vertex program that samples a texture: barriers name its stage from
+    // here on (State::readStages).
+    if (vertex->translation.textureMask && g.readStages != kShaderStages)
+    {
+        g.readStages = kShaderStages;
+        vk::textures::ReadBy(g.readStages);
+        LOGI("renderer: a vertex program samples a texture; barriers name the vertex stage too from here on");
+    }
     // A program that discards nothing of its own, drawn with the alpha test
     // off or `always` (or in depth-only mode, where the test is not run), is
     // drawn with the one built without the test (bindings::UntestedProgram)

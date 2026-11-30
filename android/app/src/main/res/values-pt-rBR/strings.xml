@@ -219,6 +219,8 @@
         <item>Desligadas</item>
     </string-array>
     <string name="sun_shadows_hint">As sombras do sol custam um quinto ou mais de cada quadro. O Automático as mantém onde meio minuto de jogo sustentou o FPS com folga; Ligado as mantém com FPS menor; Desligado nunca as desenha.</string>
+    <string name="small_gpu">Modo de chip gráfico pequeno: %1$s</string>
+    <string name="small_gpu_hint">Para celulares e portáteis com um chip gráfico pequeno. O jogo desenha uma imagem menor, com os menus e o HUD, e a tela a amplia: mais suave e mais rápida. Auto ativa com um chip Mali de um ou dois núcleos. Vale a partir da próxima vez que o jogo iniciar.</string>
     <string name="sharpening">Nitidez: %1$d%%</string>
     <string name="sharpening_off">Nitidez: desativada</string>
     <string name="sharpening_hint">Deixa a imagem mais nítida ao ampliá-la para a tela, recuperando parte do detalhe que a ampliação borra; com 80 a 100% isso fica mais próximo de uma imagem desenhada no tamanho real da tela. O jogo passa a ser exibido na resolução total da tela, seja qual for a escala de resolução. Custa de um terço a meio milissegundo do chip gráfico por quadro: alguns quadros por segundo quando o chip já está no limite.</string>

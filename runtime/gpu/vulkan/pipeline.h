@@ -145,6 +145,10 @@ namespace vk::pipeline
     // the constant NaN a title's discarded vertex folds to (aw-recomp #2),
     // and as MW2_FINITE_POSITION=0|1 says, either way, anywhere.
     bool     FinitePosition();
+    // Whether pixel shaders' colour arithmetic is marked RelaxedPrecision
+    // (shader::Translate's relaxed): as MW2_RELAXED_PIXELS=0|1 says; off
+    // without it.
+    bool     RelaxedPixels();
     // Whether a sampler may be made with the mirror-once address mode
     // (VK_KHR_sampler_mirror_clamp_to_edge).
     bool     MirrorClampToEdge();

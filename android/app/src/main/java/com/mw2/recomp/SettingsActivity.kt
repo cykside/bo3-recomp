@@ -115,7 +115,7 @@ class SettingsActivity : AppCompatActivity() {
         prefs = Prefs(this)
         colorValues(
             R.id.resolution_label, R.id.render_scale_label, R.id.detail_label, R.id.fps_limit_label,
-            R.id.sun_shadows_label, R.id.scene_label, R.id.driver_label, R.id.fov_label, R.id.texture_label,
+            R.id.sun_shadows_label, R.id.small_gpu_label, R.id.scene_label, R.id.driver_label, R.id.fov_label, R.id.texture_label,
             R.id.touch_look_label, R.id.touch_look_vertical_label, R.id.touch_look_aiming_label, R.id.gyro_label,
             R.id.gyro_sensitivity_label, R.id.bot_count_label, R.id.bot_skill_label,
             R.id.match_gravity_label, R.id.match_speed_label, R.id.match_jump_label,
@@ -663,6 +663,17 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        // Auto, on, off: the sun's shadows' three words.
+        val smallGpuLabel: TextView = findViewById(R.id.small_gpu_label)
+        val smallGpu: SeekBar = findViewById(R.id.small_gpu)
+        smallGpu.max = shadowChoices.size - 1
+        smallGpu.setOnSeekBarChangeListener(object : Simple() {
+            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                smallGpuLabel.text = getString(R.string.small_gpu, shadowChoices[value])
+                if (fromUser) prefs.smallGpu = value
+            }
+        })
+
         val renderScaleLabel: TextView = findViewById(R.id.render_scale_label)
         val renderScale: SeekBar = findViewById(R.id.render_scale)
         renderScale.max = 2 // 0 = 1x, 1 = 2x, 2 = 3x
@@ -741,6 +752,11 @@ class SettingsActivity : AppCompatActivity() {
         shadows.progress = prefs.sunShadows
         findViewById<TextView>(R.id.sun_shadows_label).text =
             getString(R.string.sun_shadows, resources.getStringArray(R.array.sun_shadows_choices)[shadows.progress])
+
+        val smallGpu: SeekBar = findViewById(R.id.small_gpu)
+        smallGpu.progress = prefs.smallGpu
+        findViewById<TextView>(R.id.small_gpu_label).text =
+            getString(R.string.small_gpu, resources.getStringArray(R.array.sun_shadows_choices)[smallGpu.progress])
 
         val renderScale: SeekBar = findViewById(R.id.render_scale)
         renderScale.progress = (prefs.renderScale - 1).coerceIn(0, 2)

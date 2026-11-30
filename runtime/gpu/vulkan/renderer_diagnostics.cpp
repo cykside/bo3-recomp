@@ -110,7 +110,7 @@ namespace vk::renderer::detail
                          VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT };
         // A resolve: its copy's write was made visible to the shaders already.
         case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:
-            return { 0, VK_ACCESS_SHADER_READ_BIT, kShaderStages };
+            return { 0, VK_ACCESS_SHADER_READ_BIT, ReadStages() };
         // The frame's own copies and the display table's pass left it here.
         default:
             return { VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT,

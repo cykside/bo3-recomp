@@ -219,6 +219,8 @@
         <item>Disattivate</item>
     </string-array>
     <string name="sun_shadows_hint">Le ombre proiettate dal sole costano un quinto o più di un fotogramma. Auto le mostra dove mezzo minuto di gioco ha mantenuto il frame rate con margine; Attivato le mantiene con un frame rate più basso; Disattivato non le disegna mai.</string>
+    <string name="small_gpu">Modalità chip grafico piccolo: %1$s</string>
+    <string name="small_gpu_hint">Per telefoni e console portatili con un chip grafico piccolo. Il gioco disegna un\'immagine più piccola, menu e HUD compresi, e lo schermo la ingrandisce: più morbida e più veloce. Auto la attiva con un chip Mali a uno o due core. Ha effetto al prossimo avvio del gioco.</string>
     <string name="sharpening">Nitidezza: %1$d%%</string>
     <string name="sharpening_off">Nitidezza: disattivata</string>
     <string name="sharpening_hint">Rende più nitida l\'immagine mentre viene ingrandita sullo schermo, recuperando parte dei dettagli che l\'ingrandimento sfoca; tra 80 e 100% il risultato è il più vicino a un\'immagine disegnata alla dimensione dello schermo. Il gioco viene poi mostrato alla piena risoluzione dello schermo, qualunque sia la scala di risoluzione. Costa da un terzo a mezzo millisecondo del chip grafico per fotogramma: qualche fotogramma al secondo se il chip è già al limite.</string>

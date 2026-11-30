@@ -219,6 +219,8 @@
         <item>Desactivadas</item>
     </string-array>
     <string name="sun_shadows_hint">Las sombras del sol cuestan una quinta parte o más de cada fotograma. Auto las muestra donde medio minuto de juego mantuvo los FPS con margen; Activado las mantiene con menos FPS; Desactivado nunca las dibuja.</string>
+    <string name="small_gpu">Modo para chip gráfico pequeño: %1$s</string>
+    <string name="small_gpu_hint">Para teléfonos y consolas portátiles con un chip gráfico pequeño. El juego dibuja una imagen más pequeña, con sus menús y su HUD, y la pantalla la amplía: más suave y más rápida. Auto lo activa con un chip Mali de uno o dos núcleos. Se aplica la próxima vez que se inicie el juego.</string>
     <string name="sharpening">Nitidez: %1$d%%</string>
     <string name="sharpening_off">Nitidez: desactivada</string>
     <string name="sharpening_hint">Enfoca la imagen al ampliarla a la pantalla, lo que recupera parte del detalle que la ampliación difumina; entre 80 y 100% imita mejor una imagen dibujada al tamaño real de la pantalla. El juego se muestra entonces a la resolución completa de la pantalla, diga lo que diga la escala de resolución. Cuesta entre un tercio y medio milisegundo del chip gráfico por fotograma: unos pocos FPS donde el chip ya está al límite.</string>

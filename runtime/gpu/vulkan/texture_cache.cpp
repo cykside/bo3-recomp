@@ -47,6 +47,7 @@ bool  vk::textures::Readback(uint64_t, std::vector<uint8_t>&, const char** error
 }
 uint64_t vk::textures::NoteDrawnInWorld(uint64_t id) { return id; }
 void vk::textures::NewFrame() {}
+void vk::textures::ReadBy(uint32_t) {}
 void vk::textures::Report() {}
 void* vk::textures::EndSegment() { return nullptr; }
 void* vk::textures::EndSubmission() { return nullptr; }
@@ -648,13 +649,16 @@ namespace
         staging = StagingBuffer{};
     }
 
+    // The stages that sample a texture, for the barriers either side of a
+    // copy into one (vk::textures::ReadBy).
+    std::atomic<uint32_t> g_readers{ VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT };
+
     // The copy and the barriers either side of it. The image's earlier
     // contents are not kept, but its earlier readers -- a submission still
     // running, or the draws of this one before it -- are waited for.
     void RecordCopy(VkCommandBuffer cmd, Image& image, VkBuffer source, VkDeviceSize offset)
     {
-        constexpr VkPipelineStageFlags kShaders =
-            VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        const VkPipelineStageFlags kShaders = g_readers.load(std::memory_order_relaxed);
         vk::util::Barrier(cmd, image.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
                           kShaders, VK_PIPELINE_STAGE_TRANSFER_BIT);
@@ -743,8 +747,7 @@ namespace
                          const std::vector<gpu::TextureBox>& boxes,
                          const std::vector<size_t>& offsets)
     {
-        constexpr VkPipelineStageFlags kShaders =
-            VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        const VkPipelineStageFlags kShaders = g_readers.load(std::memory_order_relaxed);
         vk::util::Barrier(cmd, image.image, VK_IMAGE_ASPECT_COLOR_BIT,
                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
@@ -2924,5 +2927,7 @@ void vk::textures::Report()
         LOGI("textures: %llu binds painted magenta (MW2_MARK_EMPTY)",
              (unsigned long long)g.markedEmpty);
 }
+
+void vk::textures::ReadBy(uint32_t stages) { g_readers.store(stages, std::memory_order_relaxed); }
 
 #endif  // MW2_HAVE_VULKAN

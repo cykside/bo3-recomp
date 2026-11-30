@@ -345,6 +345,19 @@ namespace vk::renderer::detail
         // of the colour surface open. A Mali's default;
         // MW2_DEPTH_ONLY_STAYS=1 or 0 says.
         bool depthOnlyStays = false;
+        // The frame reaches the image the window is shown through the
+        // display's colour table in one rendering instance
+        // (vk::display::Draw), not a copy and a compute pass over it: a
+        // Mali's default, MW2_FRAME_DRAWN=0|1 for any chip.
+        bool frameDrawn = false;
+        // The stages a barrier names for what shaders sample (ReadStages):
+        // the vertex and the fragment stages, or on a Mali
+        // (MW2_FRAGMENT_READS=0|1 for any chip) the fragment stage alone
+        // until a vertex program that samples a texture is drawn with. A
+        // tiler shades a pass's vertices ahead of the fragments of the pass
+        // before, and a barrier that names the vertex stage makes it wait.
+        VkPipelineStageFlags readStages =
+            VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
         TargetKey currentColourKey;
         // MW2_SCALE: how many times wider and taller than the title's every
         // EDRAM surface and resolve copy is. The title is not told: a Target's
@@ -946,6 +959,8 @@ namespace vk::renderer::detail
     // A resolve is sampled by vertex programs as well as pixel ones.
     constexpr VkPipelineStageFlags kShaderStages =
         VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+    // Those, or the fragment stage alone (State::readStages).
+    inline VkPipelineStageFlags ReadStages() { return g.readStages; }
 
     // The title's pixels as an image's drawn at `scale` (State::scale).
     inline VkOffset2D Scaled(VkOffset2D at, uint32_t scale)

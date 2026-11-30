@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Writes the SPIR-V of the fixed shaders in runtime/gpu/vulkan/shaders as
 arrays of words: sharpen_shaders.inc, the two that sharpen the frame on its
-way to the window (runtime/gpu/vulkan/sharpen.cpp), and selftest_shaders.inc,
-the three of the driver self-test (runtime/gpu/vulkan/selftest.cpp).
+way to the window (runtime/gpu/vulkan/sharpen.cpp), selftest_shaders.inc,
+the three of the driver self-test (runtime/gpu/vulkan/selftest.cpp), and
+frame_table_shaders.inc, the one that draws the frame through the display's
+colour table (runtime/gpu/vulkan/display_table.cpp).
 
 The runtime writes its other SPIR-V itself (spirv.h), because those shaders
 are made while the title runs. These are fixed, and the fragment shader is a
@@ -37,6 +39,9 @@ OUTPUTS = [
         ("kSelfTestVertex", "selftest.vert"),
         ("kSelfTestFragment", "selftest.frag"),
         ("kSelfTestCompute", "selftest.comp"),
+    ]),
+    ("frame_table_shaders.inc", [
+        ("kFrameTableFragment", "frame_table.frag"),
     ]),
 ]
 

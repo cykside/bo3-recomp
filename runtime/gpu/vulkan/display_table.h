@@ -27,5 +27,18 @@ namespace vk::display
     // in on entry and is restored on exit.
     void Apply(void* image, uint32_t width, uint32_t height, int layout);
 
+    // The same picture another way, for a chip that draws by tiles (a Mali,
+    // renderer.cpp): the frame, sampled through the view `from` in
+    // SHADER_READ_ONLY layout, drawn through the table over the whole of
+    // `image` in one rendering instance, in place of a copy into it and the
+    // compute pass over the copy -- which took a Mali-G57 with one shader
+    // core 6 to 8 ms a frame. `image` needs COLOR_ATTACHMENT usage, may be in
+    // any layout and is left in TRANSFER_SRC. False, with nothing recorded,
+    // while the title has filled no table or where the device cannot.
+    bool Draw(void* from, void* image, uint32_t width, uint32_t height);
+    // Before the first frame, where Draw will be used: the table is made to
+    // be sampled.
+    void WillDraw();
+
     void Report();
 }

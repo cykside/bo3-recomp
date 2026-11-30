@@ -40,6 +40,29 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   code each, two or three of this): Modern Warfare 3's Black Tuesday from 7.8
   to 13.7 frames a second, Call of Duty 4's The Bog from 14.1 to 17.5
   ([switches.md](docs/switches.md)).
+- **A small Mali is given a smaller frame, and every Mali a shorter way to
+  the screen (measured on the K56).** The frame went to the window by a
+  copy, a compute pass over the copy for the display's colour table, and a
+  stretched copy into the swapchain: 6.4 to 7.9 ms and 3 ms of every frame
+  on the K56's one shader core, the time `MW2_TIME_PASSES` could not name.
+  On a Mali the frame is now drawn through the table into the window's
+  image in one rendering instance (`MW2_FRAME_DRAWN`, 1.9 ms), the swapchain
+  is the frame's size and the compositor scales it (`MW2_WINDOW_FRAME`), and
+  the barriers around what shaders sample name the fragment stage alone
+  until a vertex program samples a texture (`MW2_FRAGMENT_READS`). A Mali of
+  one or two shader cores, by the kernel's count, is drawn for as a small
+  chip (`MW2_SMALL_GPU`, and Small graphics chip mode in Settings: auto, on,
+  off, in 14 languages): Call of Duty 4, Modern Warfare 3 and Modern Warfare
+  2 draw a 960x540 frame, menus and HUD in it, and a 768x432 scene, so each
+  of the title's own full-screen passes is 56% of the pixels (Call of Duty
+  4's, three draws, went from 12.4 to 7.1 ms). `MW2_RENDER` takes a frame of
+  the console's shape in Call of Duty 4 and Modern Warfare 3 for it.
+  A Mali's pixel shaders read their draw's record as texels, as an Adreno's
+  under Turnip do (`MW2_PIXEL_TEXELS`: 5 ms of a 43 ms frame there).
+  `MW2_RELAXED_PIXELS=1` marks pixel programs' colour arithmetic
+  `RelaxedPrecision` and is off everywhere: it changed nothing the K56's
+  chip took. Elsewhere than on a Mali the commands, the shaders and the
+  swapchain are what they were ([switches.md](docs/switches.md)).
 - **On a chip with two big cores the title's threads may use every core.**
   They were held to the two with the renderer's, which were both full while
   six little cores idled: the renderer's thread took 57 ms a frame in Call of

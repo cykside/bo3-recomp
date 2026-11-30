@@ -128,7 +128,11 @@ namespace vk::renderer::detail
             constexpr uint32_t kArm = 0x13B5;
             VkPhysicalDeviceProperties device{};
             vkGetPhysicalDeviceProperties(g.physical, &device);
-            const uint64_t floor = env::Number("MW2_SCENE_FLOOR", device.vendorID == kArm ? 42 : 58);
+            // Not under a small chip's frame (render::kSmallFrame), whose
+            // scene is smaller to begin with: 58% of it is the pixels 42%
+            // of the console's is.
+            const uint64_t floor = env::Number("MW2_SCENE_FLOOR",
+                                               device.vendorID == kArm && frame != render::kSmallFrame ? 42 : 58);
             scene.levels = 1;
             while (scene.levels < State::Scene::kLevels &&
                    uint64_t(std::lround(State::Scene::kShares[scene.levels] * 100.0f)) >= floor)
