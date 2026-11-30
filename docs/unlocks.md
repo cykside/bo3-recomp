@@ -177,4 +177,18 @@ an unearned item gets the title's own replacement, a Combat Knife for one).
 
 ## Black Ops III
 
-*(from the branch of its title: unlock-treyarch)*
+`runtime/bo3_unlock_all.cpp` (on the branch `unlock-treyarch`). Multiplayer
+and Zombies: the title's one "is everything unlocked" answer (what it uses in
+Local play, where all was already open) is answered yes under Play Online
+too. Overlay only: stats and loadouts in the DemonWare stand-in are written
+by the title as always and never by the switch, so there is no backup; `0`
+with the same profile shows the padlocks and the token price again, tokens
+and rank unchanged. A class made with the switch on keeps its items when it
+is turned off; the title's own check then decides what a match gives.
+
+Seen at rank 1 with 1 unlock token: every weapon to the M8A7, every optic
+and attachment on a level 1 weapon, all 18 camouflages including Gold,
+Diamond and Dark Matter (applied), every scorestreak; two copies found each
+other in Team Deathmatch and both spawned, one with a Sheiva (a rank 37
+weapon). **Not seen**: the Zombies menus (weapon kits, GobbleGum) with the
+switch (the same hook, built, not run), calling cards, Android.
