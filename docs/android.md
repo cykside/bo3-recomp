@@ -916,6 +916,16 @@ a word, and players whose images were damaged, cut short or repacked by a
 download site (C0033, C0035, C0050, on four different chips) took it for the
 graphics driver.
 
+Call of Duty 4's engine fails differently: a file it is refused is a
+`Com_Error` ("Could not find zone"), whose message it leaves as launch data
+before it starts its own executable again, and the app started that as a new
+run (the newest in the log, with nothing about the disc). The runtime knows,
+from the image's directories, which files a cut-short copy names but has not
+the data of; when the title was refused one of those and then starts an
+executable having left an error message, the run logs `[E] the title reported
+a dirty disc: it ended on an error after asking for <file>, ...` and ends
+(`runtime/kernel/dirty_disc.h`) instead of starting again.
+
 **On the launcher** (`DirtyDisc.kt`). Each time the launcher comes back it
 reads the newest run in `game.log`; a run that logged the line is told of
 once (by its process id, `Prefs.dirtyDiscSeen`): the game could not read part

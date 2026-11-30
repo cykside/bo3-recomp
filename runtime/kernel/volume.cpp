@@ -180,6 +180,16 @@ const ReadVolume::Entry* ReadVolume::Find(const std::string& relative) const
     return it == entries_.end() ? nullptr : &it->second;
 }
 
+bool ReadVolume::CutOff(const std::string& relative) const
+{
+    if (cutOff_.empty()) return false;
+    const std::string key = Key(relative);
+    if (cutOff_.count(key)) return true;
+    for (size_t slash = key.find('\\'); slash != std::string::npos; slash = key.find('\\', slash + 1))
+        if (cutOff_.count(key.substr(0, slash + 1))) return true;
+    return false;
+}
+
 const std::vector<std::string>* ReadVolume::Children(const std::string& folder) const
 {
     const auto it = children_.find(Key(folder));
@@ -208,6 +218,9 @@ std::shared_ptr<ReadVolume> ReadVolume::OpenDisc(const std::string& source, std:
         folder.directory = true;
         volume->entries_.try_emplace(Key(file.name.substr(0, file.name.find('/'))), folder);
     }
+    // A folder's name ends in a slash: all it holds is cut off.
+    for (const std::string& name : listing->CutOff())
+        volume->cutOff_.insert(Key(name) + (name.back() == '/' ? "\\" : ""));
 #if defined(BO3_TITLE)
     // Black Ops III's disc keeps its sound banks two folders down
     // (snd\en\<bank>): the files further down are here too.

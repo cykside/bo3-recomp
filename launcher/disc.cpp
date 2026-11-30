@@ -75,6 +75,7 @@ namespace
         const std::vector<File>& Files() const override { return files_; }
         const std::vector<File>& FolderFiles() const override { return folderFiles_; }
         const std::vector<File>& DeepFiles() const override { return deepFiles_; }
+        const std::vector<std::string>& CutOff() const override { return cutOff_; }
 
         bool Read(const File& file, uint64_t offset, void* out, size_t size) override
         {
@@ -161,7 +162,15 @@ namespace
 
                 const uint64_t offset = base_ + uint64_t(Le32(e + 4)) * kSector;
                 const uint32_t size = Le32(e + 8);
-                if (offset > imageSize_ || size > imageSize_ - offset) continue;
+                if (offset > imageSize_ || size > imageSize_ - offset)
+                {
+                    // Named by the directory, its data past the image's end:
+                    // a copy cut short, not a file the disc never had. A
+                    // folder's table gone says so for everything in it,
+                    // by its name and a slash.
+                    cutOff_.push_back(folder + name + ((attributes & 0x10) ? "/" : ""));
+                    continue;
+                }
 
                 if (attributes & 0x10)   // a directory
                 {
@@ -178,6 +187,7 @@ namespace
         uint64_t base_ = 0;
         uint64_t imageSize_ = 0;
         std::vector<File> files_, folderFiles_, deepFiles_;
+        std::vector<std::string> cutOff_;
     };
 
     // A disc already extracted: the files at the top of the folder, and apart
@@ -212,6 +222,7 @@ namespace
         const std::vector<File>& Files() const override { return files_; }
         const std::vector<File>& FolderFiles() const override { return folderFiles_; }
         const std::vector<File>& DeepFiles() const override { return deepFiles_; }
+        const std::vector<std::string>& CutOff() const override { return none_; }
 
         bool Read(const File& file, uint64_t offset, void* out, size_t size) override
         {
@@ -229,6 +240,7 @@ namespace
     private:
         fs::path root_;
         std::vector<File> files_, folderFiles_, deepFiles_;
+        std::vector<std::string> none_;
         std::ifstream stream_;
         std::string open_;
     };

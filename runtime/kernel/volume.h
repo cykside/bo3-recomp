@@ -12,6 +12,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace kernel
@@ -69,6 +70,9 @@ namespace kernel
         // By the guest's path below the volume's root, in either case and
         // with either separator; null when it has no such file or folder.
         const Entry* Find(const std::string& relative) const;
+        // Whether the image's directory names a file of this path whose data
+        // lies past the image's end (an image cut short): Find has none of it.
+        bool CutOff(const std::string& relative) const;
         // The names of the files at the root.
         const std::vector<std::string>& RootFiles() const { return rootFiles_; }
         // What a package's folder holds, files and folders, by their names
@@ -102,6 +106,7 @@ namespace kernel
         uint64_t base_ = 0;             // where the volume starts in its file
         uint64_t size_ = 0;
         std::unordered_map<std::string, Entry> entries_;
+        std::unordered_set<std::string> cutOff_;
         std::vector<std::string> rootFiles_;
         std::unordered_map<std::string, std::vector<std::string>> children_;   // a package's, by the folder's key
         std::vector<std::string> folderFiles_;  // a package's other files, by their paths
