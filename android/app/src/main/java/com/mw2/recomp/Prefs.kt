@@ -179,7 +179,7 @@ class Prefs(context: Context) {
     /**
      * The frame-rate limits this screen is offered, slowest first
      * (FrameRates.limits): 30 and those faster it has a mode for, 20 and 25
-     * on a small chip where the screen shows them evenly, and the one saved
+     * on a small chip, and the one saved
      * where that is none of them (45, which an older version offered, or a
      * limit kept from another screen): the player's choice is shown as it
      * is and stays.
@@ -224,12 +224,12 @@ class Prefs(context: Context) {
     /**
      * The rates a run that follows the device may be held to, fastest first
      * (MW2_FPS_STEPS, FrameRates.steps): the cap it starts at, and under it
-     * every rate the screen has a mode for and the half of each, down to 30,
-     * and on a small chip the third of each, down to 20. Each is one the
-     * screen shows evenly, a frame for one of its blanks, two or three.
+     * every rate the screen has a mode for and the half of each, down to 30.
+     * Each is one the screen shows evenly, a frame for one of its blanks or
+     * for two.
      */
     val fpsSteps: List<Int>
-        get() = FrameRates.steps(displayModes, smallChip)
+        get() = FrameRates.steps(displayModes)
 
     /**
      * The sun's shadows (MW2_SHADOWS): 0 leaves the choice to the runtime,
