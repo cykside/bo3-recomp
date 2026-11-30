@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 2026112804,
+  "version": 2026112901,
   "about": "Graphics drivers the apps may fetch (docs/android.md, The driver catalog). Checked by tools/driver_catalog.py verify. Proprietary drivers are linked to, never carried or chosen automatically.",
   "drivers": [
     {
@@ -384,7 +384,31 @@
         }
       ],
       "rank": 10,
-      "note": "Experimental; never run by this project on a Mali.",
+      "note": "Experimental; never run by this project on a Mali. On a Galaxy A35 (Mali-G68, Android 17) it passed the app's test frame, then could not make a swapchain for the screen (MW2 0.1.14 log, mw2-recomp #2).",
+      "reports": []
+    },
+    {
+      "id": "panvk-kbase-27.0.0-r10-jimvulkan",
+      "name": "PanVK Mali 27.0.0 r10 (mali_kbase)",
+      "version": "Mesa 27.0.0-devel 58f2c55 (4 Nov 2026), out of tree",
+      "kind": "panvk",
+      "source": "JimVulkan/mali-panvk v1.6.0",
+      "url": "https://github.com/JimVulkan/mali-panvk/releases/download/v1.6.0/mali-panvk-27.0.0-devel-r10.zip",
+      "sha256": "7e97db4d79d81ec9461d1e0676b62a865561cb56e21c151693aa25ffbe749f1c",
+      "size": 4600283,
+      "library": "libvulkan_panfrost.so",
+      "licence": "MIT (Mesa); downloaded from its publisher",
+      "auto": false,
+      "minApi": 31,
+      "gpus": [
+        {
+          "vendor": "mali",
+          "from": 0,
+          "to": 9999
+        }
+      ],
+      "rank": 20,
+      "note": "Experimental; for a Mali whose own driver fails the app's test frame. On a Galaxy A35 (Mali-G68 MC5, Android 17) the phone's own driver (r38p1, Vulkan 1.3.219) failed it (white blended over red came out black) and this one passed it (PanVK 27.0.0-devel, Vulkan 1.4.363). Nobody has played a game on it: the passed test is all that is known (MW2 0.1.14 log, mw2-recomp #2).",
       "reports": []
     }
   ],

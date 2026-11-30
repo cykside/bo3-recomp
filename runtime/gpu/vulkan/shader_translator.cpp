@@ -54,14 +54,15 @@ namespace
         Translator(shader::Type type, const uint32_t* words, size_t count, bool scaled,
                    shader::PixelRecord record, shader::PixelConstants constants,
                    shader::VertexOrder order, shader::VertexArena arena, shader::PixelArena pixels,
-                   uint32_t readBack)
+                   uint32_t readBack, bool finitePosition)
             : m_type(type), m_words(words), m_count(count), m_scaled(scaled),
               m_waterfall(type == shader::Type::Pixel && record == shader::PixelRecord::Subgroup),
               m_uniformConstants(type == shader::Type::Pixel && constants == shader::PixelConstants::Uniform),
               m_exchange(order == shader::VertexOrder::Guest),
               m_texels(type == shader::Type::Vertex && arena == shader::VertexArena::Texels),
               m_pixelTexels(pixels == shader::PixelArena::Texels),
-              m_readBack(type == shader::Type::Pixel ? readBack : 0) {}
+              m_readBack(type == shader::Type::Pixel ? readBack : 0),
+              m_finitePosition(type == shader::Type::Vertex && finitePosition) {}
 
         shader::Translation Run();
 
@@ -173,6 +174,10 @@ namespace
         // The slots asked to undo the console's gamma curve
         // (shader::Translation::readBack, which has those of them sampled).
         uint32_t m_readBack;
+        // A vertex program's position is made finite before the window
+        // transform: any component a NaN, and the vertex is put far outside
+        // the clip volume (shader::Translate's finitePosition).
+        bool m_finitePosition;
 
         Module m_module;
         shader::Translation m_result;
@@ -3321,6 +3326,37 @@ namespace
                                       { Emit(Op::IAdd, m_uint, { m_record, m_module.ConstantU(bindings::kRecordNdc) }),
                                         m_module.ConstantU(2) }));
             Id value = Emit(Op::Load, m_float4, { m_position });
+            // A title computes a NaN position on purpose to throw a vertex
+            // away: 798D0AC0CE591FE9 (Modern Warfare 2, Advanced Warfare)
+            // sets r0.x to the largest float and exports the square root of
+            // its negative. Mesa folds that to a constant (nan, nan, nan, nan),
+            // and a Mali's compiler at r32p1 aborts the whole process on it
+            // (aw-recomp #2: "LLVM ERROR: Cannot select ... In function
+            // __start__position_shader"). There a NaN anywhere in the position
+            // becomes a vertex far outside the clip volume in x and y, which the
+            // transform below (a scale and an offset of a few units) does not
+            // bring back: the same vertex thrown away, as a value the compiler
+            // folds to finite constants. The test is on the bits, exponent all
+            // ones and a mantissa, so that no fast-math rule can take OpIsNan
+            // to false. Only where asked (vk::pipeline::FinitePosition, a Mali):
+            // everywhere else the module is as it was, word for word.
+            if (m_finitePosition)
+            {
+                const Id uint4 = m_module.Vector(m_uint, 4);
+                const auto splat = [&](uint32_t bits) {
+                    const Id c = m_module.ConstantU(bits);
+                    return Emit(Op::CompositeConstruct, uint4, { c, c, c, c });
+                };
+                const Id magnitude = Emit(Op::BitwiseAnd, uint4,
+                                          { Emit(Op::Bitcast, uint4, { value }), splat(0x7FFFFFFFu) });
+                const Id nan = Emit(Op::Any, m_bool,
+                                    { Emit(Op::UGreaterThan, m_bool4, { magnitude, splat(0x7F800000u) }) });
+                const Id away = m_module.ConstantF(1.0e30f);
+                const Id clipped = Emit(Op::CompositeConstruct, m_float4,
+                                        { away, away, m_module.ConstantF(0.0f), m_module.ConstantF(1.0f) });
+                value = Emit(Op::Select, m_float4,
+                             { Emit(Op::CompositeConstruct, m_bool4, { nan, nan, nan, nan }), clipped, value });
+            }
             Id w = Emit(Op::CompositeExtract, m_float, { value, 3 });
             auto term = [&](uint32_t component) {
                 return Glsl450(Glsl::Fma, m_float,
@@ -3387,9 +3423,11 @@ namespace
 
 shader::Translation shader::Translate(Type type, const uint32_t* words, size_t count,
                                       bool scaled, PixelRecord record, PixelConstants constants,
-                                      VertexOrder order, VertexArena arena, PixelArena pixels, uint32_t readBack)
+                                      VertexOrder order, VertexArena arena, PixelArena pixels, uint32_t readBack,
+                                      bool finitePosition)
 {
-    Translator translator(type, words, count, scaled, record, constants, order, arena, pixels, readBack);
+    Translator translator(type, words, count, scaled, record, constants, order, arena, pixels, readBack,
+                          finitePosition);
     return translator.Run();
 }
 

@@ -139,6 +139,12 @@ namespace vk::pipeline
     // Adreno under Turnip, and as MW2_PIXEL_TEXELS says where the device
     // has such views.
     bool     PixelTexels();
+    // Whether vertex shaders turn a position with a NaN in it into one far
+    // outside the clip volume (shader::Translate's finitePosition): by
+    // default on a Mali (vendor 0x13B5), whose compiler at r32p1 aborts on
+    // the constant NaN a title's discarded vertex folds to (aw-recomp #2),
+    // and as MW2_FINITE_POSITION=0|1 says, either way, anywhere.
+    bool     FinitePosition();
     // Whether a sampler may be made with the mirror-once address mode
     // (VK_KHR_sampler_mirror_clamp_to_edge).
     bool     MirrorClampToEdge();

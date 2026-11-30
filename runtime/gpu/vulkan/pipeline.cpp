@@ -37,6 +37,7 @@ bool     vk::pipeline::UniformPixelConstants() { return false; }
 bool     vk::pipeline::HostOrderVertices() { return false; }
 bool     vk::pipeline::VertexTexels() { return false; }
 bool     vk::pipeline::PixelTexels() { return false; }
+bool     vk::pipeline::FinitePosition() { return false; }
 void     vk::pipeline::ArenaHasShadow(bool) {}
 bool     vk::pipeline::MirrorClampToEdge() { return false; }
 void     vk::pipeline::NoteFallback(const char*) {}
@@ -152,6 +153,7 @@ namespace
         bool uniformPixelConstants = false;
         bool vertexTexels = false;
         bool pixelTexels = false;
+        bool finitePosition = false;
         bool arenaShadow = false;
         // VK_KHR_sampler_mirror_clamp_to_edge is enabled: without it a sampler
         // may not be made with that address mode.
@@ -685,6 +687,17 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
         indexing.pNext = &drawParameters;
         drawParameters.shaderDrawParameters = VK_TRUE;
     }
+    // A Mali's compiler (r32p1 on a Mali-G610) aborts the whole process on a
+    // vertex position that folds to a constant NaN, which a title computes
+    // on purpose to throw a vertex away (aw-recomp #2): there the vertex
+    // shaders make such a position a clipped one (shader::Translate's
+    // finitePosition). Nowhere else, so every other device compiles the
+    // modules it did; MW2_FINITE_POSITION=0|1 says otherwise, either way.
+    g.finitePosition = env::Text("MW2_FINITE_POSITION") ? env::Flag("MW2_FINITE_POSITION")
+                                                         : physicalProperties.vendorID == cache_rules::kArm;
+    if (g.finitePosition)
+        LOGI("vulkan: a vertex position with a NaN in it is clipped in the shader (%s)",
+             env::Text("MW2_FINITE_POSITION") ? "MW2_FINITE_POSITION" : "a Mali");
     // Turnip (Mesa's Adreno driver, the one players import on Snapdragon
     // handhelds) faulted in its shader compiler building graphics pipeline
     // libraries -- v27.0.0-R2 on the AYN Thor, twice, within a minute or two
@@ -1798,6 +1811,7 @@ bool     vk::pipeline::HostOrderVertices()
 void     vk::pipeline::ArenaHasShadow(bool has) { g.arenaShadow = has; }
 bool     vk::pipeline::VertexTexels() { return g.vertexTexels; }
 bool     vk::pipeline::PixelTexels() { return g.pixelTexels; }
+bool     vk::pipeline::FinitePosition() { return g.finitePosition; }
 bool     vk::pipeline::MirrorClampToEdge() { return g.mirrorClamp; }
 void     vk::pipeline::NoteFallback(const char* what)
 {
