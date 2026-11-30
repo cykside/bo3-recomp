@@ -39,7 +39,7 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   the .iso file". Unit tests cover writes from another process and the game
   folder check (`InstallPlaceTest`, `DiscRecoveryTest`).
 - **Building the game code on the phone works when the phone's language is
-  Arabic (C0069), untested on the phone.** A Galaxy S25 Ultra (SM-S938B,
+  Arabic (C0069).** A Galaxy S25 Ultra (SM-S938B,
   Android 17) in Arabic failed every build of Advanced Warfare 0.1.11 in
   XenonRecomp with `toml::v3::ex::parse_error: could not determine value
   type`. The jump tables the app adds to the switch-tables file
@@ -50,7 +50,10 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   report's times (`٢٦٫٠ s`) and the other text the app writes for programs
   (SHA-256 names, console folder names, the default player name's tag). The
   native side calls no `setlocale`. `MachineTextLocaleTest` writes each under
-  Arabic, Persian, Hindi (Devanagari) and German.
+  Arabic, Persian, Hindi (Devanagari) and German. On the Retroid Pocket
+  Flip 2 with the system language set to Arabic, an app built from this
+  change built both of Advanced Warfare's libraries from nothing in 711 s
+  (the four added tables say `r = 8`, `19`, `20`, `10`).
 - **A thread's stack that the unwinder cannot finish no longer ends the run
   (C0062), untested on the phone.** A motorola XT2611-1 (Snapdragon SM8845,
   Android 17) died twice of SIGILL (si_code 2, ILL_ILLOPN) in MW3 0.1.16 at
