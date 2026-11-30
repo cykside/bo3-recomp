@@ -185,8 +185,10 @@ This is a first release. What has **not** been shown:
   opens signed in to the project's server: **Multiplayer**, Public Match,
   Find Match and a playlist, or **Zombies**, Join Public Game, find the
   other players there; the playlists are this project's own, of the disc's
-  maps, and what you unlock is kept on your device. **Play Local** leads to
-  **Find LAN Game**, which lists the lobbies on your own network.
+  maps, and what you unlock is kept on your device. The **Store** has
+  nothing to sell and says so. **LAN** or **Off** under NETWORK in
+  Settings opens the game signed out. **Play Local** leads to **Find LAN
+  Game**, which lists the lobbies on your own network.
 - **Only two devices have run it.** Anything that is not a Snapdragon with an
   Adreno GPU may not start at all.
 

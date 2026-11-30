@@ -1629,11 +1629,16 @@ PPC_FUNC(__imp__XMsgCancelIORequest)
 }
 
 // Enumerators: the title asks XAM for a list -- content packages, Live's
-// title servers, friends -- by a handle it then pages through. Nothing here
-// has content or friends to list, so those enumerations end at once, which is
-// what the console answers for a player with no downloaded content. Live's
-// title servers are the one list with an entry: where MW3's multiplayer finds
-// its DemonWare lobby (online/demonware.h).
+// title servers, friends, the marketplace's offers -- by a handle it then
+// pages through. Nothing here has content or friends to list, so those
+// enumerations end at once, which is what the console answers for a player
+// with no downloaded content. Live's title servers are the one list with an
+// entry: where MW3's multiplayer finds its DemonWare lobby
+// (online/demonware.h). The marketplace has no offers here, and says so as a
+// catalog that answered with none: Black Ops III's Store takes the end of the
+// list a first page reports for the catalog not answering (826DB208, which
+// fails on any extended error) and showed "There was an error retrieving
+// Store items"; with an empty page it opens on no items.
 namespace
 {
     // The title reaches its private block through the enumerator object, whose
@@ -1641,7 +1646,7 @@ namespace
     // name it wants at +0x18 of what XamGetPrivateEnumStructureFromHandle
     // hands back, and goes on for the size it asked for.
     constexpr uint32_t kEnumeratorHeader = 0x18;
-    constexpr uint32_t kAppXLiveBaseEnumerators = 0xFC, kTitleServersOpen = 0x00058039;
+    constexpr uint32_t kAppXLiveBaseEnumerators = 0xFC, kTitleServersOpen = 0x00058039, kOffersOpen = 0x00058040;
     // XTITLE_SERVER_INFO { inaServer, dwFlags, szServerInfo[200] }
     constexpr uint32_t kTitleServerInfoSize = 0xD0, kTitleServerNameSize = 200;
     // After the name in that private block: a word, the size and then the
@@ -1654,6 +1659,7 @@ namespace
         uint32_t extra = 0;          // the object and the caller's private block after it
         uint32_t extraSize = 0;      // that block's size
         bool titleServers = false;   // XTitleServerCreateEnumerator's
+        bool offers = false;         // XMarketplaceCreateOfferEnumerator's
         bool listed = false;         // its one server was handed out
         bool downloaded = false;     // XContentCreateEnumerator's, for downloadable content
         size_t next = 0;             // the first package it has not handed out
@@ -1708,8 +1714,11 @@ namespace
 // (user, app, openMessage, closeMessage, extraSize, itemCount, flags, handleOut)
 PPC_FUNC(__imp__XamCreateEnumeratorHandle)
 {
-    const bool titleServers = ctx.r4.u32 == kAppXLiveBaseEnumerators && ctx.r5.u32 == kTitleServersOpen;
+    const bool liveBase = ctx.r4.u32 == kAppXLiveBaseEnumerators;
+    const bool titleServers = liveBase && ctx.r5.u32 == kTitleServersOpen;
     const uint32_t handle = NewEnumerator(ctx.r7.u32, titleServers);
+    if (auto enumerator = LookupHandleAs<Enumerator>(handle))
+        enumerator->offers = liveBase && ctx.r5.u32 == kOffersOpen;
     if (auto* out = GuestPtr<be32>(ctx.r10.u32)) *out = handle;
     ctx.r3.u64 = handle ? X_ERROR_SUCCESS : X_ERROR_NOT_ENOUGH_MEMORY;
     if (online::Trace())
@@ -1760,7 +1769,7 @@ PPC_FUNC(__imp__XamEnumerate)
     }
     if (const uint32_t overlapped = ctx.r8.u32)
     {
-        if (count) CompleteOverlappedEx(overlapped, X_ERROR_SUCCESS, X_ERROR_SUCCESS, count);
+        if (count || enumerator->offers) CompleteOverlappedEx(overlapped, X_ERROR_SUCCESS, X_ERROR_SUCCESS, count);
         else CompleteOverlappedEx(overlapped, kFunctionFailed, 0x80070000 | X_ERROR_NO_MORE_FILES, 0);
         ctx.r3.u64 = X_ERROR_IO_PENDING;
         return;

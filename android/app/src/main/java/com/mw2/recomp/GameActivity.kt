@@ -1441,17 +1441,15 @@ class GameActivity : AppCompatActivity(), NativeListener {
         NativeBridge.nativeSetOption("MW2_LAN_ACCEPT", if (prefs.lanAccept) "1" else "")
         NativeBridge.nativeSetOption("MW2_LAN_IFACE", prefs.lanIface)
         // Which online service carries the title's network (Settings,
-        // NETWORK): a relay server, the local network, or none. A campaign
-        // has none, but for the one whose executable holds a co-operative
-        // mode (Title.coopOnline). A public relay asks for no password.
+        // NETWORK): a relay server, the local network, or none, and whether
+        // the title signs in to Live there (NetworkSwitches). A campaign has
+        // none, but for the one whose executable holds a co-operative mode
+        // (Title.coopOnline).
         if (hasNetwork) {
-            val backend = prefs.networkBackend
-            NativeBridge.nativeSetOption("MW2_NETWORK", backend)
-            NativeBridge.nativeSetOption("MW2_SERVER", if (backend == "server") prefs.relayAddress else "")
-            NativeBridge.nativeSetOption("MW2_SERVER_PASSWORD", "")
-            if (!isMw2Multiplayer) {
-                NativeBridge.nativeSetOption("MW2_LIVE", if (prefs.liveSignIn) "1" else "")
-            }
+            NetworkSwitches.forRun(
+                prefs.networkMode, prefs.relayAddress,
+                bo3 = Title.isBo3, mw3Multiplayer = isMw3Multiplayer, liveSignIn = prefs.liveSignIn,
+            ).forEach { (name, value) -> NativeBridge.nativeSetOption(name, value) }
         }
         // A debug build takes more switches from options.txt in the app's
         // external folder, one MW2_NAME=value a line, after everything
