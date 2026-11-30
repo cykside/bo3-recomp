@@ -32,6 +32,10 @@ namespace adaptive
         // and on the renderer's thread without its waits, in milliseconds;
         // negative where the device does not say.
         double gpuMs = -1, rendererMs = -1;
+        // Of the renderer's thread's time a frame, what went into shaders and
+        // pipelines the play had to wait for: a place seen for the first
+        // time, paid once, and nothing a slower rate would spare.
+        double compilingMs = 0;
         // The scene was drawn whole for all of the window, and is at its
         // smallest at the window's end. Both true where it is never drawn
         // smaller: nothing is left to give there and nothing to get back.
@@ -119,6 +123,19 @@ namespace adaptive
         // A step down gives up at most this much of what was being drawn:
         // 62 frames a second become 60, 85 do not.
         static constexpr double kGivenUp = 1.12;
+        // A window that would have kept the rate without what its compiling
+        // took is not a miss (CompilingAlone). On an AYN Thor Black Ops'
+        // Operation 40, seen for the first time, was held to 60 for 94 s
+        // after ten seconds at 65 frames a second, the renderer's thread at
+        // 12.6 ms a frame in the window that decided it and 3.4 once held;
+        // the driver compiled 98 pipelines between the 120th second of play
+        // and that step. What share of the 12.6 ms was compiling the log
+        // of that run does not say.
+        static bool CompilingAlone(const Measured& window, double target)
+        {
+            return window.compilingMs > 0 && window.fps > 0 &&
+                   1000.0 / window.fps - window.compilingMs <= 1000.0 / (kMiss * target);
+        }
         // Seconds of misses before the rate steps down, and before the
         // shadows go: one slow window is a level streaming, not the device.
         static constexpr double kDownSeconds = 10, kShadowsOffSeconds = 4;

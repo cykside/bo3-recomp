@@ -721,11 +721,37 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
 
     // The registers name the surface, and the last pass recorded is not always
     // it: the world's is resolved after a later pass has bound its own.
-    const TargetKey sourceKey{ colour.BaseTile(), surface.Pitch(),
-                               uint32_t(ColourFormatFor(colour.Format())),
-                               surface.MsaaSamples(), false,
-                               PassScale(r[gpu::RB_DEPTH_INFO], surface.MsaaSamples()) };
+    TargetKey sourceKey{ colour.BaseTile(), surface.Pitch(),
+                         uint32_t(ColourFormatFor(colour.Format())),
+                         surface.MsaaSamples(), false,
+                         PassScale(r[gpu::RB_DEPTH_INFO], surface.MsaaSamples()) };
     Target* source = FindTarget(sourceKey);
+    // A surface drawn with one sample a pixel and resolved as a multisampled
+    // one is copied out at half its size: the resolve's average of a pixel's
+    // samples is then of neighbouring pixels (4x halves the columns and the
+    // rows, 2x the rows). Black Ops halves its pictures so: the graded scene
+    // (1040x608 at tile 1554, resolved as 4x of pitch 520 into 512x304) for
+    // the blur a hit or a flashbang lays over the screen, and every frame
+    // the half-size surface its glow starts from. A target here is an image
+    // per sample count, so such a resolve found none, was skipped, and the
+    // blur was of a texture nothing had written: black over the whole
+    // screen at a first hit, fading as the blur did.
+    uint32_t across = 1, down = 1;   // the surface's pixels to one of the copy's
+    if (!source && surface.MsaaSamples())
+    {
+        TargetKey single = sourceKey;
+        single.samples = 0;
+        single.pitch = surface.Pitch() << (surface.MsaaSamples() == 2 ? 1 : 0);
+        single.scale = PassScale(r[gpu::RB_DEPTH_INFO], 0);
+        Target* const drawn = FindTarget(single);
+        if (drawn && Stretches(drawn->format, false))
+        {
+            source = drawn;
+            sourceKey = single;
+            across = surface.MsaaSamples() == 2 ? 2 : 1;
+            down = 2;
+        }
+    }
     if (!source) { Skip("resolve of a surface never drawn into"); SubmitIfFilling(); return; }
 
     // A resolve can arrive with nothing recording -- the one before it may have
@@ -735,7 +761,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
 
     EndPass();
     PassTimesBetween();
-    source->rowsRead = std::max(source->rowsRead, uint32_t(rect.offset.y) + rect.extent.height);
+    source->rowsRead = std::max(source->rowsRead, (uint32_t(rect.offset.y) + rect.extent.height) * down);
 
     // The image is the destination surface RB_COPY_DEST_PITCH describes, not
     // the rectangle, and the rectangle lands at its own offset in it -- as
@@ -758,9 +784,9 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
                                                       : destY + rect.extent.height;
     const auto room = [](uint32_t size, uint32_t at) { return size > at ? size - at : 0u; };
     const uint32_t width = std::min({ rect.extent.width, room(surfaceWidth, destX),
-                                      room(source->width, destX) });
+                                      room(source->width / across, destX) });
     const uint32_t height = std::min({ rect.extent.height, room(surfaceHeight, destY),
-                                       room(source->height, destY) });
+                                       room(source->height / down, destY) });
     Resolved& into = ResolveCopyFor(destination, false);
     const bool firstThisFrame = into.writtenFrame != g.frames;
     if (!destination || !width || !height ||
@@ -787,7 +813,32 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
     {
         const VkImage sourceImage = BeginReadingColour(*source, at, width, height);
         const VkImage intoImage = into.image;
-        if (DrawnSmaller(*source))
+        if (across * down > 1)
+        {
+            // Halved (above): the surface's part this frame drew when it is
+            // drawn smaller, as below.
+            const VkOffset2D from{ int32_t(destX * across), int32_t(destY * down) };
+            VkImageBlit blit{};
+            if (DrawnSmaller(*source))
+                blit = SceneBlit(*source, VK_IMAGE_ASPECT_COLOR_BIT, from, at, width * across, height * down);
+            else
+            {
+                blit.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+                blit.srcOffsets[0] = Scaled(from.x, from.y, 0, source->scale);
+                blit.srcOffsets[1] = Scaled(from.x + int32_t(width * across), from.y + int32_t(height * down), 1,
+                                            source->scale);
+                blit.dstSubresource = blit.srcSubresource;
+                blit.dstOffsets[0] = Scaled(at.x, at.y, 0, source->scale);
+            }
+            blit.dstOffsets[1] = Scaled(at.x + int32_t(width), at.y + int32_t(height), 1, source->scale);
+            // One sample of each pixel is one pixel of each group.
+            const VkFilter filter = control.SampleSelect() >= 4 ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
+            Record([=](VkCommandBuffer command) {
+                vkCmdBlitImage(command, sourceImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                               intoImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, filter);
+            });
+        }
+        else if (DrawnSmaller(*source))
         {
             // The part of the scene this frame drew, over the rectangle the
             // title names (renderer_scene.cpp).
