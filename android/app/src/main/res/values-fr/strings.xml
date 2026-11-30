@@ -765,4 +765,6 @@
     <string name="driver_rescue_broken">Il est connu pour planter avec ce jeu sur la puce de ce téléphone.</string>
     <string name="driver_rescue_use">Utiliser le recommandé</string>
     <string name="driver_rescue_keep">Garder le mien</string>
+    <string name="status_disc_not_set">%1$s se joue depuis son fichier .iso, et aucun n\'est défini : le dossier du jeu ne contient que les exécutables, et le fichier .iso n\'a été trouvé ni à son ancien emplacement ni dans Download. Choisis-le à nouveau ; tes sauvegardes sont conservées.</string>
+    <string name="choose_disc_image">Choisir le fichier .iso</string>
 </resources>

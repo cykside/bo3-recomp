@@ -899,8 +899,22 @@ class GameActivity : AppCompatActivity(), NativeListener {
             return
         }
         // A game played from its disc image: the runtime lays the image under
-        // the game folder (kernel/volume.h), and without it has no files.
-        val disc = prefs.discImage
+        // the game folder (kernel/volume.h), and without it has no files. A
+        // game folder of executables alone whose image was lost takes it
+        // again from where it lies, or the player is asked for it: started
+        // without, the title restarts itself on its missing files for ever.
+        var disc = prefs.discImage
+        if (DiscRecovery.needed(gameDirectory, disc)) {
+            disc = DiscRecovery.recover(this, prefs, deep = false) ?: run {
+                fail(getString(R.string.status_disc_not_set, gameName()), chooseDisc = true)
+                return
+            }
+            try {
+                NativeBridge.nativeLog(false, "app: the game folder had no disc image set; took $disc again")
+            } catch (_: Throwable) {
+                // A library without the call: the trail has the line (DiscRecovery).
+            }
+        }
         if (disc.isNotEmpty()) {
             val source = DiscImage.source(this, disc)
             if (source == null) {
@@ -2032,8 +2046,10 @@ class GameActivity : AppCompatActivity(), NativeListener {
     /**
      * [offerBuild]: the run needs the game code built, and this app can build
      * it: the dialog leads to that screen, which is the launcher's process's.
+     * [chooseDisc]: the run needs its disc image chosen again: the dialog
+     * leads to the install screen, where Settings' Change source goes.
      */
-    private fun fail(message: String, offerBuild: Boolean = false) {
+    private fun fail(message: String, offerBuild: Boolean = false, chooseDisc: Boolean = false) {
         // In the log as well as on the screen: a tester sends the log, and a
         // run that was never started used to leave it with nothing to say.
         val line = "the run was not started: " + message.replace('\n', ' ')
@@ -2053,9 +2069,9 @@ class GameActivity : AppCompatActivity(), NativeListener {
             finish()
             handler.postDelayed({ Process.killProcess(Process.myPid()) }, 80)
         }
-        if (offerBuild) {
-            dialog.setPositiveButton(R.string.setup_build_here) { _, _ ->
-                startActivity(Intent(this, BuildActivity::class.java))
+        if (offerBuild || chooseDisc) {
+            dialog.setPositiveButton(if (offerBuild) R.string.setup_build_here else R.string.choose_disc_image) { _, _ ->
+                startActivity(Intent(this, if (offerBuild) BuildActivity::class.java else InstallActivity::class.java))
                 leave()
             }
             dialog.setNegativeButton(R.string.close) { _, _ -> leave() }
@@ -2064,6 +2080,9 @@ class GameActivity : AppCompatActivity(), NativeListener {
         }
         dialog.show()
     }
+
+    /** The game's name as the player knows it. */
+    private fun gameName(): String = Setup.gameName(this) ?: getString(R.string.game_title)
 
     // ---- editing the pad -----------------------------------------------------------
 

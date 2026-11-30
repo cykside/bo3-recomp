@@ -766,4 +766,6 @@
     <string name="driver_rescue_broken">Wiadomo, że ulega awarii z tą grą na układzie tego telefonu.</string>
     <string name="driver_rescue_use">Użyj zalecanego</string>
     <string name="driver_rescue_keep">Zostaw mój</string>
+    <string name="status_disc_not_set">%1$s działa z pliku .iso, a żaden nie jest ustawiony: folder gry ma tylko pliki wykonywalne, a pliku .iso nie znaleziono ani w dawnym miejscu, ani w Download. Wybierz go ponownie; zapisy gry zostaną.</string>
+    <string name="choose_disc_image">Wybierz plik .iso</string>
 </resources>

@@ -763,4 +763,6 @@
     <string name="driver_rescue_broken">Driver ini diketahui crash dengan game ini pada chip ponsel ini.</string>
     <string name="driver_rescue_use">Pakai yang disarankan</string>
     <string name="driver_rescue_keep">Tetap pakai milikku</string>
+    <string name="status_disc_not_set">%1$s dimainkan dari file .iso-nya, dan belum ada yang diatur: folder game hanya berisi file executable, dan file .iso tidak ditemukan di tempat semula maupun di Download. Pilih lagi; simpanan game kamu tetap aman.</string>
+    <string name="choose_disc_image">Pilih file .iso</string>
 </resources>

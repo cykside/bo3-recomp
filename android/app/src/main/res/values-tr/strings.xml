@@ -764,4 +764,6 @@
     <string name="driver_rescue_broken">Bu telefonun çipinde bu oyunla çöktüğü biliniyor.</string>
     <string name="driver_rescue_use">Önerileni kullan</string>
     <string name="driver_rescue_keep">Benimkini tut</string>
+    <string name="status_disc_not_set">%1$s kendi .iso dosyasından çalışır ve ayarlı bir dosya yok: oyun klasöründe yalnızca çalıştırılabilir dosyalar var ve .iso dosyası ne eski yerinde ne de Download klasöründe bulundu. Yeniden seç; kayıtların kalır.</string>
+    <string name="choose_disc_image">.iso dosyasını seç</string>
 </resources>

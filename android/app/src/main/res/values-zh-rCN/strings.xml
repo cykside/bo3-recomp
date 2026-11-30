@@ -763,4 +763,6 @@
     <string name="driver_rescue_broken">已知它在这部手机的芯片上运行此游戏会崩溃。</string>
     <string name="driver_rescue_use">使用推荐驱动</string>
     <string name="driver_rescue_keep">保留我的</string>
+    <string name="status_disc_not_set">%1$s 从它的 .iso 文件运行，但尚未设置：游戏文件夹里只有可执行文件，在原来的位置和 Download 中都没有找到 .iso 文件。请重新选择；你的存档会保留。</string>
+    <string name="choose_disc_image">选择 .iso 文件</string>
 </resources>
