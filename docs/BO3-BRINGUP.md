@@ -944,6 +944,62 @@ answer, but the other titles show no fault that it fixes, their layouts
 would move, and each would want its own guard and phone runs; it is not
 changed here.
 
+## The texture reads, and what is left of Shadows of Evil (30 November 2026)
+
+The AYN Thor at 120, a debug app built on the device, warm, runs
+interleaved in one slot. The standing player goes down about 45 s after the
+spawn in Shadows of Evil (`god` by `MW2_CONSOLE` changes nothing), so its
+window is the 37 s from 3 s after the spawn; The Giant's is 70 s.
+
+**The texture reads** (`MW2_TEXTURE_PARTS=0 MW2_TEXTURE_SAME_BYTES=0`
+against the build as it is; frames a second, seconds under 108, the
+slowest hundredth of the frame log's world frames, the renderer's thread):
+
+| | reads as before | as built |
+|---|---|---|
+| Shadows of Evil, three runs | 96.8, 95.9, 93.0; 36, 36, 36 of 36; 60.1, 60.5, 56.4; 7.3 to 7.5 ms | 102.3, 102.1, 102.2; 34, 35, 35; 64.8, 65.5, 64.5; 5.1 to 5.2 ms |
+| The Giant, two runs | 113.8, 116.2; 11, 9 of 69; 68.1, 71.3; 6.0 to 8.0 ms | 117.2, 117.7; 4, 6; 57.7, 74.0; 4.7 to 5.7 ms |
+
+That is where Shadows of Evil stood on 28 November (98 to 104): the whole
+reads were a regression since.
+
+**The chip's time by pass** (`MW2_TIME_PASSES=64 MW2_TIME_PASSES_EACH=1`,
+Shadows of Evil, 6.89 ms a frame over 3648 frames, the scene stepping
+between 100 and 70% of its width): the 880x720 2_10_10_10 scene's first
+pass 3.98 ms (58%, 2791 draws a frame), its second 0.48 ms (264 draws),
+copies, resolves, clears and uploads between passes 0.43 ms, the 800x800
+shadow pass 0.25 ms (1212 draws), nothing else over 0.20 ms.
+
+**The scene's size against the frame rate** (`MW2_SCENE_SHARE=58` and
+`MW2_SCENE_DYNAMIC=0`, one run each): at 58% of its width the chip takes
+5.44 ms a frame (the scene's first pass 2.59) and the run comes at 102.9;
+at all of it 7.45 ms (4.49) and 102.5. Two milliseconds of the chip buy
+under one frame a second: the frames wait for the processor, as on 28
+November, and the `performance:` line's "waited for the graphics chip 48%
+of the time" counts windows with the chip over 85% of the period, which it
+is at 7 to 8 ms without being what holds the frame. The renderer's thread
+is 5.1 to 5.5 ms a frame (4,300 to 4,600 draws); a second with 4,600 draws
+comes about four frames a second under one with 4,400.
+
+**Tried and not kept:** the scene rule (renderer_scene.cpp) steps down
+after one window of ten frames with the chip late, which in Shadows of Evil
+drew the scene at 80 to 86% of its width on average for those 102 frames a
+second. Asking for three such windows in a row kept it at 100% in three
+runs (97.1, 101.5, 97.9 with 4,615, 4,314 and 4,628 draws a frame, the
+chip at 7.6 to 8.1 ms) and left The Giant stepping (73 and 85%, 117.2 and
+117.7). At equal draw counts that is one to three frames a second under
+the rule as it is, in three runs, so it is not shown to be free and the
+rule is unchanged; it was not run on another device.
+
+**The Zombies menu at 60** in the owner's video is the Battery saver
+preset, taken by a stray step in the app's own Graphics page and put back
+27 s later (CHANGELOG, `MenuPush`); the menu itself ran at 119 frames a
+second for 90 s.
+
+Open: nothing reasonable was found for Shadows of Evil's processor time;
+the two estimates of 28 November (the workers' VMX128 maths, fewer
+syscalls a job) stand.
+
 ## Open
 
 - The zombies once ended in `Could not load default asset '' for asset type
