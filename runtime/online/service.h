@@ -231,6 +231,10 @@ namespace online
 
     // The service can carry Xbox LIVE lobbies, and the player is signed in.
     bool Live();
+    // Why the player is not on Xbox LIVE, in lines for the player; empty when
+    // he is. Said when the title asks the first controller to sign in to it
+    // (signin.h): a mode that cannot go online in this run.
+    std::string WhyNotLive();
 
     // What copies must share to meet: the disc's title id, and the title's
     // protocol number, the release in its high half (network_version.cpp).

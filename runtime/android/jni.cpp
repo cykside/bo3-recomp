@@ -74,6 +74,7 @@ namespace
     jmethodID g_onRumble = nullptr;
     jmethodID g_onStatus = nullptr;
     jmethodID g_onNextTitle = nullptr;
+    jmethodID g_onNotice = nullptr;
 
     android::Paths g_paths;
     std::atomic<bool> g_started{ false };
@@ -256,6 +257,7 @@ MW2_NATIVE(jboolean, nativeInit)(JNIEnv* env, jobject, jstring filesDir, jstring
         g_onRumble = env->GetMethodID(type, "onRumble", "(III)V");
         g_onStatus = env->GetMethodID(type, "onStatus", "(Ljava/lang/String;)V");
         g_onNextTitle = env->GetMethodID(type, "onNextTitle", "(Ljava/lang/String;Ljava/lang/String;)V");
+        g_onNotice = env->GetMethodID(type, "onNotice", "(Ljava/lang/String;)V");
         if (env->ExceptionCheck()) env->ExceptionClear();
         env->DeleteLocalRef(type);
     }
@@ -941,6 +943,17 @@ void android::StartTitle(const std::string& xex, const std::string& launchData)
     if (env->ExceptionCheck()) env->ExceptionClear();
     env->DeleteLocalRef(name);
     env->DeleteLocalRef(data);
+}
+
+void android::Notice(const std::string& text)
+{
+    if (!g_listener || !g_onNotice) return;
+    JNIEnv* env = Env();
+    if (!env) return;
+    jstring said = FromString(env, text);
+    env->CallVoidMethod(g_listener, g_onNotice, said);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(said);
 }
 
 void android::RendererFailed(const std::string& what)

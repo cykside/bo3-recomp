@@ -4,9 +4,14 @@
 #include "kernel/kernel.h"
 #include "env.h"
 #include "screen.h"
+#include "online/service.h"
+#ifdef __ANDROID__
+#include "android/android.h"
+#endif
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -46,6 +51,9 @@ namespace
     uint32_t g_asking = 0;
     std::vector<Item> g_items;
     int g_focus = 0;
+    // Not the list but a notice, a line each: why the first controller's
+    // player is not on Xbox LIVE (NoticeLocked).
+    std::vector<std::string> g_notice;
     std::atomic<uint64_t> g_version{ 0 };
 
     // The controllers, as last read.
@@ -307,10 +315,58 @@ uint32_t signin::Mask()
     return MaskLocked();
 }
 
+namespace
+{
+    // The title asks the first controller to sign in: its player is the
+    // online service's and always signed in, so what the title wants is Xbox
+    // LIVE, for a mode that cannot go online in this run. The console showed
+    // its sign-in screen; here the player is told why (online::WhyNotLive),
+    // on this screen or, in a build that draws none, by the app.
+    void NoticeLocked(const std::string& why)
+    {
+        if (g_open || why.empty()) return;
+        std::string said = why;
+        std::replace(said.begin(), said.end(), '\n', ' ');
+        LOGI("signin: the title asks the first controller to sign in to Xbox LIVE: %s", said.c_str());
+        if (!screen::Drawn())
+        {
+#ifdef __ANDROID__
+            // A title may ask every frame it waits in its menu.
+            static std::chrono::steady_clock::time_point last;
+            const auto now = std::chrono::steady_clock::now();
+            if (last.time_since_epoch().count() && now - last < std::chrono::seconds(8)) return;
+            last = now;
+            android::Notice(said);
+#endif
+            return;
+        }
+        if (!screen::Claim(screen::Which::Signin)) return;
+        g_asking = 0;
+        g_items.clear();
+        g_notice.clear();
+        for (size_t at = 0; at <= why.size(); )
+        {
+            const size_t end = std::min(why.find('\n', at), why.size());
+            g_notice.push_back(why.substr(at, end - at));
+            at = end + 1;
+        }
+        g_open = true;
+        g_version++;
+    }
+}
+
 void signin::Ask()
 {
+    uint32_t user;
+    {
+        std::lock_guard lock(g_lock);
+        user = g_pressedLast;
+        if (user != 0) { OpenLocked(user); return; }
+    }
+    // Not under the lock: the answer may wait on the service starting.
+    const std::string why = online::WhyNotLive();
     std::lock_guard lock(g_lock);
-    OpenLocked(g_pressedLast);
+    NoticeLocked(why);
 }
 
 bool signin::Input(uint32_t user, uint16_t buttons)
@@ -335,6 +391,12 @@ bool signin::Input(uint32_t user, uint16_t buttons)
     }
     if (user == g_asking)
     {
+        if (g_items.empty())
+        {
+            // The notice: either button shuts it.
+            if (pressed & (kA | kB)) ShutLocked();
+            return true;
+        }
         const int count = int(g_items.size());
         if (pressed & kDown) { g_focus = (g_focus + 1) % count; g_version++; }
         if (pressed & kUp)   { g_focus = (g_focus + count - 1) % count; g_version++; }
@@ -356,6 +418,19 @@ bool signin::Picture(uint32_t windowHeight, Image& image)
     if (image.version == version && image.height == height) return true;
     using screen::Font;
     screen::Sheet sheet(image, height, 450, 360, version);
+    if (g_items.empty())
+    {
+        sheet.Frame("XBOX LIVE");
+        float top = 70.0f;
+        for (const std::string& line : g_notice)
+        {
+            sheet.Text(Font::Small, 29, top, screen::kWhite, line);
+            top += 26.0f;
+        }
+        sheet.Buttons(326, { { "A", "OK" } });
+        screen::Dump("signin", image);
+        return true;
+    }
     sheet.Frame("SIGN IN");
     const Player& current = g_players[g_asking];
     const std::string who = "Controller " + std::to_string(g_asking + 1) +

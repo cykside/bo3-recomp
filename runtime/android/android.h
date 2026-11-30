@@ -93,6 +93,9 @@ namespace android
     // frame ("no Vulkan device", "the game files are missing", ...).
     void SetStatus(const char* text);
     std::string Status();
+    // A sentence the player is to read during the run, which the app shows
+    // over the game for a few seconds: a mode that cannot go online (signin.h).
+    void Notice(const std::string& text);
     // The renderer cannot show the game -- no driver opened, the device
     // lacks something the renderer needs, no swapchain: the status above,
     // and the app is told at once (GameActivity.onRendererFailed), which

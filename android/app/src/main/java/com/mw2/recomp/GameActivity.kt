@@ -2410,6 +2410,45 @@ class GameActivity : AppCompatActivity(), NativeListener {
         }
     }
 
+    /** The notice on screen, if one is (onNotice). */
+    private var noticeView: TextView? = null
+
+    /**
+     * Shown over the top of the game for ten seconds, whole: a toast is cut
+     * at two lines.
+     */
+    override fun onNotice(text: String) {
+        handler.post {
+            if (isFinishing || text.isEmpty()) return@post
+            noticeView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+            val view = TextView(this).apply {
+                this.text = text
+                setTextColor(Color.argb(245, 255, 236, 214))
+                textSize = 14f
+                setPadding(pad(14), pad(8), pad(14), pad(8))
+                background = GradientDrawable().apply {
+                    setColor(Color.argb(230, 20, 20, 23))
+                    cornerRadius = pad(10).toFloat()
+                    setStroke(pad(1), Color.argb(170, 255, 122, 26))
+                }
+            }
+            addContentView(
+                view,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+                ).apply { topMargin = pad(16); marginStart = pad(48); marginEnd = pad(48) },
+            )
+            noticeView = view
+            handler.postDelayed({
+                if (noticeView === view) {
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    noticeView = null
+                }
+            }, 10_000L)
+        }
+    }
+
     companion object {
         /**
          * How long a run may show nothing before the player is told: every

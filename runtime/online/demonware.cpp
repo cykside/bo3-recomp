@@ -530,14 +530,24 @@ namespace
     // for the first two (IsDemonwareFetchingDone, 823CD398: the flags 824E6DC8
     // and 824E6DF0 set as each is read) and says the same "not available"
     // with either missing; the other two it does without. There are no
-    // contracts here, so that file is a comment.
+    // contracts here, so that file is a comment. The campaign executable's
+    // archive (online_sp_, for Zombies) has the playlists alone: title.h
+    // names what each executable reads.
     bool OnlineWad(const Bytes& text, Bytes& file)
     {
         constexpr size_t kHeader = 16, kEntry = 44, kName = 32, kLargest = 0x10000, kBlock = 0xFFFF;
-        constexpr size_t kStream = 2 + 5 + 4, kFiles = 2;
-        constexpr char kNames[kFiles][kName] = { "contracts.info", "playlists_mp.info" };
+        constexpr size_t kStream = 2 + 5 + 4;
+#if defined(T_DW_WAD_CONTRACTS)
+        constexpr size_t kFiles = 2;
+        constexpr char kNames[kFiles][kName] = { T_DW_WAD_CONTRACTS, T_DW_WAD_PLAYLISTS };
         constexpr std::string_view kContracts = "// No contracts are offered here.\n";
         const Bytes texts[kFiles] = { Bytes(kContracts.begin(), kContracts.end()), text };
+#else
+        constexpr size_t kFiles = 1;
+        constexpr char kNames[kFiles][kName] = { T_DW_WAD_PLAYLISTS };
+        constexpr std::string_view kContracts;
+        const Bytes texts[kFiles] = { text };
+#endif
         size_t at = kHeader + kFiles * kEntry;
         if (text.empty() || text.size() > kBlock || at + kFiles * kStream + kContracts.size() + text.size() > kLargest)
             return false;
