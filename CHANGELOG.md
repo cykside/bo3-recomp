@@ -33,6 +33,18 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   `unwind-guard-test` on the PC, and in qemu-aarch64 `-cpu max`, where the NDK
   r28 libunwind re-checking an already-checked return address takes this
   SIGILL at its `autia1716`.
+- **The driver self-test waits for its frame before reading it back, so a
+  Mali's own driver passes it.** The test's render pass had no dependency
+  from its colour writes to the copy after it, and the copy then read the
+  image before a tiler had stored its tiles: every pixel came back black
+  (#000000 or #020000), the clear colour too, on every Mali in the players'
+  logs (G57, G77, G715, G925), while the game drew on the K56's driver and a
+  G715 player played at 60 FPS on his, and the app told them that no driver
+  had passed. Seen on a Skyth
+  K56 (Mali-G57 MC1, r41p0): 9135b0d2 fails the test with six black pixels,
+  this change passes it with all six right
+  (`runtime/gpu/vulkan/selftest.cpp`: a subpass dependency to the transfer
+  and a barrier from the copy to the host).
 - **exit() from a driver or the title ends the run with a report instead of
   a crash in Android's audio library (C0057), untested on the phone.** A
   Retroid Pocket 4 Pro (Mali-G77, Android 13) on its own Vulkan driver died

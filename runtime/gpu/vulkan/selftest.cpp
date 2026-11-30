@@ -499,6 +499,18 @@ namespace
         passInfo.pAttachments = attachments;
         passInfo.subpassCount = 1;
         passInfo.pSubpasses = &subpass;
+        // The copy after the pass reads what the pass stored: without this the pass's implicit
+        // dependency at its end waits for nothing, and a tiler (a Mali) copies the image before its
+        // tiles are written, so every pixel read back is what the memory held before.
+        VkSubpassDependency stored{};
+        stored.srcSubpass = 0;
+        stored.dstSubpass = VK_SUBPASS_EXTERNAL;
+        stored.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        stored.dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
+        stored.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        stored.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        passInfo.dependencyCount = 1;
+        passInfo.pDependencies = &stored;
         VkRenderPass pass = VK_NULL_HANDLE;
         if (!t.Ok(vkCreateRenderPass(t.device, &passInfo, nullptr, &pass), "vkCreateRenderPass")) return false;
         const VkImageView views[2] = { colour.view, depth.view };
@@ -658,6 +670,12 @@ namespace
         out.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
         out.imageExtent = { kSize, kSize, 1 };
         vkCmdCopyImageToBuffer(commands, colour.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &out);
+        // And the copy's and the compute shader's writes are made visible to the reads below.
+        VkMemoryBarrier toHost{ VK_STRUCTURE_TYPE_MEMORY_BARRIER };
+        toHost.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+        toHost.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+        vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                             VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &toHost, 0, nullptr, 0, nullptr);
         if (!t.Ok(vkEndCommandBuffer(commands), "vkEndCommandBuffer")) return false;
 
         VkFenceCreateInfo fenceInfo{ VK_STRUCTURE_TYPE_FENCE_CREATE_INFO };
