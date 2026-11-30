@@ -66,10 +66,13 @@ switch at `0` too (the same stalls in both logs), so it is not the unlocks'.
 An invited copy that stalls so while its map loads is dropped by the host
 ("Server Disconnected"); it joins once its cache has the map.
 
-**Not seen**: a profile with progress with the switch on and then off (the
-one made for it, a match against bots with `0`, has a win and ten minutes
-played but still rank 1 and 0 XP, and was not looked at again), the Callsign
-menus, Android.
+A profile with progress (rank 15, 47,500 XP: given once by the title's own
+rank script in a match with the switch at `0`): with the switch on the
+menus show rank 15 and 47,500 XP, every assault rifle can be chosen and a
+match was played; then `0` again: rank 15 and 47,500 XP, the rifles above
+the rank locked again, and the stats file holds 47,500.
+
+**Not seen**: the Callsign menus, Android.
 
 **Campaign and Special Ops** (`runtime/campaign_unlock_all.cpp`,
 `runtime/unlock_rows.cpp`; in memory, nothing written).
@@ -100,13 +103,19 @@ highest rank's; the stats say 0 and keep it"), then the same profile with
 Level: 1", and the trace's `getPlayerData(experience): the stats say 0`. So
 the raised number was not saved.
 
-**Not seen**: an armoury opened in a match (the player died in wave 1 each
-time, before reaching one, so what the raised rank changes there was not
-looked at; the script's `armory…` writes at the start of a match are the
-same with the switch on and off); the write of earned experience with the
-switch on (no experience was earned in those matches, so the rule that
-takes the raise off again has not run); a profile with real progress;
-Special Ops over the relay; Android.
+A Survival match on Resistance with the switch on (a test script kept the
+player alive and ended the enemies): the Weapon Armory open after wave 1,
+"Lv. 50", every class of weapon listed and an M60E4 bought; the Equipment
+Armory after wave 3 and the Air Support Armory after wave 5, every item with
+a price and none locked. The script wrote the experience 132 times as
+2,065,400 plus what was earned; the stats got the earned part each time
+(the log's "the script writes the experience 2081025; the stats get 35351").
+The stats file afterwards holds 35,351 and neither raised number, and with
+`0` the menu reads "Your Level: 5", twelve maps CLASSIFIED. The pause menu
+of a match with the switch on shows the raised rank (General, level 50).
+
+**Not seen**: a profile that already had a rank; Special Ops over the
+relay; Android.
 
 ## Modern Warfare 2
 
@@ -146,9 +155,14 @@ Seen on Windows (30 November 2026), the disc version:
   under Xbox LIVE, the stats file of its System Link account is the same
   byte for byte. Xbox LIVE keeps its own file beside it.
 
-**Not seen**: a profile with rank or challenges earned, with the switch on
-and then off; the Callsign menus, the killstreaks' list, the title update 6
-build (it has no addresses and is in no app), Android.
+- A profile with progress (350 XP: two kills in a match counted as ranked,
+  the switch at `0`): on, 350 XP shown, Create a Class open, an AK-47 chosen
+  and spawned with; `0` again: 350 XP, Create a Class locked again, the
+  stats file holds 350.
+
+**Not seen**: a profile with a rank above the first or challenges earned;
+the Callsign menus, the killstreaks' list, the title update 6 build (it has
+no addresses and is in no app), Android.
 
 ## Call of Duty 4: Modern Warfare
 
