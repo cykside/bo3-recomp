@@ -153,9 +153,8 @@ build (it has no addresses and is in no app), Android.
 ## Call of Duty 4: Modern Warfare
 
 `runtime/iw3_unlock_all.cpp`, rules in `runtime/iw3_unlocks.h`, checked by
-`tests/iw3_unlocks_test.cpp` (on the branch `unlock-iw3`). **An overlay that
-is never saved**: there is no backup file because nothing of the player's is
-rewritten.
+`tests/iw3_unlocks_test.cpp`. **An overlay that is never saved**: there is no
+backup file because nothing of the player's is rewritten.
 
 The title has no unlock check in code. A menu shows, greys or locks an item
 by an expression of the menu file, and the server's script takes a class as
@@ -174,10 +173,13 @@ the save read what the player earned.
   is saved as any class is and still spawns with the switch off, as the
   title has it for a class whose weapon it does not check.
 - **One write is dropped.** A menu takes the "new" mark off what it shows by
-  writing 1; over the 0 of an item that is in truth locked that would keep
-  it unlocked for good (seen: Create a Class stayed open with the switch
-  off). The stats' first values (`mp/stats_init.cfg`) and what the server
-  sends (the rank script's `setStat`) are not touched.
+  writing the stat without its "new" bit and then 1; over the 0 of an item
+  that is in truth locked that 1 would keep it unlocked for good (seen:
+  Create a Class stayed open with the switch off). The 1 that follows a 0
+  written over an item the player has is his own and goes through (seen
+  before that rule: a newly earned perk, 2, was left 0). The stats' first
+  values (`mp/stats_init.cfg`) and what the server sends (the rank script's
+  `setStat`) are not touched.
 - **Off** (`MW2_UNLOCK_ALL=0`): the menus read the stats and the profile as
   they are, at the next start.
 - **Offline** nothing is locked to begin with: System Link and Split Screen
@@ -190,12 +192,18 @@ Seen on Windows, fresh profiles, rank 1 (`private-captures\unlocks\`):
 Create a Class open and a class of an AK-47 with a Red Dot Sight and the
 Golden camouflage, the M14 (rank 46) and every perk selectable; a private
 match and a Find Match between two copies through the public relay, each
-with such a class, both on both scoreboards; with the switch off Create a
-Class greyed again on the same profile and the stats file the same byte for
-byte. Campaign: Arcade Mode and Mission Select's acts open, "All In" played
-in Arcade Mode, the Cheats menu with all eight and Infinite Ammo enabled;
-off, Arcade Mode greyed again. **Not run**: Android; the multiplayer once
-more after the dropped write was narrowed to a menu's.
+with such a class, both on both scoreboards (run again on 30 November with
+the dropped write narrowed: the ten starting perks are written, and the
+stats file differs from an untouched fresh one in the class and the time
+played alone). A profile with progress (rank 25, Create a Class, one perk
+and one weapon newly unlocked, set with the title's `statset`): with the
+switch on the rank and the marks are as they were, the perk shown reads 1
+as the title leaves it, a G3 (locked) goes into the class; off, the rank
+and the class are kept, the G3 is locked in the list again and the stats
+are the same but for a counter. Campaign: Arcade Mode and Mission Select's
+acts open, "All In" played in Arcade Mode, the Cheats menu with all eight
+and Infinite Ammo enabled; off, Arcade Mode greyed again. **Not run**:
+Android.
 
 
 ## Advanced Warfare
@@ -229,18 +237,33 @@ the set of the setting chosen; the Operator's gear is not kept apart.
 
 ## Black Ops III
 
-`runtime/bo3_unlock_all.cpp` (on the branch `unlock-treyarch`). Multiplayer
-and Zombies: the title's one "is everything unlocked" answer (what it uses in
+`runtime/bo3_unlock_all.cpp` (branch `unlock-treyarch`). Multiplayer and
+Zombies: the title's one "is everything unlocked" answer (what it uses in
 Local play, where all was already open) is answered yes under Play Online
-too. Overlay only: stats and loadouts in the DemonWare stand-in are written
-by the title as always and never by the switch, so there is no backup; `0`
-with the same profile shows the padlocks and the token price again, tokens
-and rank unchanged. A class made with the switch on keeps its items when it
-is turned off; the title's own check then decides what a match gives.
+too, and a calling card's own check (prestige, challenge, rank) is answered
+"not locked". Overlay only: stats and loadouts in the DemonWare stand-in are
+written by the title as always and never by the switch, so there is no
+backup; `0` with the same profile shows the padlocks and the token price
+again, tokens and rank unchanged. A class made with the switch on keeps its
+items when it is turned off; the title's own check then decides what a match
+gives.
 
-Seen at rank 1 with 1 unlock token: every weapon to the M8A7, every optic
-and attachment on a level 1 weapon, all 18 camouflages including Gold,
-Diamond and Dark Matter (applied), every scorestreak; two copies found each
-other in Team Deathmatch and both spawned, one with a Sheiva (a rank 37
-weapon). **Not seen**: the Zombies menus (weapon kits, GobbleGum) with the
-switch (the same hook, built, not run), calling cards, Android.
+Seen on Windows at rank 1 with 1 unlock token:
+
+- Multiplayer: every weapon to the M8A7, every optic and attachment on a
+  level 1 weapon, all 18 camouflages including Gold, Diamond and Dark Matter
+  (applied), every scorestreak. Two copies through the relay in one Team
+  Deathmatch on Combine, each spawned with its own unlocked class: an M8A7
+  (rank 46) on one and a Sheiva (rank 37) on the other.
+- Zombies (Play Online): all fifteen Classic GobbleGums selectable in
+  Customize GobbleGum Pack, and Weapon Kits lists every weapon with its
+  camouflages (Contagious shown as "Camo Complete" on a level 1 Vesper).
+- `0` with the same profile: padlocks and prices again.
+
+**Not unlocked / not seen**: the optic and attachment slots of a Zombies
+Weapon Kit keep their padlock at weapon level 1 (another check than the
+multiplayer's, not found yet); Mega GobbleGums are counts bought with Liquid
+Divinium, not locks, and none are given; the Calling Cards screen does not
+open in this build with the switch on or off (its tile spins), so the
+calling card answer is not seen; Barracks ("Requires Level 7": Combat
+Record, Leaderboards, Prestige) is left as earned; a Zombies match; Android.
