@@ -44,6 +44,7 @@ namespace guest
     inline constexpr uint32_t kPhysicalEnd   = 0xC0000000u;
     inline constexpr uint32_t kApertureBase  = 0xC0000000u;   // the same memory again
 
+
     // Reserves the 4 GiB space and commits the regions above.
     uint8_t* Initialise();
     uint8_t* Base();
