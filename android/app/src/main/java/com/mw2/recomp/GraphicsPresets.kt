@@ -20,9 +20,9 @@ object GraphicsPresets {
     const val CUSTOM = 4
     /**
      * Everything measured to cost the graphics chip off, at whatever frame
-     * rate the device then keeps: offered where the title has a switch for
-     * its depth of field (Title.hasDepthOfFieldSwitch). After Custom, so the
-     * numbers an older install saved keep their meaning.
+     * rate the device then keeps: offered where the title has it
+     * (Title.hasLowestPreset). After Custom, so the numbers an older
+     * install saved keep their meaning.
      */
     const val LOWEST = 5
 

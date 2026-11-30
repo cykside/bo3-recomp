@@ -1608,10 +1608,10 @@ class GameActivity : AppCompatActivity(), NativeListener {
         val rows = mutableListOf<GameMenu.Row>()
 
         // Lowest is the last of them, after Custom, where the title has it
-        // (GraphicsPresets.LOWEST).
+        // (Title.hasLowestPreset, GraphicsPresets.LOWEST).
         val preset = prefs.graphicsPreset
         val presets = resources.getStringArray(R.array.preset_names).toList() +
-            (if (Title.hasDepthOfFieldSwitch) listOf(getString(R.string.preset_lowest)) else emptyList())
+            (if (Title.hasLowestPreset) listOf(getString(R.string.preset_lowest)) else emptyList())
         rows.add(GameMenu.Choice(getString(R.string.menu_preset), presets, preset) { chooseGraphicsPreset(it) })
 
         val percents = (35..100 step 5).toList()

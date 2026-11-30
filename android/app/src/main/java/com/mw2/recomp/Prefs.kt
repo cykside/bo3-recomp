@@ -274,7 +274,7 @@ class Prefs(context: Context) {
     val graphicsPreset: Int
         get() {
             val saved = store.getInt(KEY_PRESET, -1)
-            val last = if (Title.hasDepthOfFieldSwitch) GraphicsPresets.LOWEST else GraphicsPresets.CUSTOM
+            val last = if (Title.hasLowestPreset) GraphicsPresets.LOWEST else GraphicsPresets.CUSTOM
             if (saved in GraphicsPresets.AUTOMATIC..last) return saved
             return GraphicsPresets.matching(advancedValues())
         }

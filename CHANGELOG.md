@@ -30,6 +30,21 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   Retroid Pocket Flip 2, Android 13). The app now asks Android's
   question again by itself, once, when it finds the permission given that was
   not when it asked (`ToolchainInstall.kt`, `ToolchainInstallTest`).
+- **Advanced Warfare has a Depth of field switch** (Settings → Graphics →
+  Advanced, and the game's Menu → Graphics; on by default, the console's
+  picture). Aiming down a sight blurs what is near the player (the title's
+  own depth of field), and players asked for a way to turn it off. Off is
+  `MW2_DOF=0`, the title's `r_dof_enable 0`, said at its first present and
+  again live whenever the switch is changed (`live::SetDepthOfField`, the
+  switch the runtime already had); it is part of Custom and the presets
+  put it back on. Seen on Windows in a bots match (Retreat, the Balanced
+  class's Bal-27 with its hybrid sight): with the switch on, the rock
+  beside the sight is soft when aiming and sharp from the hip; with
+  `MW2_DOF=0` the aimed picture is sharp and the hip picture is the same
+  as before ([docs/AW-BRINGUP.md](docs/AW-BRINGUP.md#depth-of-field-switch)).
+  Modern Warfare 2, Modern Warfare 3 and Call of Duty 4 have the dvar in
+  their executables as well; the switch was checked in Advanced Warfare
+  only, so it is offered there only.
 
 ### Changed
 - **A small graphics chip is offered frame-rate limits of 20 and 25.**

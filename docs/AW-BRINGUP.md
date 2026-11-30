@@ -1254,7 +1254,7 @@ that share reads at 120 there.
 
 - `r_postfx_enable 0`: 1.7 ms of the Flip's 13.2, and another picture (no
   grading, no bloom). `r_dof_enable 0`: 1.3 ms; the title's own depth of
-  field goes. Neither is a default.
+  field goes. Neither is a default; the second is a switch, below.
 - The luminance write-back: the 16x16 resolve is 0.00 ms of GPU a frame and
   nothing waits for it; nothing to gain.
 - The title's main thread let onto the fastest core beside the ring
@@ -2167,3 +2167,43 @@ multiplier 1x, FPS limit 60.
   then, so left at the console's size. A slide with `cg_fov` at 85 was not
   got on screen in six more runs, and neither were the scope's overlay,
   the reticle, the hit markers and the threat outlines looked at at 110.
+
+## Depth of field switch (30 November 2026, C0086)
+
+A player asked for a way to turn off the blur when aiming down a sight.
+The blur is the game's own, not a drawing fault of the port: `r_dof_enable
+0` removes it, and from the hip nothing is blurred (a bots match on
+Windows, the Bal-27's hybrid sight; the Lagos campaign sight and the
+MORS thermal scope looked sharp). The runtime already had the switch
+(`MW2_DOF=0`, `live::SetDepthOfField`, `gpu/d3d_hooks.cpp`: the title's
+`r_dof_enable`, said at its first present and again when the app's value
+changes); the app now offers it in this title: `Title.hasDepthOfFieldSwitch`
+is Advanced Warfare's, so Settings → Graphics → Advanced and the game's
+Menu → Graphics have a Depth of field row, on by default (the console's
+picture; an install that had no row has it on). The presets put it back on
+(none turns it off; the Lowest preset, which does, is not in this title:
+`Title.hasLowestPreset`).
+
+**Seen on Windows (RTX 5080), a System Link match on Retreat with three
+bots, `MW2_BOTS=6`, `MW2_NET_LINK=1`, the Balanced class (Bal-27 with
+the Hybrid Sight), `!god`, a build of this branch** (`awmp`, the
+diagnostic build of `runtime/`; frames of 1280x720 in
+`D:\recomp\AwDofSwitch\shots`, the logs beside them):
+
+| Run | Picture | Log |
+|---|---|---|
+| `MW2_DOF` unset (the switch on) | aimed: the rock beside the sight is soft (edge sharpness of the left strip 8.0); `r_dof_enable 0` typed in the same spot: 12.5 (`compare-default-on.png`) | no `depth of field` line: nothing said, the title's own |
+| `MW2_DOF=0` (the switch off) | `depth of field: none (r_dof_enable 0): MW2_DOF=0` and the console line `r_dof_enable 0` at 0.6 s of the run; aimed from a railing: the bamboo and the rail beside the sight are sharp; `r_dof_enable 1` typed in the same spot: the left strip softer (edge sharpness 8.05 to 7.2, mean difference of the strip's pixels 7.3 of 255) (`compare-MW2_DOF0.png`) | the line above |
+| the hip, the same spot, `MW2_DOF=0` and then `r_dof_enable 1` | the same picture: mean difference 2.2 of 255 (the HUD's feed and a bot's move), edge sharpness 7.85 and 7.75 | |
+| a rock a metre to the side of the sight, in the `MW2_DOF=0` run after a respawn, `r_dof_enable 0` and then `1` in one spot | 6.8 against 4.8, the rock's grain gone with it on (`compare-rock-off-vs-on.png`) | |
+
+Only `r_dof_enable` is said; the title's other dvars (`r_dof_physical_*`,
+`r_dof_tweak`) are untouched. A near object a metre or so from the sight is
+where it shows: a scene whose nearest wall is a few metres off (the
+tortoise statue, a cave's rocks) looked the same with it on and off.
+The Retroid Pocket Flip 2's 1.3 ms of the graphics chip a frame
+(`r_dof_enable 0`, above) is what the switch gives back where a scene uses it.
+Not run on a phone: the Android side is the Depth of field row writing
+`Prefs.depthOfField`, which `GameActivity` gives the run as `MW2_DOF` and,
+while it runs, through `nativeApplyOption`, as every title that has the
+row does.

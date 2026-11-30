@@ -137,10 +137,21 @@ enum class Title(val library: String, val executable: String) {
         val hasDetailBias: Boolean = isMw2 && BuildConfig.MW2_TU == "tu0"
 
         /**
-         * The titles whose depth of field the app can turn off (MW2_DOF),
-         * and with it the Lowest graphics preset: those it was measured in.
+         * The titles whose depth of field the app can turn off (MW2_DOF):
+         * those that have the dvar the switch says (`r_dof_enable`) and where
+         * it was seen to take the blur away. Advanced Warfare blurs what is
+         * near the player when a sight is aimed through (its hybrid sight in
+         * a bots match on Windows, docs/AW-BRINGUP.md).
          */
-        val hasDepthOfFieldSwitch: Boolean = false
+        val hasDepthOfFieldSwitch: Boolean = isAw
+
+        /**
+         * The Lowest graphics preset (GraphicsPresets.LOWEST), which turns
+         * off what was measured to cost the graphics chip in the title it
+         * is offered in. Not every title with the depth of field's switch
+         * has it.
+         */
+        val hasLowestPreset: Boolean = false
 
         /** The title an executable's name on the disc belongs to, if this app carries it. */
         fun forExecutable(name: String): Title? = carried.firstOrNull { it.executable == name }

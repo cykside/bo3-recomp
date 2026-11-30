@@ -222,7 +222,7 @@
     <string name="small_gpu">Küçük grafik yongası modu: %1$s</string>
     <string name="small_gpu_hint">Küçük grafik yongalı telefonlar ve el konsolları için. Oyun, menüleri ve HUD\'u dahil daha küçük bir görüntü çizer ve ekran onu büyütür: daha yumuşak ve daha hızlı. Otomatik, bir veya iki çekirdekli bir Mali yongasında açar. Oyunun bir sonraki başlatılışında geçerli olur.</string>
     <string name="depth_of_field">Alan derinliği: %1$s</string>
-    <string name="depth_of_field_hint">Oyunun odak dışında kalanları bulanıklaştırması. Kapalı bunu kaldırır: bir sahne onu kullandığında kare başına grafik çipinden bir iki milisaniye kazanılır ve arka plan netleşir.</string>
+    <string name="depth_of_field_hint">Oyunun odak dışında kalanları bulanıklaştırması; nişan alırken yakınınızdaki şeylerin bulanması gibi. Kapalı bunu kaldırır: bir sahne onu kullandığında kare başına grafik çipinden bir iki milisaniye kazanılır ve görüntü netleşir.</string>
     <string name="menu_depth_of_field">Alan derinliği</string>
     <string name="preset_lowest">En düşük</string>
     <string name="preset_lowest_line">Güneş gölgeleri ve alan derinliği olmadan, daha küçük bir 3D sahneyle, bu cihazın koruyabildiği en yüksek kare hızında: diğer ön ayarların ağır geldiği cihazlar için.</string>

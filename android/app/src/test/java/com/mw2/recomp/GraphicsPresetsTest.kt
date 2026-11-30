@@ -67,6 +67,21 @@ class GraphicsPresetsTest {
     }
 
     @Test
+    fun theDepthOfFieldOffByItselfIsCustomWhereThereIsNoLowest() {
+        // A title with the depth of field's switch and no Lowest preset (Title.hasLowestPreset): the player who
+        // turns the blur off on any preset's settings is on Custom, never on a preset the page has no button for.
+        for (preset in GraphicsPresets.AUTOMATIC..GraphicsPresets.BEST) {
+            val values = GraphicsPresets.values(preset)!!
+            assertTrue("$preset has it on", values.depthOfField)
+            assertEquals(
+                "$preset with it off",
+                GraphicsPresets.CUSTOM,
+                GraphicsPresets.matching(values.copy(depthOfField = false)),
+            )
+        }
+    }
+
+    @Test
     fun onlyBestLookingDrawsAtTwiceTheSize() {
         for (preset in listOf(GraphicsPresets.AUTOMATIC, GraphicsPresets.BATTERY, GraphicsPresets.BALANCED)) {
             assertEquals(1, GraphicsPresets.values(preset, twice = true)!!.renderScale)

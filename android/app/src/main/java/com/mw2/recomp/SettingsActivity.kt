@@ -688,12 +688,14 @@ class SettingsActivity : AppCompatActivity() {
                 showPreset()
             }
         })
-        // The row and the preset that turns it off, where the title has the switch (Title.hasDepthOfFieldSwitch).
+        // The row, where the title has the switch (Title.hasDepthOfFieldSwitch), and the preset that turns it off,
+        // where the title has that (Title.hasLowestPreset).
         if (!Title.hasDepthOfFieldSwitch) {
-            listOf(R.id.depth_of_field_label, R.id.depth_of_field, R.id.depth_of_field_hint, R.id.preset_lowest).forEach {
+            listOf(R.id.depth_of_field_label, R.id.depth_of_field, R.id.depth_of_field_hint).forEach {
                 findViewById<android.view.View>(it).visibility = android.view.View.GONE
             }
         }
+        if (!Title.hasLowestPreset) findViewById<android.view.View>(R.id.preset_lowest).visibility = android.view.View.GONE
 
         val renderScaleLabel: TextView = findViewById(R.id.render_scale_label)
         val renderScale: SeekBar = findViewById(R.id.render_scale)
