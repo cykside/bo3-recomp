@@ -334,6 +334,9 @@ interface NativeListener {
     /** A sentence for the player: what the run is doing, or why it stopped. */
     fun onStatus(text: String)
 
+    /** A sentence the player is to read during the run: a mode that cannot go online. */
+    fun onNotice(text: String)
+
     /**
      * The title asked for its other executable, by its name on the disc, with
      * the launch data it left as hexadecimal. The process ends when this

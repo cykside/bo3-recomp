@@ -456,7 +456,12 @@ namespace
     // protocol, the map packs, the playlists' version and the room for a party.
     // What Live kept with a session comes from these on the console too.
     constexpr uint32_t kPartyRoom = 0x1000001A;
+#ifdef T_SEARCH_COMPARES
+    // The title whose plain search compares numbers of its own (title.h).
+    constexpr uint32_t kSearched[] = { T_SEARCH_COMPARES, kPartyRoom };
+#else
     constexpr uint32_t kSearched[] = { 0x800B, 0x800A, 0x0006, 0x10000014, 0x10000015, 0x10000017, kPartyRoom };
+#endif
     std::map<uint32_t, uint32_t> g_searchedNumbers;
     std::mutex g_listingLock;              // held from choosing what to list to telling the service
     std::array<uint8_t, 8> g_joinable{};   // the id of the session last handed to the service
@@ -815,7 +820,7 @@ namespace
     struct Search
     {
         uint32_t id = 0, overlapped = 0, results = 0, capacity = 0, most = 0;
-#ifdef COD4_TITLE_MP
+#ifdef T_IW3_LIVE
         // Call of Duty 4 searches once and, finding nothing, opens a lobby of
         // its own that it never leaves for another: two players who search
         // at the same moment each find nothing and wait in a lobby each, for
@@ -828,7 +833,7 @@ namespace
         std::chrono::steady_clock::time_point sent, until;
 #endif
     };
-#ifdef COD4_TITLE_MP
+#ifdef T_IW3_LIVE
     constexpr auto kAskAgain = std::chrono::seconds(1);       // the relay takes one search a second
     constexpr auto kWaitForEach = std::chrono::seconds(2);    // a lobby is listed and found within it
     constexpr size_t kMostWaitedFor = 3;
@@ -854,6 +859,10 @@ namespace
     // later or not at all (0x800B once it is in a game), and a listing
     // without a number that is asked for is refused.
     constexpr uint32_t kWeighed[] = { 0x800A, 0x0006, 0x10000014, 0x10000017 };
+#ifdef T_SEARCH_COMPARES
+    // What a plain search of this title compares, of all it passes (title.h).
+    constexpr uint32_t kPlain[] = { T_SEARCH_COMPARES };
+#endif
     Reply XgiSessionSearch(uint32_t buffer, uint32_t length, uint32_t overlapped, bool weighted)
     {
         const uint32_t size = weighted ? 9 : 6;   // the word the size of the results is in
@@ -871,6 +880,9 @@ namespace
         const auto* properties = GuestPtr<uint8_t>(words[weighted ? 7 : 4]);
         const auto* contexts = GuestPtr<be32>(words[weighted ? 8 : 5]);
         const auto compared = [&](uint32_t id) {
+#ifdef T_SEARCH_COMPARES
+            if (!weighted) return std::find(std::begin(kPlain), std::end(kPlain), id) != std::end(kPlain);
+#endif
             return !weighted || std::find(std::begin(kWeighed), std::end(kWeighed), id) != std::end(kWeighed);
         };
         for (uint32_t i = 0; contexts && i < (counts & 0xFFFF); i++)
@@ -893,7 +905,7 @@ namespace
         {
             std::lock_guard g(g_searchLock);
             g_searches.push_back({ id, overlapped, words[size + 1], words[size], words[2] });
-#ifdef COD4_TITLE_MP
+#ifdef T_IW3_LIVE
             Search& kept = g_searches.back();
             kept.asked = search;
             kept.sent = std::chrono::steady_clock::now();
@@ -1196,7 +1208,11 @@ namespace
     Reply ServiceInfo(uint32_t service, uint32_t out)
     {
         constexpr uint32_t XONLINE_E_LOGON_SERVICE_NOT_AUTHORIZED = 0x80151802;
-        if (service != online::demonware::kLspService) return Result(XONLINE_E_LOGON_SERVICE_NOT_AUTHORIZED);
+        if (service != online::demonware::kLspService)
+        {
+            if (online::Trace()) LOGI("net-trace: the title asked Live for service %08x, which is not there", service);
+            return Result(XONLINE_E_LOGON_SERVICE_NOT_AUTHORIZED);
+        }
         if (auto* info = GuestPtr<be32>(out))
         {
             info[0] = service;
@@ -1244,7 +1260,7 @@ namespace
         return {};
     }
 
-#ifdef COD4_TITLE_MP
+#ifdef T_IW3_LIVE
     // XUserReadStats: (title, players, their XUIDs, views asked for, their
     // specifications, the size of the results, the results). No service keeps
     // statistics, so each view asked for is answered with no rows. Call of
@@ -1281,7 +1297,7 @@ namespace
     {
         if (app == kAppXGI)
         {
-#ifdef COD4_TITLE_MP
+#ifdef T_IW3_LIVE
             if (message == 0x000B0021) return true;
 #endif
             return message == 0x000B0006 || message == 0x000B0007 || message == 0x000B0010 ||
@@ -1330,7 +1346,7 @@ namespace
             case 0x000B001C: return XgiSessionSearch(param1, param2, overlapped, false);
             case 0x000B001E: return XgiSessionMigrateHost(param1, param2);
             case 0x000B001F: return {};   // XSessionModifySkill: no service keeps a skill
-#ifdef COD4_TITLE_MP
+#ifdef T_IW3_LIVE
             case 0x000B0021: return XgiUserReadStats(param1);
 #endif
             case 0x000B0065: return XgiSessionSearch(param1, param2, overlapped, true);
@@ -1473,7 +1489,7 @@ void kernel::FinishSearches()
     for (auto it = g_searches.begin(); it != g_searches.end();)
     {
         std::vector<online::SessionFound> found;
-#ifdef COD4_TITLE_MP
+#ifdef T_IW3_LIVE
         const auto now = std::chrono::steady_clock::now();
         if (!it->id)
         {
@@ -1604,6 +1620,9 @@ PPC_FUNC(__imp__XamCreateEnumeratorHandle)
     const uint32_t handle = NewEnumerator(ctx.r7.u32, titleServers);
     if (auto* out = GuestPtr<be32>(ctx.r10.u32)) *out = handle;
     ctx.r3.u64 = handle ? X_ERROR_SUCCESS : X_ERROR_NOT_ENOUGH_MEMORY;
+    if (online::Trace())
+        LOGI("net-trace: enumerator %08x of app %x, message %08x, %u bytes extra: %s", handle, ctx.r4.u32, ctx.r5.u32,
+             ctx.r7.u32, titleServers ? "Live's title servers" : "another list");
 }
 
 // (handle, extraOut)
@@ -1634,6 +1653,9 @@ PPC_FUNC(__imp__XamEnumerate)
     const bool server = enumerator->titleServers && !enumerator->listed && online::demonware::Served() &&
                         WriteTitleServer(*enumerator, ctx.r5.u32, ctx.r6.u32);
     if (server) enumerator->listed = true;
+    if (online::Trace() && enumerator->titleServers)
+        LOGI("net-trace: the title servers were asked for, room for %u bytes: %s", ctx.r6.u32,
+             server ? "the DemonWare lobby" : "none");
     // The player's map packs (content.cpp). The title reads the list up to
     // the first entry with no content type, so the one after the last is
     // cleared where the buffer has room for it.

@@ -285,6 +285,12 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   setup accepts.
 
 ### Added
+- **A notice when a mode needs Xbox LIVE and the run is not on it.** The
+  title's request to sign the first controller in is answered with why the
+  player is not on Xbox LIVE (no network chosen, a network that did not
+  start, or one that carries no Xbox LIVE for the game): a screen on Windows
+  and Linux, a line over the game on Android
+  ([docs/multiplayer.md](docs/multiplayer.md#the-notice-when-a-run-cannot-go-online)).
 - **Advanced Warfare: a voice language in Settings (C0023).** Settings →
   Voice language offers the install disc's Spanish (Spain and Latin
   America), French, German, Italian, Brazilian Portuguese, Polish and

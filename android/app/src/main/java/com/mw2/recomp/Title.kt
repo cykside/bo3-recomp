@@ -115,6 +115,13 @@ enum class Title(val library: String, val executable: String) {
         val isMw2: Boolean = !isMw3 && !isCod4 && !isAw && !isBo3
 
         /**
+         * The apps whose campaign executable has co-operative modes that go
+         * online, with Xbox LIVE menus of their own: that run is given the
+         * network the multiplayer is (GameActivity, MW2_NETWORK).
+         */
+        val coopOnline: Boolean = false
+
+        /**
          * Detail at distance (MW2_LOD_BIAS): the hook is in Modern Warfare
          * 2's disc executables alone (runtime/model_detail.cpp).
          */

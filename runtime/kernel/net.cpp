@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <deque>
 #include <map>
 #include <memory>
@@ -362,7 +363,9 @@ PPC_FUNC(__imp__NetDll_WSAStartup)
 // asks before it opens System Link or Xbox LIVE ("You must have an active
 // network connection to play Xbox Live or System Link matches") and is
 // answered as MW3's is, and so is Black Ops III, which asks before Find LAN
-// Game ("No network connection detected"). MW2_NET_LINK=0|1 overrides any.
+// Game ("No network connection detected"). A campaign executable that holds
+// a co-operative mode (T_COOP_ONLINE, title.h) is answered the same way.
+// MW2_NET_LINK=0|1 overrides any.
 namespace
 {
     bool EthernetLinkUp()
@@ -371,7 +374,7 @@ namespace
 #if defined(MW2_TITLE_MP) || defined(COD4_TITLE_MP)
             // Call of Duty 4's multiplayer says the same without a link.
             bool value = true;
-#elif defined(MW3_TITLE_MP) || defined(AW_TITLE_MP) || defined(BO3_TITLE)
+#elif defined(MW3_TITLE_MP) || defined(AW_TITLE_MP) || defined(BO3_TITLE) || defined(T_COOP_ONLINE)
             bool value = online::Get() != nullptr;
 #else
             bool value = false;
@@ -563,8 +566,200 @@ void kernel::NoteSessionLag(const void* id8, uint32_t milliseconds)
 // host no search found reads as one that does not answer probes. The line
 // is not what limits a match on a relay, so it reads as wide, as in
 // XNetQosServiceLookup.
+#ifdef T_QOS_DATA
+// The title that reads what the host offers (title.h): its probe is asked of
+// the host itself, through the service, on a port no title binds, and is
+// complete when the host's answer comes or after kQosWait without one.
+namespace
+{
+    constexpr uint16_t kQosPort = 0xFFF1;
+    constexpr char kQosAsk[] = "QOS?", kQosAnswer[] = "QOS!";   // then the probe's number and the session's id
+    constexpr size_t kQosHead = 4 + 4 + 8;
+    constexpr size_t kQosMostData = 1024;
+    constexpr auto kQosWait = std::chrono::seconds(4);
+    constexpr uint8_t kQosComplete = 0x01, kQosContacted = 0x02, kQosDisabled = 0x04, kQosData = 0x08;
+    struct QosOffer
+    {
+        std::vector<uint8_t> data;
+        bool listening = false;
+    };
+    struct QosProbe
+    {
+        uint32_t lookup = 0, index = 0, number = 0, event = 0;
+        std::chrono::steady_clock::time_point sent;
+    };
+    std::mutex g_qosLock;
+    std::map<std::array<uint8_t, 8>, QosOffer> g_qosOffers;       // by session id
+    std::vector<QosProbe> g_qosProbes;                            // unanswered
+    std::multimap<uint32_t, uint32_t> g_qosAnswers;               // a lookup's copies of what hosts offered
+    uint32_t g_qosNumber = 0;
+
+    // Ends a probe: the flags, and one less pending in its lookup.
+    void QosDone(const QosProbe& probe, uint8_t flags, uint32_t ms)
+    {
+        auto* p = GuestPtr<uint8_t>(probe.lookup);
+        uint8_t* info = p + 8 + 24 * probe.index;
+        *reinterpret_cast<be16*>(info + 2) = 1;                    // probes sent
+        if (flags & kQosContacted)
+        {
+            const uint16_t lag = uint16_t(std::min<uint32_t>(ms, 0xFFFF));
+            *reinterpret_cast<be16*>(info + 4) = 1;                // and answered
+            *reinterpret_cast<be16*>(info + 12) = lag;
+            *reinterpret_cast<be16*>(info + 14) = lag;
+            *reinterpret_cast<be32*>(info + 16) = 100000000;
+            *reinterpret_cast<be32*>(info + 20) = 100000000;
+        }
+        info[0] = flags;
+        auto* pending = reinterpret_cast<be32*>(p + 4);
+        if (*pending) *pending = *pending - 1;
+        if (probe.event)
+            if (auto signal = kernel::LookupHandleAs<kernel::Event>(probe.event)) signal->Set();
+    }
+
+    void QosLookup(PPCContext& ctx)
+    {
+        const uint32_t count = ctx.r4.u32;
+        const auto* addresses = GuestPtr<be32>(ctx.r5.u32);
+        const auto* ids = GuestPtr<be32>(ctx.r6.u32);
+        const auto* stack = GuestPtr<be32>(ctx.r1.u32 + 108);
+        const uint32_t event = stack[0];
+        auto* out = GuestPtr<be32>(uint32_t(stack[2]));
+        auto* service = online::Get();
+        if (!service || !addresses || !ids || !out || !count || count > 64) { ctx.r3.u64 = X_WSAENETDOWN; return; }
+        const uint32_t size = 8 + 24 * count;
+        const uint32_t qos = kernel::AllocateGuest(size, 16);
+        if (!qos) { ctx.r3.u64 = X_WSAENETDOWN; return; }
+        auto* p = GuestPtr<uint8_t>(qos);
+        std::memset(p, 0, size);
+        *reinterpret_cast<be32*>(p + 0) = count;                   // cxnqos
+        *reinterpret_cast<be32*>(p + 4) = count;                   // cxnqosPending
+        std::lock_guard g(g_qosLock);
+        for (uint32_t i = 0; i < count; i++)
+        {
+            QosProbe probe{ qos, i, ++g_qosNumber, event, std::chrono::steady_clock::now() };
+            const auto* address = GuestPtr<XNADDR>(uint32_t(addresses[i]));
+            const auto* kid = GuestPtr<uint8_t>(uint32_t(ids[i]));
+            uint8_t ask[kQosHead];
+            std::memcpy(ask, kQosAsk, 4);
+            for (int byte = 0; byte < 4; byte++) ask[4 + byte] = uint8_t(probe.number >> (24 - 8 * byte));
+            uint64_t peer;
+            if (!address || !kid || !ReadPeer(*address, peer))
+            {
+                QosDone(probe, kQosComplete | kQosDisabled, 0);
+                continue;
+            }
+            std::memcpy(ask + 8, kid, 8);
+            service->Send(peer, kQosPort, kQosPort, ask, sizeof ask);
+            g_qosProbes.push_back(probe);
+        }
+        *out = qos;
+        ctx.r3.u64 = 0;
+    }
+
+    // (xnet, XNKID*, data, size, bits a second, flags): 1 starts answering,
+    // 2 stops, 4 sets what is offered, 16 forgets the session.
+    void QosListen(PPCContext& ctx)
+    {
+        const auto* kid = GuestPtr<uint8_t>(ctx.r4.u32);
+        const uint32_t flags = ctx.r8.u32;
+        ctx.r3.u64 = 0;
+        if (!kid) return;
+        std::array<uint8_t, 8> id;
+        std::memcpy(id.data(), kid, id.size());
+        std::lock_guard g(g_qosLock);
+        if (flags & 16) { g_qosOffers.erase(id); return; }
+        QosOffer& offer = g_qosOffers[id];
+        if (flags & 1) offer.listening = true;
+        if (flags & 2) offer.listening = false;
+        if (flags & 4)
+        {
+            const auto* data = GuestPtr<uint8_t>(ctx.r5.u32);
+            const size_t length = data ? std::min<size_t>(ctx.r6.u32, kQosMostData) : 0;
+            offer.data.assign(data, data + length);
+        }
+        if (online::Trace())
+            LOGI("net-trace: XNetQosListen flags %x: %s, offering %zu bytes", flags,
+                 offer.listening ? "answering" : "not answering", offer.data.size());
+    }
+
+    void QosRelease(uint32_t qos)
+    {
+        std::lock_guard g(g_qosLock);
+        std::erase_if(g_qosProbes, [&](const QosProbe& probe) { return probe.lookup == qos; });
+        const auto [first, last] = g_qosAnswers.equal_range(qos);
+        for (auto it = first; it != last; ++it) kernel::FreeGuest(it->second);
+        g_qosAnswers.erase(first, last);
+    }
+}
+
+void kernel::AnswerQos()
+{
+    auto* service = online::Get();
+    if (!service) return;
+    std::lock_guard g(g_qosLock);
+    const auto now = std::chrono::steady_clock::now();
+    for (online::Datagram datagram; service->Receive(kQosPort, datagram);)
+    {
+        const std::vector<uint8_t>& bytes = datagram.bytes;
+        if (bytes.size() < kQosHead) continue;
+        if (std::memcmp(bytes.data(), kQosAsk, 4) == 0)
+        {
+            // A host's answer: the probe's head back, whether the session
+            // answers probes, and what it offers.
+            std::array<uint8_t, 8> id;
+            std::memcpy(id.data(), bytes.data() + 8, id.size());
+            std::vector<uint8_t> answer(bytes.begin(), bytes.begin() + kQosHead);
+            std::memcpy(answer.data(), kQosAnswer, 4);
+            const auto offer = g_qosOffers.find(id);
+            const bool listening = offer != g_qosOffers.end() && offer->second.listening;
+            answer.push_back(listening ? 1 : 0);
+            if (listening) answer.insert(answer.end(), offer->second.data.begin(), offer->second.data.end());
+            service->Send(datagram.from, kQosPort, kQosPort, answer.data(), answer.size());
+            continue;
+        }
+        if (std::memcmp(bytes.data(), kQosAnswer, 4) != 0 || bytes.size() < kQosHead + 1) continue;
+        uint32_t number = 0;
+        for (int byte = 0; byte < 4; byte++) number = (number << 8) | bytes[4 + byte];
+        const auto probe = std::find_if(g_qosProbes.begin(), g_qosProbes.end(),
+                                        [&](const QosProbe& one) { return one.number == number; });
+        if (probe == g_qosProbes.end()) continue;
+        uint8_t flags = kQosComplete | (bytes[kQosHead] ? kQosContacted : kQosDisabled);
+        const size_t length = std::min(bytes.size() - kQosHead - 1, kQosMostData);
+        if (bytes[kQosHead] && length)
+            if (const uint32_t copy = kernel::AllocateGuest(uint32_t(length), 16))
+            {
+                std::memcpy(GuestPtr<uint8_t>(copy), bytes.data() + kQosHead + 1, length);
+                uint8_t* info = GuestPtr<uint8_t>(probe->lookup) + 8 + 24 * probe->index;
+                *reinterpret_cast<be16*>(info + 6) = uint16_t(length);
+                *reinterpret_cast<be32*>(info + 8) = copy;
+                g_qosAnswers.emplace(probe->lookup, copy);
+                flags |= kQosData;
+            }
+        const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(now - probe->sent).count();
+        if (online::Trace())
+            LOGI("net-trace: a host answered a probe in %lld ms: %s, %zu bytes offered", static_cast<long long>(took),
+                 bytes[kQosHead] ? "answering" : "not answering", length);
+        QosDone(*probe, flags, uint32_t(took));
+        g_qosProbes.erase(probe);
+    }
+    for (auto probe = g_qosProbes.begin(); probe != g_qosProbes.end();)
+    {
+        if (now - probe->sent < kQosWait) { ++probe; continue; }
+        if (online::Trace()) LOGI("net-trace: a host did not answer a probe");
+        QosDone(*probe, kQosComplete, 0);
+        probe = g_qosProbes.erase(probe);
+    }
+}
+#else
+void kernel::AnswerQos() {}
+#endif
+
 PPC_FUNC(__imp__NetDll_XNetQosLookup)
 {
+#ifdef T_QOS_DATA
+    QosLookup(ctx);
+    return;
+#endif
     const uint32_t count = ctx.r4.u32;
     const auto* ids = GuestPtr<be32>(ctx.r6.u32);
     const auto* stack = GuestPtr<be32>(ctx.r1.u32 + 108);
@@ -609,12 +804,23 @@ PPC_FUNC(__imp__NetDll_XNetQosLookup)
 // (xnet, XNQOS*): what a lookup handed out.
 PPC_FUNC(__imp__NetDll_XNetQosRelease)
 {
+#ifdef T_QOS_DATA
+    QosRelease(ctx.r4.u32);
+#endif
     if (ctx.r4.u32) kernel::FreeGuest(ctx.r4.u32);
     ctx.r3.u64 = 0;
 }
 // A host offering its session's details to machines that probe it before
-// joining. Nothing probes: invitations and the party's own join do not.
-PPC_FUNC(__imp__NetDll_XNetQosListen)         { ctx.r3.u64 = 0; }
+// joining. Nothing probes: invitations and the party's own join do not --
+// but for the title that reads them (T_QOS_DATA, above).
+PPC_FUNC(__imp__NetDll_XNetQosListen)
+{
+#ifdef T_QOS_DATA
+    QosListen(ctx);
+#else
+    ctx.r3.u64 = 0;
+#endif
+}
 
 // Even offline single-player binds a local UDP port and talks to itself over
 // it, and refuses to start if that fails.
@@ -703,10 +909,10 @@ PPC_FUNC(__imp__NetDll_connect)
         ctx.r3.u64 = 0;
         return;
     }
-#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP)
     if (online::Trace())
-        LOGI("net-trace: socket %u refused a connection to %08x:%u", ctx.r4.u32, ntohl(addr.sin_addr.s_addr),
+        LOGI("net-trace: socket %u asked for a connection to %08x:%u", ctx.r4.u32, ntohl(addr.sin_addr.s_addr),
              unsigned(ntohs(UnshiftPort(addr.sin_port))));
+#if defined(MW3_TITLE_MP) || defined(AW_TITLE_MP)
     { t_lastError = 10061; ctx.r3.u64 = uint32_t(-1); return; }
 #endif
     if (online::Get()) { t_lastError = 10061; ctx.r3.u64 = uint32_t(-1); return; }

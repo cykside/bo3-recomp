@@ -965,6 +965,27 @@ both, and Call of Duty 4's Find Match for eight minutes of a match. One
 Modern Warfare 3 join ended in "Server connection timed out" while a third
 game was compiling shaders on the same PC, and passed when run again.
 
+On 29 November 2026 the four published games were built from one source and
+two copies of each on one Windows PC met by Find Match in Team Deathmatch
+through the same relay, both scoreboards listing both: Modern Warfare 3 on
+Lockdown (`proof_reg_mw3_pcpc.png`), Modern Warfare 2
+(`proof_reg_mw2_pcpc.png`), Call of Duty 4 (`proof_reg_cod4_pcpc.png`) and
+Advanced Warfare with title update 17 on Horizon (`awmp17`,
+`proof_reg_aw_tu17_pcpc.png`; its playlist's picture in Find Match is the
+missing-image checker). No match was played to its end.
+
+## The notice when a run cannot go online
+
+A mode that needs Xbox LIVE in a run that is not on it has the title ask the
+first controller to sign in (`XamShowSigninUI`). The console showed its
+sign-in screen; here the player is told why (`online::WhyNotLive`,
+`runtime/signin.cpp`): no network chosen, a network that did not start, or a
+network that carries no Xbox LIVE for this game. On Windows and Linux it is
+a screen titled XBOX LIVE that A or B shuts; in the Android app it is a line
+over the game (`NativeListener.onNotice`), at most once in eight seconds.
+A title that says so itself does not ask.
+
+
 ## Switches
 
 | switch | effect |

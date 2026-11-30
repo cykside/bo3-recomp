@@ -116,6 +116,24 @@ bool online::Live()
     return live;
 }
 
+std::string online::WhyNotLive()
+{
+    if (Live()) return {};
+    if (Get())
+        return "Xbox LIVE is not carried for this game on\n"
+               "this network. Other players are found\n"
+               "under SYSTEM LINK (FIND LAN GAME).";
+    if (Chosen() != kNone)
+        return "The network did not start, so this run is\n"
+               "offline. Check the connection and the\n"
+               "server's address, then start the game again.";
+    return "This run has no network, so it cannot go\n"
+           "online. Multiplayer goes online: choose\n"
+           "NETWORK > SERVER in the launcher (Settings >\n"
+           "Network > Online on Android) and start again.\n"
+           "A campaign's co-op is not online yet.";
+}
+
 uint32_t online::TitleId() { return T_TITLE_ID; }
 
 uint32_t online::NetworkVersion() { return (uint32_t(version::Network()) << 16) | T_PROTOCOL_LOW; }
@@ -176,6 +194,7 @@ void online::Frame()
     auto* service = Get();
     if (!service) return;
     kernel::FinishSearches();
+    kernel::AnswerQos();
     if (Trace())
     {
         // That the title's main thread still runs, as when the app is behind
