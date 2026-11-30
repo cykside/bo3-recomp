@@ -795,6 +795,33 @@ Start Game (the party's `go <map> <game type>` to every member).
   under Xbox LIVE lists its assault rifles without a padlock, and the
   campaign, which reads the same file, reaches its menu and New Game.
   `setup/setup.sh` builds for Android only and writes no such file.
+  **Everything, and on by default** (30 November; the file's opening
+  comment has the addresses' why). The switch is on unless it is `0`.
+  Three things are answered while the title runs and nothing is written
+  to the stats or to any file, so there is nothing to back up and `0`
+  shows what the player earned again: the item check above; the
+  inventory of what a supply drop gave, which the service here keeps
+  none of and which is filled, once the title's fetch has ended, with
+  one of every weapon variant and piece of gear of `mp/statstable.csv`
+  (734 rows of the disc's 901, 1,163 of the update's 1,587; double XP and
+  the supply drop roll are left out, since owning one starts it); and
+  Exo Survival's table of the waves a tier of maps needs, which the
+  menus read as none. Seen on Windows under Xbox LIVE on the relay, from
+  profiles the run had just made (rank 1, no waves), disc executable:
+  the Armory full, Custom Outfit's Tops 51 pages long, the MK14 (level
+  42) with its eleven variants in Primary Weapons, "MK14 - Hardtip" put
+  in Custom 1 and carried in a private match on Retreat; Exo Survival's
+  Horizon to Riot "Unlocked" with Highest Wave Completed 0, and Riot
+  (tier 4) started. With `0` and the same profiles: "This item is
+  unlocked at level 42", padlocks on the perk and scorestreak slots,
+  "Complete 50 more round(s) in Tier 1 maps"; the title
+  itself had put a Combat Knife where the class held the variant, as it
+  does for any item a player may not carry. The update's executable
+  (`awmp17`) was seen to its Xbox LIVE menu with 1,163 items; its menus
+  were not paged through. Not found: where the disc's Create a Class
+  offers a camouflage (its `AddCamoHelp` is never called), so camouflages
+  were not seen selected, and two copies were not put in one match with
+  these classes.
 
 ### Seen on Windows (RTX 5080, two copies on one PC, `MW2_NETWORK=lan`)
 

@@ -115,6 +115,37 @@
 // (controller, stats, table, row, needed), as on the disc.
 #define T_Unlock_RowLocked              82466B70
 #define T_Unlock_RowLockedForController 82467480
+// What a supply drop gave (aw_unlock_all.cpp), as on the disc: the task that
+// fetched the player's inventory ends in sub_82106F80, which hands the items
+// to the first (controller, count, items); each goes through sub_8272CAA8 to
+// the second (controller, item, new, data, data size), the one user of the
+// limit of 0x9C3 items. T_STR_StatsTable is "mp/statstable.csv" and
+// T_StringTable_Find (type, name, 1) what every user of it calls with
+// type 0x2D, a string table.
+#define T_Inventory_Received    8272CB20
+#define T_Inventory_AddItem     8272C970
+#define T_StringTable_Find      82544098
+// (controller, item number, less those in use) -> how many the player has,
+// behind the menus' Inventory_GetItemQuantity; and the two menu functions
+// that list the inventory.
+#define T_Inventory_Quantity        8272BED0
+#define T_Lua_Inventory_ArmoryItems 826B29E8
+#define T_Lua_Inventory_AllItems    826B2C90
+// The byte of each item (0x68 bytes; 0x40188 for a controller) whose bit 2
+// says the player has seen it: the update's menus count the others as NEW
+// ITEMS (sub_827284C0; sub_827279A0 sets it and tells the service).
+#define T_DATA_InventorySeen        0x84A14FB8u
+#define T_INVENTORY_ITEM            0x68u
+#define T_INVENTORY_CONTROLLER      0x40188u
+#define T_STR_StatsTable        0x82078E88u
+// The menus' GetPlayerData and GetPlayerDataEx (the table of Lua functions),
+// and lua_tolstring (L, index), which sub_826A17C0 calls for a string
+// argument.
+#define T_Lua_GetPlayerData     826A7A58
+#define T_Lua_GetPlayerDataEx   826A7700
+#define T_Lua_ToString          820F0AF8
+// The menus' TableLookup (file, column to search, value, column to return).
+#define T_Lua_TableLookup       826A3A28
 
 // The one user of the names sv_timeout (820967E0) and sv_connectTimeout
 // (820967EC), with the same defaults (10 and 40); the pointers the two
@@ -528,6 +559,37 @@
 // row, int* needed). Both answer 0 for an item that can be used.
 #define T_Unlock_RowLocked              82495080
 #define T_Unlock_RowLockedForController 82496258
+// What a supply drop gave (aw_unlock_all.cpp). The inventory is 2,500 items
+// of 0x68 bytes for each controller (at 847E07E8 + controller * 0x40188 +
+// 0x828; sub_82790420 finds one by its number). The task that fetched it
+// from the service ends in sub_820FAD68, which hands the items to
+// T_Inventory_Received (controller, count, items); each goes through
+// sub_82794118 to T_Inventory_AddItem (controller, item, new), which takes
+// the item's place or the first free one below 0x9C3. An item is 0x20 bytes:
+// its number, how many, when it expires (-1: never), for how long (the
+// largest int64: for ever), a word, and its kind as sub_82490598 reads it
+// from column 0x34 of T_STR_StatsTable, "mp/statstable.csv", whose column
+// 0x31 is the number ("0x%x"). T_StringTable_Find (type, name, 1) is what
+// every user of a string table calls with type 0x2D.
+#define T_Inventory_Received    827941A8
+#define T_Inventory_AddItem     82794028
+#define T_StringTable_Find      82587C90
+// (controller, item number) -> how many the player has, behind the menus'
+// Inventory_GetItemQuantity; and the two menu functions that list the
+// inventory (through sub_82795CF8, which lists nothing until the fetch has
+// ended).
+#define T_Inventory_Quantity        82793118
+#define T_Lua_Inventory_ArmoryItems 8270E880
+#define T_Lua_Inventory_AllItems    8270EC48
+#define T_STR_StatsTable        0x8206693Cu
+// The menus' GetPlayerData and GetPlayerDataEx (the table of Lua functions at
+// 82060180..): both end in sub_82700418, which pushes the value. T_Lua_ToString
+// is lua_tolstring (L, index), which sub_826FFCF0 calls for a string argument.
+#define T_Lua_GetPlayerData     82702F68
+#define T_Lua_GetPlayerDataEx   82702BA8
+#define T_Lua_ToString          820E3848
+// The menus' TableLookup (file, column to search, value, column to return).
+#define T_Lua_TableLookup       82701920
 
 // The server's patience (aw_server.cpp). sv_timeout (8208F288) and
 // sv_connectTimeout (8208F294) are registered in sub_8240A938, the one user

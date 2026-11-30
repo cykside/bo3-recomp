@@ -90,6 +90,9 @@ if(BUILD_TESTING)
     # (MW2_UNLOCK_ALL): never less than the player has, and no write that
     # would keep an item unlocked with the switch off.
     mw3_runtime_test(iw3_unlocks_test)
+    # MW2_UNLOCK_ALL in Advanced Warfare: when it is on, and which rows of the
+    # stats table are put in the player's inventory.
+    mw3_runtime_test(aw_unlock_items_test)
     mw3_runtime_test(kernel_dpc_test runtime/kernel/dpc.cpp runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp runtime/kernel/objects.cpp runtime/kernel/dirty_disc.cpp)
     mw3_runtime_test(kernel_sync_test runtime/kernel/sync.cpp runtime/kernel/objects.cpp)
