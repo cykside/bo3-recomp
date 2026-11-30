@@ -15,7 +15,9 @@
 // such a mode, and it is checked by whoever hosts with the same answer.
 //
 // A calling card has a check of its own (T_Emblem_BackgroundLocked: its
-// prestige, challenge and rank), answered "not locked".
+// prestige, challenge and rank), answered "not locked", and so has a
+// weapon's optic or attachment slot (T_Lua_IsAttachmentSlotLocked: the
+// weapon's level), whose pushed answer is made "not locked".
 #include <ppc_recomp_shared.h>
 #include "title.h"
 #include "log.h"
@@ -48,6 +50,17 @@ GUEST_HOOK(T_Emblem_BackgroundLocked)
 {
     if (!UnlockAll()) { GUEST_ORIG(T_Emblem_BackgroundLocked)(ctx, base); return; }
     ctx.r3.u64 = 0;
+}
+#endif
+
+#if defined(T_Lua_IsAttachmentSlotLocked)
+// The function pushes one boolean, the value and then its type, and moves
+// the state's top (its word at 36) past it.
+GUEST_HOOK(T_Lua_IsAttachmentSlotLocked)
+{
+    const uint32_t state = ctx.r3.u32;
+    GUEST_ORIG(T_Lua_IsAttachmentSlotLocked)(ctx, base);
+    if (UnlockAll() && ctx.r3.u32 == 1) PPC_STORE_U32(PPC_LOAD_U32(state + 36) - 8, 0);
 }
 #endif
 

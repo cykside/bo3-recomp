@@ -118,7 +118,8 @@ namespace
             name_ = name ? name : player.name;
             if (const char* join = env::Text("MW2_LAN_JOIN")) join_ = join;
             accept_ = env::Flag("MW2_LAN_ACCEPT");
-            LOGI("online: %s as \"%s\"", transport_->Name(), name_.c_str());
+            LOGI("online: %s as \"%s\", player %012llx", transport_->Name(), name_.c_str(),
+                 static_cast<unsigned long long>(account_));
             return true;
         }
 

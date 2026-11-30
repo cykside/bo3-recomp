@@ -303,9 +303,10 @@
 #define T_DATA_ModuleHandlePtr    0x820008A8u   // the XexExecutableModuleHandle import record
 
 // Unlocks (bo3_unlock_all.cpp): the multiplayer's below, each matched once
-// with its size (108 and 248 bytes).
+// with its size (108, 248 and 376 bytes).
 #define T_Unlock_AllItemsUnlocked 821C9168
 #define T_Emblem_BackgroundLocked 8218D918
+#define T_Lua_IsAttachmentSlotLocked 825DEA70
 
 // Not derived for this title: the code that reads each of these checks for zero.
 #define T_DATA_DeviceTable        0u
@@ -437,6 +438,12 @@
 // player has not reached. The Lua EmblemBackgroundIsLocked (sub_825CAF60) is
 // it; EmblemIconIsLocked (sub_825CA9C0) calls no check and answers no.
 #define T_Emblem_BackgroundLocked 8218DA20
+// An optic or attachment slot of a weapon has one too: the Lua
+// IsAttachmentSlotLocked (state, controller, item, slot) compares the
+// weapon's level (sub_821CC560) with the level the slot's table byte asks
+// for and pushes the boolean. The zombies' Weapon Kits draw their padlocks
+// from it.
+#define T_Lua_IsAttachmentSlotLocked 825E0600
 
 // Not derived for this title: the code that reads each of these checks for zero.
 #define T_DATA_DeviceTable        0u

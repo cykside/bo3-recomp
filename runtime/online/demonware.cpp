@@ -69,8 +69,8 @@ namespace
                       kString = 16, kBlob = 19, kNothing = 20;   // the last: a value left out, the byte alone
 
     // bdLobbyErrorCode.
-    constexpr uint32_t kNoError = 0, kResultExceedsBuffer = 100, kParamParseError = 106, kNoFile = 1000,
-                       kPermissionDenied = 1001;
+    constexpr uint32_t kNoError = 0, kResultExceedsBuffer = 100, kParamParseError = 106, kNoProfile = 800,
+                       kNoFile = 1000, kPermissionDenied = 1001;
 
     constexpr uint32_t kHello = 200;
     constexpr uint8_t kLogon = 7;
@@ -1394,6 +1394,16 @@ namespace
                 answer.push.UInt32(45);
                 answer.push.UInt32(0);
             }
+            break;
+        // Black Ops III's public profile, task 1: the title asks for the
+        // player's own before it opens Calling Cards, and only two
+        // answers end its wait: a profile (8254BB10 does nothing with an
+        // answer of none) or the error "no profile kept" (8254BC80), on which
+        // it writes its own from the stats and goes on. None is kept here
+        // (the card the player chose is in the stats), so that error is the
+        // answer; with "no results" the Calling Cards tile turned for ever.
+        case 8:
+            if (task == 1) answer.error = kNoProfile;
             break;
 #endif
         default: break;

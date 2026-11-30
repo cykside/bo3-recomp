@@ -209,6 +209,15 @@ add_executable(demonware-aw17-test
 target_include_directories(demonware-aw17-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-aw17-test PRIVATE AW_TITLE_MP=1 AW_TITLE_TU17=1)
 add_test(NAME demonware-aw17 COMMAND demonware-aw17-test)
+# And as Black Ops III builds it: the stream, and the public profile the title
+# asks for before it opens Calling Cards, which is one that is not kept.
+add_executable(demonware-bo3-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
+    "${MW2_RUNTIME}/online/demonware.cpp"
+    "${MW2_RUNTIME}/kernel/durable.cpp")
+target_include_directories(demonware-bo3-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
+target_compile_definitions(demonware-bo3-test PRIVATE BO3_TITLE=1)
+add_test(NAME demonware-bo3 COMMAND demonware-bo3-test)
 
 # ---- the pipeline cache between runs ---------------------------------------
 # Whether the driver's pipeline cache is kept for the next run, by GPU and Mali

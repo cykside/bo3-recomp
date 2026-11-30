@@ -35,7 +35,12 @@
 namespace fs = std::filesystem;
 using Bytes = std::vector<uint8_t>;
 
-#if defined(AW_TITLE_TU17)
+#if defined(BO3_TITLE)
+constexpr char kSocialFile[] = "social.cfg", kPlaylistsFile[] = "playlists.aggr";
+constexpr char kOtherSocialFile[] = "social_tu20.cfg", kOtherPlaylistsFile[] = "playlists_tu20.aggr";
+constexpr char kTestDirectory[] = "mw2-demonware-bo3-test";
+constexpr size_t kAggregateVersion = 1;
+#elif defined(AW_TITLE_TU17)
 constexpr char kSocialFile[] = "social_tu20.cfg", kPlaylistsFile[] = "playlists_tu20.aggr";
 constexpr char kOtherSocialFile[] = "social.cfg", kOtherPlaylistsFile[] = "playlists.aggr";
 constexpr char kTestDirectory[] = "mw2-demonware-aw17-test";
@@ -85,7 +90,7 @@ namespace
 
 online::Service* online::Get() { return g_relay; }
 bool online::Live() { return true; }
-#if defined(AW_TITLE_MP)
+#if defined(AW_TITLE_MP) || defined(BO3_TITLE)
 #include "kernel/kernel.h"
 // Advanced Warfare's matchmaking asks the kernel for the console's address,
 // marks a found host's with the peer it came from and keeps the sessions'
@@ -94,6 +99,18 @@ void kernel::TitleXnAddr(void* out36) { std::memset(out36, 0, 36); }
 void kernel::SetXnAddrPeer(void*, uint64_t) {}
 void kernel::NoteSessionLag(const void*, uint32_t, const uint8_t*, size_t) {}
 void kernel::ForgetSessionLags() {}
+#endif
+#if defined(BO3_TITLE)
+#include "kernel/volume.h"
+// Black Ops III's also lists what a session offers, and reads the fast file
+// of the day from the game's folder or its disc: there is neither here.
+std::vector<uint8_t> kernel::SessionOffer() { return {}; }
+const std::filesystem::path& kernel::GameRoot() { static const std::filesystem::path none; return none; }
+const std::shared_ptr<kernel::ReadVolume>& kernel::Disc() { static const std::shared_ptr<ReadVolume> none; return none; }
+const kernel::ReadVolume::Entry* kernel::ReadVolume::Find(const std::string&) const { return nullptr; }
+int kernel::ReadVolume::Acquire() const { return -1; }
+void kernel::ReadVolume::Release(int) const {}
+size_t kernel::ReadVolume::Read(int, const Entry&, uint64_t, void*, size_t) const { return 0; }
 #endif
 
 namespace
@@ -237,6 +254,24 @@ namespace
         const Reply unknown = Ask(*LoggedOn(files), 67, 1, {});
         Check(unknown.whole && unknown.error == 0 && unknown.results == 0, "an unknown task succeeds with nothing");
     }
+
+#if defined(BO3_TITLE)
+    // Black Ops III asks for the player's public profile before it opens
+    // Calling Cards, and waits until it has one or is told that none is kept
+    // (800); writing one succeeds.
+    void TestPublicProfile(const fs::path& files)
+    {
+        auto lobby = LoggedOn(files);
+        Bytes who;
+        who.push_back(10);   // a 64-bit number: the player
+        for (int i = 0; i < 8; i++) who.push_back(uint8_t(kPlayer >> (8 * i)));
+        const Reply asked = Ask(*lobby, 8, 1, who);
+        Check(asked.whole && asked.error == 800, "a public profile asked for is one that is not kept");
+        const Reply written = Ask(*lobby, 8, 3, { 7, 3, 0, 0, 0, 19, 8, 2, 0, 0, 0, 0x63, 0x62 });
+        Check(written.whole && written.error == 0 && written.results == 0, "writing one succeeds");
+        Check(!lobby->Closed(), "and the lobby stays connected");
+    }
+#endif
 
     void TestPlayerFiles(const fs::path& files)
     {
@@ -455,12 +490,20 @@ int main()
     fs::remove_all(root, ec);
     const fs::path files = root / "online" / "user";
 
+#if defined(BO3_TITLE)
+    // The stream is every title's; the files are asked for by other names and
+    // tasks than the ones below.
+    TestStream(files);
+    TestPublicProfile(files);
+    fs::remove_all(root, ec);
+#else
     TestStream(files);
     TestPlayerFiles(files);
     TestPublisherFiles(files);
     fs::remove_all(root, ec);
     TestStrangeBytes(files);
     fs::remove_all(root, ec);
+#endif
 
     std::printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;
