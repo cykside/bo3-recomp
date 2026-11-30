@@ -302,6 +302,10 @@
 #define T_DATA_DebugMonitorPtr    0x82000A20u   // the KeDebugMonitorData import record
 #define T_DATA_ModuleHandlePtr    0x820008A8u   // the XexExecutableModuleHandle import record
 
+// Unlocks (bo3_unlock_all.cpp): the multiplayer's below, matched once with
+// its size (108 bytes).
+#define T_Unlock_AllItemsUnlocked 821C9168
+
 // Not derived for this title: the code that reads each of these checks for zero.
 #define T_DATA_DeviceTable        0u
 #define T_DATA_ClientStates       0u
@@ -414,6 +418,18 @@
 #define T_DATA_TimeStampBundlePtr 0x820008ECu   // the KeTimeStampBundle import record
 #define T_DATA_DebugMonitorPtr    0x82000A2Cu   // the KeDebugMonitorData import record
 #define T_DATA_ModuleHandlePtr    0x820008B4u   // the XexExecutableModuleHandle import record
+
+// Unlocks (bo3_unlock_all.cpp, MW2_UNLOCK_ALL). sub_821C90C0 is the title's
+// "is everything unlocked" (the Lua AreAllItemsUnlocked and AreAllItemsFree,
+// sub_825DA188 in the table at 82B2E594, are it): it answers whether the
+// four bits at 0x3C000 of the session's word at 83E6EE14 are 3, and no when
+// the dvar at 83E6E6B8 is set and the one at 83E6E648 is not. Its thirty
+// callers are the checks of an item (sub_821C9A20: IsItemLocked,
+// sub_821C9AF8; IsItemPurchased, sub_821CBB38), of an attachment
+// (sub_821CCC88), of a weapon option, which a camouflage and a reticle are
+// (sub_821CDF68), the script's isItemLocked (sub_823C93A8), an item's cost
+// and the "new" marks.
+#define T_Unlock_AllItemsUnlocked 821C90C0
 
 // Not derived for this title: the code that reads each of these checks for zero.
 #define T_DATA_DeviceTable        0u
