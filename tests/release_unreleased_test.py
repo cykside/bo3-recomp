@@ -135,8 +135,10 @@ class RealMentionTest(unittest.TestCase):
     message naming one in capitals once passed the check, its rule having had only the lower case."""
 
     def setUp(self):
-        spec = json.loads((ROOT / release.UNRELEASED).read_text(encoding="utf-8"))
-        self.mention = release.hidden_from(spec)["mention"].encode()
+        path = ROOT / release.UNRELEASED
+        if not path.exists():
+            self.skipTest("no tools/release/unreleased.json: a mirror, or no game is held back")
+        self.mention = release.hidden_from(json.loads(path.read_text(encoding="utf-8")))["mention"].encode()
 
     def test_every_case_of_a_name_is_caught(self):
         for text in joined(b"The B|O1 PC build links", b"MW3's and B|O1's shaders", b"(MW2, MW3, B|O1 by the language)",
