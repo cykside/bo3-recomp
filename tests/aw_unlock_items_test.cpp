@@ -1,6 +1,6 @@
 // MW2_UNLOCK_ALL in Advanced Warfare's multiplayer (runtime/aw_unlock_items.h):
-// when the switch is on, and which rows of mp/statstable.csv go in the
-// player's inventory. The rows are the disc's, as read from a running game.
+// which rows of mp/statstable.csv go in the player's inventory. The rows are
+// the disc's, as read from a running game.
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -13,14 +13,6 @@ using namespace awunlock;
 
 int main()
 {
-    // ---- the switch: on unless it is exactly "0" ---------------------------
-    assert(Enabled(nullptr));       // unset
-    assert(Enabled(""));            // set to nothing
-    assert(Enabled("1"));
-    assert(Enabled("00"));          // not the word for off
-    assert(Enabled("off"));
-    assert(!Enabled("0"));
-
     // ---- the inventory -----------------------------------------------------
     assert(InventoryKind("loot", "weapon_assault") == 1);       // AK12 - Fluted (0x100003C)
     assert(InventoryKind("loot", "costume") == 1);              // Atlas Engineer Knee Pads

@@ -1,20 +1,13 @@
 #pragma once
-// MW2_UNLOCK_ALL for Advanced Warfare's multiplayer (aw_unlock_all.cpp): what
-// the switch says, and which rows of mp/statstable.csv are put in the
-// player's inventory.
+// MW2_UNLOCK_ALL for Advanced Warfare's multiplayer (aw_unlock_all.cpp; the
+// switch itself is unlock_switch.h): which rows of mp/statstable.csv are put
+// in the player's inventory.
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
 namespace awunlock
 {
-    // On unless the switch is exactly "0": unset and empty are on, as in
-    // every title.
-    inline bool Enabled(const char* text)
-    {
-        return !(text && text[0] == '0' && text[1] == 0);
-    }
-
     // The kind the title gives an item of the inventory, by where the table
     // says it comes from (column 0x34; sub_82490598): 1 a supply drop, 3 a
     // purchase or a gift, 4 a challenge. 0: the row is not put there. A row

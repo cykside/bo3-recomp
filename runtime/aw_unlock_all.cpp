@@ -1,6 +1,7 @@
 // MW2_UNLOCK_ALL: everything Advanced Warfare's multiplayer keeps behind a
 // rank, a challenge, a prestige or a supply drop reads as the player's, as
-// mw3_unlock_all.cpp does for Modern Warfare 3. On unless the switch is "0".
+// mw3_unlock_all.cpp does for Modern Warfare 3. On unless the switch is "0"
+// (unlock_switch.h).
 // The title's own answers are replaced while it runs, so the rank and the
 // challenges stay what the player earned and a run with the switch off shows
 // them again. The one thing the switch changes in the stats is which custom
@@ -71,6 +72,7 @@
 #include "kernel/durable.h"
 #include "kernel/kernel.h"
 #include "log.h"
+#include "unlock_switch.h"
 
 #include <chrono>
 #include <cstdio>
@@ -80,9 +82,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <mutex>
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 #if defined(T_Unlock_RowLocked) && defined(T_Unlock_RowLockedForController)
@@ -93,18 +93,11 @@ namespace
     bool UnlockAll()
     {
         static const bool on = [] {
-            const bool value = awunlock::Enabled(std::getenv("MW2_UNLOCK_ALL"));
+            const bool value = unlock::Enabled();
             LOGI(value ? "unlock: every multiplayer item reads as unlocked; the stats are not changed"
                        : "unlock: MW2_UNLOCK_ALL=0: items are unlocked as the player earned them");
             return value;
         }();
-        return on;
-    }
-
-    // MW2_TRACE_UNLOCKS=1 (diagnostics builds): each stat a menu reads, once.
-    bool Trace()
-    {
-        static const bool on = diag::Flag("MW2_TRACE_UNLOCKS");
         return on;
     }
 }
@@ -314,10 +307,7 @@ namespace
             line += ' ';
             line += type == kLuaString ? '"' + Text(ctx, base, state, index) + '"' : type == kLuaNumber ? std::to_string(int(number)) : "?";
         }
-        static std::mutex lock;
-        static std::unordered_set<std::string> seen;
-        std::lock_guard g(lock);
-        if (seen.insert(line).second) LOGI("unlock: trace: menu asks %s", line.c_str());
+        if (unlock::FirstTime(line)) LOGI("unlock: trace: menu asks %s", line.c_str());
     }
 
 #if defined(T_Stats_Group) && defined(T_Stats_Buffer)
@@ -398,21 +388,21 @@ namespace
 GUEST_HOOK(T_Lua_GetPlayerData)
 {
     Classes(ctx, base, Controller(base, ctx.r3.u32));
-    if (Trace()) TraceCall(ctx, base, "GetPlayerData");
+    if (unlock::Trace()) TraceCall(ctx, base, "GetPlayerData");
     GUEST_ORIG(T_Lua_GetPlayerData)(ctx, base);
 }
 
 GUEST_HOOK(T_Lua_GetPlayerDataEx)
 {
     Classes(ctx, base, Controller(base, ctx.r3.u32));
-    if (Trace()) TraceCall(ctx, base, "GetPlayerDataEx");
+    if (unlock::Trace()) TraceCall(ctx, base, "GetPlayerDataEx");
     GUEST_ORIG(T_Lua_GetPlayerDataEx)(ctx, base);
 }
 
 // TableLookup(file, column to search, value to find, column to return).
 GUEST_HOOK(T_Lua_TableLookup)
 {
-    if (Trace()) TraceCall(ctx, base, "TableLookup");
+    if (unlock::Trace()) TraceCall(ctx, base, "TableLookup");
     const uint32_t state = ctx.r3.u32;
     if (UnlockAll() && Text(ctx, base, state, 1) == awunlock::kSurvivalTiers)
     {
