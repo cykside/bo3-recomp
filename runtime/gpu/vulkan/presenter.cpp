@@ -600,6 +600,8 @@ namespace
         return offered ? wanted : VK_PRESENT_MODE_FIFO_KHR;
     }
 
+    void Stage(const char* what);   // what the window thread is at, for the stall report
+
     bool CreateSwapchain()
     {
         VkSurfaceCapabilitiesKHR caps{};
@@ -626,7 +628,14 @@ namespace
             g.extent.height = std::clamp(uint32_t(std::max(height, 0)),
                                          caps.minImageExtent.height, caps.maxImageExtent.height);
         }
-        if (!g.extent.width || !g.extent.height) return false;   // minimised: nothing to make
+        if (!g.extent.width || !g.extent.height)   // minimised: nothing to make
+        {
+            static bool told = false;
+            if (!told) LOGW("vulkan: the window's surface is %ux%u (minimised): no swapchain until it has a size",
+                            g.extent.width, g.extent.height);
+            told = true;
+            return false;
+        }
 #ifdef MW2_ANDROID
         // On a Mali (MW2_WINDOW_FRAME=0|1 for any chip) the swapchain's
         // images are the title's frame's size at the window's shape, not the
@@ -717,6 +726,7 @@ namespace
         info.oldSwapchain = old;
 
         VkSwapchainKHR made = VK_NULL_HANDLE;
+        Stage("making the swapchain: vkCreateSwapchainKHR");
         const bool ok = Check(vkCreateSwapchainKHR(g.device, &info, nullptr, &made),
                               "vkCreateSwapchainKHR");
         {
@@ -777,9 +787,12 @@ namespace
     {
         VkFence fences[kFramesInFlight];
         for (uint32_t i = 0; i < kFramesInFlight; i++) fences[i] = g.frames[i].inFlight;
+        Stage("making the swapchain: waiting for the fences of the copies in flight");
         vk::pipeline::Failed(vkWaitForFences(g.device, kFramesInFlight, fences, VK_TRUE, UINT64_MAX),
                              "the presenter's fences before a resize");
+        Stage("making the swapchain: asking the surface");
         if (CreateSwapchain()) g.remakeSwapchain = false;
+        Stage("making the swapchain: made");
     }
 
     // Where the frame lands in a window of another shape: as large as fits
@@ -1744,6 +1757,13 @@ namespace
             HoldMouse();
         }
 #endif
+        // MW2_WINDOW_AT=<x>,<y>: where the window's corner goes, for two
+        // copies side by side on one desktop (it is centred otherwise).
+        if (const char* at = env::Text("MW2_WINDOW_AT"))
+        {
+            int x = 0, y = 0;
+            if (std::sscanf(at, "%d,%d", &x, &y) == 2) SDL_SetWindowPosition(g.window, x, y);
+        }
         if (!CreateInstance()) return false;
         if (!SDL_Vulkan_CreateSurface(g.window, g.instance, nullptr, &g.surface))
         {

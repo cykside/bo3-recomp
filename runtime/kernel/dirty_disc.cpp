@@ -7,6 +7,7 @@ namespace
 {
     std::mutex g_lock;
     std::string g_cutOff;       // the first file the title asked for that the image was cut short of
+    std::string g_absent;       // the last fastfile the title asked for that is nowhere
     bool g_said = false;        // the log has the line
 }
 
@@ -35,9 +36,30 @@ bool kernel::dirtydisc::OnRestart(bool leftError)
     return true;
 }
 
+void kernel::dirtydisc::NoteAbsent(const std::string& name)
+{
+    if (name.size() < 3 || name.compare(name.size() - 3, 3, ".ff") != 0) return;
+    std::lock_guard g(g_lock);
+    g_absent = name;
+}
+
+bool kernel::dirtydisc::OnSameErrorAgain(const std::string& startedWith, const std::string& left, double seconds)
+{
+    // A run a player was in for minutes ended on its own account.
+    constexpr double kSoon = 180;
+    std::lock_guard g(g_lock);
+    if (left.empty() || left != startedWith || seconds > kSoon || g_said) return false;
+    g_said = true;
+    LOGE("the title reported a dirty disc: started after the error \"%s\", it ended on the same error %.0f s later; "
+         "the last fastfile it asked for that is not among the game's files: %s",
+         left.c_str(), seconds, g_absent.empty() ? "none" : g_absent.c_str());
+    return true;
+}
+
 void kernel::dirtydisc::Reset()
 {
     std::lock_guard g(g_lock);
     g_cutOff.clear();
+    g_absent.clear();
     g_said = false;
 }
