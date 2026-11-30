@@ -568,6 +568,28 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             pixelName = name;
         }
     }
+    // A program that discards nothing of its own, drawn with the alpha test
+    // off or `always` (or in depth-only mode, where the test is not run), is
+    // drawn with the one built without the test (bindings::UntestedProgram)
+    // where the device is given those (State::untestedPrograms).
+    if (g.untestedPrograms)
+    {
+        const gpu::ColorControl control{ r[gpu::RB_COLORCONTROL] };
+        const bool tested = control.AlphaTest() && control.AlphaFunc() != 7 &&
+                            gpu::EdramMode(r[gpu::RB_MODECONTROL] & 7) != gpu::EdramMode::DepthOnly;
+        if (pixel->translation.kills) PassTimesCount("draws of a pixel program with a kill of its own");
+        else if (tested) PassTimesCount("draws with the alpha test on");
+        else
+        {
+            PassTimesCount("draws with the alpha test off, their program built without it");
+            const uint64_t name = bindings::UntestedProgram(pixelName);
+            if (const Shader* plain = ShaderFor(shader::Type::Pixel, name, call.pixelCode, call.pixelWords))
+            {
+                pixel = plain;
+                pixelName = name;
+            }
+        }
+    }
     for (uint32_t watched = 0; watched < g.watchedShaderCount; watched++)
     {
         State::WatchedShader& shader = g.watchedShaders[watched];
@@ -822,6 +844,28 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     Target* colourTarget = EnsureTarget(colourKey, width, colourHeight, colour.Format());
     Target* depthTarget = EnsureTarget(depthKey, width, depthHeight, depthInfo.Format());
     if (!colourTarget || !depthTarget) return;
+    // A draw that writes no colour, in an instance over its own depth
+    // surface and a colour surface of the same shape, is drawn there, not
+    // in one of its own: the title names another colour surface for the
+    // depth-only draws it makes between the scene's (Modern Warfare 3: a
+    // dozen a frame, and with them twenty-five instances over the scene's
+    // surfaces where three would do), and each change of surface is every
+    // tile of both stored and loaded again.
+    TargetKey passColourKey = colourKey;
+    if (g.depthOnlyStays && depthOnly && !clearRectangles && g.currentColour &&
+        depthTarget->view == g.currentDepth && colourTarget->view != g.currentColour)
+    {
+        Target* const open = FindTarget(g.currentColourKey);
+        if (open && open->view == g.currentColour && open->format == colourTarget->format &&
+            open->samples == colourTarget->samples && open->scale == colourTarget->scale &&
+            open->width == colourTarget->width && open->height == colourTarget->height &&
+            g.currentColourKey.pitch == colourKey.pitch)
+        {
+            colourTarget = open;
+            passColourKey = g.currentColourKey;
+            PassTimesCount("draws that write no colour made in the instance open");
+        }
+    }
 
     if (!BeginFrame()) { Skip("no command buffer"); return; }
 
@@ -855,6 +899,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
                  (unsigned long long)depthTarget->draws,
                  depthTarget->depthClearedIn == g.frames ? "this frame" : "not this frame");
         depthTarget->depthEmpty = false;
+        g.currentColourKey = passColourKey;
         BeginRendering(*colourTarget, *depthTarget, passWidth, passHeight);
     }
     else if (g.passUnsure) ResumeRendering();
@@ -1343,6 +1388,62 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             scissor.extent.width = std::min(scissor.extent.width, uint32_t(maxX - scissor.offset.x));
             scissor.extent.height = std::min(scissor.extent.height, uint32_t(maxY - scissor.offset.y));
         }
+    }
+
+    // Tight passes (renderer_targets.cpp, BeginRendering). A clearing
+    // rectangle under a scissor at its reset value reaches every row the
+    // image has, 2,048 of them where it was the first thing drawn there;
+    // only the rows something else draws or a resolve reads are ever seen,
+    // so it is drawn over those, or over the part of the scene this frame
+    // draws.
+    if (g.tightPasses && scissor.extent.width && scissor.extent.height)
+    {
+        uint32_t right = uint32_t(scissor.offset.x) + scissor.extent.width;
+        uint32_t bottom = uint32_t(scissor.offset.y) + scissor.extent.height;
+        // Triangles are clipped to the viewport, so one under a scissor at
+        // its reset value reaches no further than its viewport does.
+        if (topology == VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST || topology == VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP ||
+            topology == VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN)
+        {
+            const float across = std::ceil(std::max(viewport.x, viewport.x + viewport.width));
+            const float down = std::ceil(std::max(viewport.y, viewport.y + viewport.height));
+            right = std::min(right, uint32_t(std::clamp(across, 0.0f, 16384.0f)));
+            bottom = std::min(bottom, uint32_t(std::clamp(down, 0.0f, 16384.0f)));
+        }
+        if (clearRectangles)
+        {
+            uint32_t rows = 0;
+            if (ofScene && DrawnSmaller(*colourTarget)) rows = colourTarget->drawnHeight;
+            else if (colourTarget->liveHeight)
+                rows = std::max({ colourTarget->liveHeight, colourTarget->rowsRead * passScale,
+                                  depthTarget->rowsRead * passScale });
+            if (rows && bottom > rows)
+            {
+                // Wholly below them: nothing of it is drawn, as a scissor outside the target's.
+                if (uint32_t(scissor.offset.y) >= rows) scissor = {};
+                else scissor.extent.height = rows - uint32_t(scissor.offset.y);
+                bottom = rows;
+            }
+        }
+        else
+        {
+            static uint32_t said = 0;
+            if (diag::kOn && said < 6 && colourTarget->liveHeight && bottom > colourTarget->liveHeight * 3 / 2)
+            {
+                said++;
+                LOGI("renderer: a draw reaches row %u of a target drawn to row %u so far: primitive %u, %u indices,"
+                     " viewport %s (%.0f,%.0f %.0fx%.0f), scissor %d,%d %ux%u, depth %08X, mode %u, mask %X,"
+                     " shaders %016llX/%016llX",
+                     bottom, colourTarget->liveHeight, unsigned(call.primitive), unsigned(call.indexCount),
+                     viewportControl.XScale() || viewportControl.YScale() ? "on" : "off", viewport.x, viewport.y,
+                     viewport.width, viewport.height, scissor.offset.x, scissor.offset.y, scissor.extent.width,
+                     scissor.extent.height, r[gpu::RB_DEPTHCONTROL], unsigned(edramMode), r[gpu::RB_COLOR_MASK] & 0xF,
+                     (unsigned long long)call.vertexHash, (unsigned long long)call.pixelHash);
+            }
+            colourTarget->liveHeight = std::max(colourTarget->liveHeight, bottom);
+            depthTarget->liveHeight = std::max(depthTarget->liveHeight, bottom);
+        }
+        if (scissor.extent.height && right && bottom) NotePassArea(*colourTarget, right, bottom);
     }
 
     if (!bound.viewportValid || std::memcmp(&bound.viewport, &viewport, sizeof viewport))

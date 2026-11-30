@@ -170,6 +170,16 @@ namespace vk::renderer::detail
         // (a blit, filtered for colour), which a resolve out of a scene's
         // surface drawn smaller is.
         bool stretches = false;
+        // Tight passes (State::tightPasses), a colour target's, in the
+        // image's pixels from its first: how far across and down the draws
+        // of this frame have reached (`usedFrame`), how far those of the
+        // last frame with any did, and the furthest any draw but a clearing
+        // rectangle ever has. A rendering instance loads and stores that
+        // part of its attachments rather than all of them.
+        uint32_t usedWidth = 0, usedHeight = 0, usedLastWidth = 0, usedLastHeight = 0;
+        uint64_t usedFrame = UINT64_MAX;
+        uint32_t liveHeight = 0;
+        bool tightSaid = false;     // the log has said so of this target once
     };
 
     struct Shader
@@ -319,6 +329,22 @@ namespace vk::renderer::detail
         // Whether a depth resolve may leave the stencil beside it unresolved
         // (independentResolveNone): it stays attached, kept, and costs nothing.
         bool stencilUnresolved = false;
+        // A rendering instance covers the part of its targets the draws
+        // reach instead of all of them (renderer_targets.cpp, BeginRendering):
+        // a tile-based GPU loads and stores every tile of the area, drawn
+        // into or not. A Mali's default; MW2_TIGHT_PASSES=1 or 0 says.
+        bool tightPasses = false;
+        // A pixel program drawn with the alpha test off is the one built
+        // without it (bindings::UntestedProgram): no discard, so the depth
+        // is tested and written before the program runs and hidden pixels
+        // are not shaded. A Mali's default; MW2_UNTESTED_PROGRAMS=1 or 0 says.
+        bool untestedPrograms = false;
+        // A draw that writes no colour stays in the open instance where its
+        // depth surface is that instance's (renderer_draw.cpp), by the key
+        // of the colour surface open. A Mali's default;
+        // MW2_DEPTH_ONLY_STAYS=1 or 0 says.
+        bool depthOnlyStays = false;
+        TargetKey currentColourKey;
         // MW2_SCALE: how many times wider and taller than the title's every
         // EDRAM surface and resolve copy is. The title is not told: a Target's
         // and a Resolved's sizes, and every rectangle worked out from the
@@ -706,8 +732,15 @@ namespace vk::renderer::detail
             // starts at the console's scene whatever it is: at 58% that
             // scene is the 582x336 an Adreno 650's own smaller one comes
             // down to.
-            static constexpr float kShares[] = { 1.0f, 0.92f, 0.84f, 0.76f, 0.70f, 0.64f, 0.58f };
+            // The two after those are for a chip still far behind at 58%,
+            // and only where the scene may go that far (`levels`): 50% is
+            // the 512x300 the smallest scene a title is given is.
+            static constexpr float kShares[] = { 1.0f, 0.92f, 0.84f, 0.76f, 0.70f, 0.64f, 0.58f, 0.50f, 0.42f };
             static constexpr uint32_t kLevels = uint32_t(std::size(kShares));
+            static constexpr uint32_t kUsualLevels = 7;
+            // How many of the shares this run steps through: the usual ones,
+            // and on a Mali the two below (MW2_SCENE_FLOOR=<percent> says).
+            uint32_t levels = kUsualLevels;
             bool on = false;
             // MW2_SCENE_SHARE: no stepping, one step, or it and the whole
             // scene in turn every so many frames.
@@ -1092,7 +1125,7 @@ namespace vk::renderer::detail
     void ClearNewTarget(Target& target);
     // Opens a rendering instance over the two targets (closing the one open,
     // if it is another), with the barriers a render pass's dependencies were.
-    void BeginRendering(const Target& colour, const Target& depth, uint32_t width,
+    void BeginRendering(Target& colour, const Target& depth, uint32_t width,
                         uint32_t height);
     // After a segment boundary left to the recorder: opens the instance the
     // consumer has open again, if the boundary closed it.
@@ -1144,6 +1177,10 @@ namespace vk::renderer::detail
     bool BeginFrame();
     void OpenGuestQuery();
     void EndPass();
+    // Tight passes: a draw of the open instance reaches `right` across and
+    // `bottom` down `colour`, in its image's pixels. The instance is begun
+    // again over a larger area when that is outside the one it has.
+    void NotePassArea(Target& colour, uint32_t right, uint32_t bottom);
     // See renderer_frame.cpp: the start of each segment's command buffer, and
     // the end of a segment at a point the command processor reports work done.
     void BeginSegmentBuffer();
@@ -1258,8 +1295,10 @@ namespace vk::renderer::detail
     // ---- renderer_libraries.cpp ----
     // Translates a shader and compiles it: module and, where the device has
     // them, its stage's pipeline library. `readBack`: the slots a pixel
-    // program undoes the console's gamma curve in. Any thread.
-    Shader BuildShader(shader::Type type, const uint32_t* code, size_t words, uint32_t readBack = 0);
+    // program undoes the console's gamma curve in; `untested`: without the
+    // alpha test. Any thread.
+    Shader BuildShader(shader::Type type, const uint32_t* code, size_t words, uint32_t readBack = 0,
+                       bool untested = false);
     // A shader compiled since the title loaded it, moved into `out`; waits for
     // one still compiling. False if it was never handed over.
     bool TakePrepared(uint64_t hash, Shader& out);
@@ -1399,4 +1438,8 @@ namespace vk::renderer::detail
     void PassTimesBetween();
     // What came since the last mark, by a name of its own (printf's format).
     void PassTimesMark(const char* format, ...);
+    // Why the open instance is about to end, for the count of what ended
+    // the one before each instance opened; and a count of anything else.
+    void PassTimesEndedBy(const char* why);
+    void PassTimesCount(const char* what);
 }

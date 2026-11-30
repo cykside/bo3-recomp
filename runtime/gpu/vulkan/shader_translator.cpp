@@ -54,7 +54,7 @@ namespace
         Translator(shader::Type type, const uint32_t* words, size_t count, bool scaled,
                    shader::PixelRecord record, shader::PixelConstants constants,
                    shader::VertexOrder order, shader::VertexArena arena, shader::PixelArena pixels,
-                   uint32_t readBack, bool finitePosition)
+                   uint32_t readBack, bool finitePosition, bool untested)
             : m_type(type), m_words(words), m_count(count), m_scaled(scaled),
               m_waterfall(type == shader::Type::Pixel && record == shader::PixelRecord::Subgroup),
               m_uniformConstants(type == shader::Type::Pixel && constants == shader::PixelConstants::Uniform),
@@ -62,7 +62,8 @@ namespace
               m_texels(type == shader::Type::Vertex && arena == shader::VertexArena::Texels),
               m_pixelTexels(pixels == shader::PixelArena::Texels),
               m_readBack(type == shader::Type::Pixel ? readBack : 0),
-              m_finitePosition(type == shader::Type::Vertex && finitePosition) {}
+              m_finitePosition(type == shader::Type::Vertex && finitePosition),
+              m_untested(type == shader::Type::Pixel && untested) {}
 
         shader::Translation Run();
 
@@ -178,6 +179,9 @@ namespace
         // transform: any component a NaN, and the vertex is put far outside
         // the clip volume (shader::Translate's finitePosition).
         bool m_finitePosition;
+        // A pixel program without the alpha test (shader::Translate's
+        // untested): no discard but the microcode's own.
+        bool m_untested;
 
         Module m_module;
         shader::Translation m_result;
@@ -3202,7 +3206,7 @@ namespace
         // results are exactly the bits of the console's compare function --
         // 001 less, 010 equal, 100 greater -- so the whole test is one mask and
         // one and, with `never` and `always` falling out of it for free.
-        if (m_type == shader::Type::Pixel && m_colours[0])
+        if (m_type == shader::Type::Pixel && m_colours[0] && !m_untested)
         {
             Id uint32 = m_module.Int(false);
             Id function = RecordWord(bindings::kRecordPixel);
@@ -3428,10 +3432,10 @@ namespace
 shader::Translation shader::Translate(Type type, const uint32_t* words, size_t count,
                                       bool scaled, PixelRecord record, PixelConstants constants,
                                       VertexOrder order, VertexArena arena, PixelArena pixels, uint32_t readBack,
-                                      bool finitePosition)
+                                      bool finitePosition, bool untested)
 {
     Translator translator(type, words, count, scaled, record, constants, order, arena, pixels, readBack,
-                          finitePosition);
+                          finitePosition, untested);
     return translator.Run();
 }
 

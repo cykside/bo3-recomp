@@ -184,6 +184,7 @@ namespace vk::renderer::detail
             g.gate = nullptr;
             if (split)
             {
+                PassTimesCount("segments ended with uploads of their own (the instance split there)");
                 g.ended.push_back(g.command);
                 g.command = g.gateNext;
                 g.segment++;
@@ -332,6 +333,10 @@ namespace vk::renderer::detail
                            !vk::pipeline::LegacyMode() && !g.guestCounting && g.gatesUsed < kGates;
         if (!defer)
         {
+            if (g.currentColour || g.currentDepth)
+                PassTimesEndedBy(g.guestCounting ? "instances opened after a segment's end inside the title's"
+                                                   " occlusion bracket"
+                                                 : "instances opened after a segment's end not left to the recorder");
             EndPass();
             PassTimesBetween();
         }
@@ -425,11 +430,34 @@ namespace vk::renderer::detail
     void EndPass()
     {
         CloseGuestQuery();
+        if (g.currentColour || g.currentDepth) PassTimesEndedBy("instances opened after a copy, resolve or clear");
         if (g.currentColour || g.currentDepth)
             Record([](VkCommandBuffer command) { EndRecordedPass(command); });
         PassTimesClose();
         g.currentColour = g.currentDepth = VK_NULL_HANDLE;
         g.passUnsure = false;
+    }
+
+    void NotePassArea(Target& colour, uint32_t right, uint32_t bottom)
+    {
+        colour.usedWidth = std::max(colour.usedWidth, right);
+        colour.usedHeight = std::max(colour.usedHeight, bottom);
+        if (right <= g.pass.area.width && bottom <= g.pass.area.height) return;
+        // The instance again, over what it had and this: its attachments
+        // are stored and loaded between the two, so it holds what it held.
+        // A query ends in the instance it began in, as at any change of
+        // target (BeginRendering).
+        CloseGuestQuery();
+        g.pass.area.width = std::max(g.pass.area.width, right);
+        g.pass.area.height = std::max(g.pass.area.height, bottom);
+        PassTimesCount("instances begun again over a larger area");
+        Record([begin = g.pass](VkCommandBuffer command) {
+            EndRecordedPass(command);
+            begin(command);
+        });
+        g.passUnsure = false;
+        if (g.guestCounting) ReleaseGate();
+        OpenGuestQuery();
     }
 
     // `wait` when the CPU is about to read what the submission produced -- a
@@ -445,8 +473,9 @@ namespace vk::renderer::detail
     {
         Stopwatch watch(g.submitNanoseconds);
         if (!g.recording) return true;
+        if (g.currentColour || g.currentDepth) PassTimesEndedBy("instances opened after a submission");
         EndPass();
-        PassTimesBetween();
+        PassTimesMark("at a submission's end: what no mark before it waited for");
         if (g.arenaUsed > g.arenaPeak) g.arenaPeak = g.arenaUsed;
         g.recording = false;
 

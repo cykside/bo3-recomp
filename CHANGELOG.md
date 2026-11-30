@@ -23,6 +23,28 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   still recorded and nothing is marked as new or unlocked in the stats.
 
 ### Changed
+- **A Mali is drawn for as a tile-based chip (measured on a Skyth K56:
+  Unisoc T620, Mali-G57 with one shader core, driver r41p0).** A rendering
+  instance covers the part of its surfaces the draws reach, not all 2,048
+  rows of them, and a resolve's clear is of those rows (`MW2_TIGHT_PASSES`);
+  a draw that writes no colour stays in the instance open over its depth
+  surface (`MW2_DEPTH_ONLY_STAYS`: Modern Warfare 3 went from 27 instances a
+  frame over the scene's surfaces to 4); a draw with the alpha test off uses
+  its pixel program built without the test, so without a discard
+  (`MW2_UNTESTED_PROGRAMS`); and the scene may step down to 42% of its width
+  while the chip is half a frame and more behind at 58% (`MW2_SCENE_FLOOR`).
+  All four are a Mali's defaults and off elsewhere, where the modules and the
+  commands are what they were. Modern Warfare 3's Black Tuesday went from
+  7.6 to 11 frames a second there before the lower floor, Call of Duty 4's
+  The Bog from 15 to 18 with it ([switches.md](docs/switches.md)).
+- **On a chip with two big cores the title's threads may use every core.**
+  They were held to the two with the renderer's, which were both full while
+  six little cores idled: the renderer's thread took 57 ms a frame in Call of
+  Duty 4 on the K56 and takes 24 (`runtime/platform.cpp`). A chip with more
+  than two performance cores is laid out as before.
+- **`MW2_TIME_PASSES` says what ended each rendering instance** and counts
+  the draws by alpha test, and names the marks at a resolve's start and a
+  submission's end apart.
 - **Each game's app has an icon and a name of its own on the home screen.**
   The icons were one emblem in a different accent, hard to tell apart in a
   row. Now each is that emblem made the game's own (`tools/app_icons.py`; no

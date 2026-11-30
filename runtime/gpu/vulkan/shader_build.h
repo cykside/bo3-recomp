@@ -72,8 +72,9 @@ namespace vk::shaders
     // `scaled`: either scale is past 1 (shader::Translate). `readBack`: the
     // slots a pixel program undoes the console's gamma curve in
     // (bindings::ReadBackProgram); none for a program as the title loads it.
+    // `untested`: without the alpha test (bindings::UntestedProgram).
     Built Build(shader::Type type, const uint32_t* code, size_t words, bool scaled, VkFormat depthFormat,
-                uint32_t readBack = 0);
+                uint32_t readBack = 0, bool untested = false);
     void Destroy(Built& built);
 }
 #endif

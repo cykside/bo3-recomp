@@ -227,6 +227,24 @@ bool vk::renderer::Initialise()
             (resolve.supportedDepthResolveModes & VK_RESOLVE_MODE_SAMPLE_ZERO_BIT);
         g.msaa = !off && depthResolve && (g.sampleCounts & ~VkSampleCountFlags(VK_SAMPLE_COUNT_1_BIT));
         g.stencilUnresolved = depthResolve && (resolve.independentResolveNone || resolve.independentResolve);
+        {
+            constexpr uint32_t kArm = 0x13B5;
+            const char* const asked = env::Text("MW2_TIGHT_PASSES");
+            g.tightPasses = asked ? env::Flag("MW2_TIGHT_PASSES") : properties.vendorID == kArm;
+            if (g.tightPasses)
+                LOGI("renderer: a pass loads and stores the part of its targets the draws reach (%s)",
+                     asked ? "MW2_TIGHT_PASSES" : "a Mali");
+            const char* const untested = env::Text("MW2_UNTESTED_PROGRAMS");
+            g.untestedPrograms = untested ? env::Flag("MW2_UNTESTED_PROGRAMS") : properties.vendorID == kArm;
+            if (g.untestedPrograms)
+                LOGI("renderer: a draw with the alpha test off uses its pixel program built without the test (%s)",
+                     untested ? "MW2_UNTESTED_PROGRAMS" : "a Mali");
+            const char* const stays = env::Text("MW2_DEPTH_ONLY_STAYS");
+            g.depthOnlyStays = stays ? env::Flag("MW2_DEPTH_ONLY_STAYS") : properties.vendorID == kArm;
+            if (g.depthOnlyStays)
+                LOGI("renderer: a draw that writes no colour is made in the instance open over its depth surface (%s)",
+                     stays ? "MW2_DEPTH_ONLY_STAYS" : "a Mali");
+        }
         if (g.msaa)
             LOGI("renderer: multisampling on: the device draws at%s%s%s%s, the title's 2x and 4x"
                  " surfaces are drawn at %ux and %ux%s",

@@ -542,7 +542,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         if (!g.recording && !BeginFrame()) { Skip("no command buffer"); return; }
         g.resolves++;
         EndPass();
-        PassTimesBetween();
+        PassTimesMark("at a depth resolve's start");
         // A rectangle taller than the surface goes on into the surface that
         // lies after it in EDRAM, where there is one. Black Ops III's two
         // shadow maps are 1,024 rows each, one after the other, and one
@@ -564,6 +564,8 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         // Rows the surface lacks and no other holds are the surface's own,
         // which a draw with no scissor then grows to.
         if (!after(from->height)) from->rowsRead = std::max(from->rowsRead, bottom);
+        // What of its own rows it has been read to, as a colour surface's is kept.
+        from->rowsRead = std::max(from->rowsRead, std::min(bottom, from->height));
 
         uint32_t width = std::min(rect.extent.width, from->width - uint32_t(rect.offset.x));
         uint32_t height = std::min(rect.extent.height, from->height - uint32_t(rect.offset.y));
@@ -760,7 +762,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
     g.resolves++;
 
     EndPass();
-    PassTimesBetween();
+    PassTimesMark("at a colour resolve's start");
     source->rowsRead = std::max(source->rowsRead, (uint32_t(rect.offset.y) + rect.extent.height) * down);
 
     // The image is the destination surface RB_COPY_DEST_PITCH describes, not

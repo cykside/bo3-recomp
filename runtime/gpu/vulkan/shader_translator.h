@@ -169,13 +169,19 @@ namespace shader
     // one far outside the clip volume before the window transform, so that no
     // driver compiles a constant NaN position (a Mali's aborts on one,
     // aw-recomp #2). Off, the module is what it was without the option.
+    // `untested`: a pixel program without the alpha test, for the draws
+    // whose test is off or `always`, where it rejects nothing: with no
+    // discard in it but the microcode's own, a tile-based GPU tests and
+    // writes the depth before it runs the program, and drops the pixels
+    // hidden by ones drawn later (bindings::UntestedProgram). Off, the
+    // module is what it was without the option.
     Translation Translate(Type type, const uint32_t* words, size_t count, bool scaled = false,
                           PixelRecord record = PixelRecord::Subgroup,
                           PixelConstants constants = PixelConstants::Arena,
                           VertexOrder order = VertexOrder::Guest,
                           VertexArena arena = VertexArena::Storage,
                           PixelArena pixels = PixelArena::Storage,
-                          uint32_t readBack = 0, bool finitePosition = false);
+                          uint32_t readBack = 0, bool finitePosition = false, bool untested = false);
 
     std::string Describe(const Translation& result);
 }
