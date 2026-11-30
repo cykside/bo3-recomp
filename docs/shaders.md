@@ -683,7 +683,10 @@ A program whose only jumps go backward, each on a condition and each span inside
 ### Forward Jumps That Cross
 The title's `if`/`else` is a jump over the first arm and, at that arm's end, a jump over the second: two forward spans that cross, which nested selections cannot say. Each jump of such a program has a flag, set where the jump is reached and taken, and each run of control flow instructions the same jumps pass over is a selection on none of their flags being set (`Translator::EmitCrossingJumps`): no loop, no counter. Black Ops III's lit surfaces are these: 30 of the 295 shaders of a match on Shadows of Evil, in 65 of the scene's draws a frame. Through the dispatcher they were 26 of the 39 ms an Adreno 650 took over a frame there (23 frames a second on the Flip 2; 58 with those draws left out, `MW2_SKIP_SHADER`).
 
-Programs that mix forward and backward jumps or use the sequencer's own loops and calls still go through the dispatcher: 2 of those 295.
+### The Sequencer's Own Loops
+A program whose only loops are `loop_start` ... `loop_end`, each closing inside the one around it, none a repeat and none ending the program inside it, is emitted as a selection that skips a loop of no turns around a structured loop (`Translator::EmitSequencerLoopSpan`), with the dispatcher's arithmetic: the iterator from 0, the count the loop constant's low byte, aL set at the start and at every end, the predicated break. Call of Duty 4's water in The Bog (`C3EC059677E88AC6`, three such loops) took a K56's Mali-G57 87 to 114 s to compile through the dispatcher (an Adreno's 0.1 s), and on the Mali's one creation at a time every pipeline after it waited: the first visit's picture stood still or garbled for minutes. As loops it compiles in 250 ms.
+
+Programs that mix forward and backward jumps, or have calls or a repeat loop, still go through the dispatcher.
 
 ### Non-Blocking Runtime Draw Path
 In-game draw calls encountering a pipeline miss must never block the presentation thread (`tid 25150`). On Android, uncompiled pipelines are queued to the background warmup scheduler (`warmup::g_warmupQueue`), and the current draw is skipped (`Skip("async pipeline compile")`) so frames continue presenting at locked 60 FPS while the background thread compiles.
