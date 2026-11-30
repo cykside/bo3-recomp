@@ -72,6 +72,28 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   captured programs only Call of Duty 4's pixel shaders with such a `setp`
   translate to another module
   ([shaders.md](docs/shaders.md#predication)).
+- **Advanced Warfare: the rail guns at the end of Armada turn under a finger
+  (C0020).** Looking by touch turns the view by an angle, and the level's
+  script turns those guns by the rate the right stick is turning the view at
+  (the title keeps it beside its aim assist, `sub_82106260`), not by the
+  view: the view's angles counted the swipes and the guns stood still, so the
+  mission could not be finished without a stick. In the campaign a finger's
+  (and the gyroscope's) turn is now on the right stick as well; the function
+  that works that rate out runs with it (`T_AimAssist_TurnByStick`,
+  `runtime/mouse_look.cpp`), the angles it turned are put back, and the rest
+  of the aim assist has a stick at rest, so the view turns by the finger's
+  angle alone as before. A stick the player is holding over (a controller's,
+  the on-screen one) is left as it is. That stick is scaled for the guns
+  (full at 20 degrees a second of swipe): by the view's 260 a whole screen's
+  swipe moved them a degree or two. Played to the section's end by touch
+  turns alone, both cargo ships, on Windows (`MW2_TOUCH_LOOK=1`, from the
+  `rail_gun` start point) and on the Flip 2 by fingers on the glass
+  (`adb shell input`); on foot the same swipes turn the view by the same
+  angle as the published build on the Flip (25.957 degrees for 2 cm, 2.739
+  down the sights), and `MW2_TRACE_LOOK` says what the stick would have
+  added and had put back. Every other executable compiles the touched files
+  to the objects it had (compared with the commit before, Windows and
+  Android, as the two multiplayer executables and Modern Warfare 3).
 - **Rumble on the phone's vibrator follows the shot and holds through
   sustained fire (C0031).** The title sets the motors every frame. The app
   started a new 160 ms vibration for every change (24 for one M4 shot in

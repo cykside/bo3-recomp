@@ -405,6 +405,18 @@ namespace
         }
         if (middle.Held(buttons & SDL_BUTTON_MMASK, menu, menu)) b |= BTN_RTHUMB;
 
+#ifdef T_AimAssist_TurnByStick
+        // Whether the stick handed back is a turn the view has as an angle
+        // too (MW2_TOUCH_LOOK below), which the view is told at every read.
+        bool stickIsTurn = false;
+        struct Tell
+        {
+            const bool& is;
+            ~Tell() { mouse_look::StickIsTurn(is); }
+        } tell{ stickIsTurn };
+#else
+        [[maybe_unused]] bool stickIsTurn = false;
+#endif
         // The view turns only in the world, with the mouse held.
         if (menu || !mouse.held)
         {
@@ -421,6 +433,18 @@ namespace
             mouse_look::Turn(mouse.dx * degrees, mouse.dy * degrees);
             return b;
         }
+#ifdef T_AimAssist_TurnByStick
+        // MW2_TOUCH_LOOK=1, in the executable whose finger's turn is on the
+        // stick as well (Advanced Warfare's campaign): the counts turn the
+        // view as a finger on a phone's look area does (android/input.cpp),
+        // an angle the title's Sensitivity option does not scale while the
+        // title is working a view out, and the stick below beside it.
+        static const bool asTouch = diag::Flag("MW2_TOUCH_LOOK");
+        const bool exactly = asTouch && mouse_look::Taking();
+        if (exactly) mouse_look::TurnExactly(mouse.dx * degrees, mouse.dy * degrees, 0);
+#else
+        constexpr bool exactly = false;
+#endif
         look.x += mouse.dx;
         look.y += mouse.dy;
         const auto now = std::chrono::steady_clock::now();
@@ -430,7 +454,12 @@ namespace
         // spread over the moment between two reads they would be a full stick.
         if (look.reading && since < 0.002f)
         {
-            if (look.turning) { rx = look.rx; ry = look.ry; }
+            if (look.turning)
+            {
+                rx = look.rx;
+                ry = look.ry;
+                stickIsTurn = exactly;
+            }
             return b;
         }
         // The first read, or the first after a pause (the window was away, a
@@ -446,10 +475,14 @@ namespace
         look.sights = std::clamp(triggers[0] > 33 ? 1.0f : 0.0f, look.sights - step, look.sights + step);
         if (look.x == 0.0f && look.y == 0.0f) return b;
 
-        // The counts a full stick turns in a second, and with them the stick
-        // these counts ask for: past 1 when the hand is quicker than that.
-        const float across = std::lerp(kTurnAcross[0], kTurnAcross[1], look.sights) / degrees;
-        const float upDown = std::lerp(kTurnUpDown[0], kTurnUpDown[1], look.sights) / degrees;
+        // The counts a full stick turns in a second (or, as a finger's turn
+        // beside the angle, the degrees that are a full stick: mouse_look.h),
+        // and with them the stick these counts ask for: past 1 when the hand
+        // is quicker than that.
+        const float across =
+            (exactly ? mouse_look::kStickTurn : std::lerp(kTurnAcross[0], kTurnAcross[1], look.sights)) / degrees;
+        const float upDown =
+            (exactly ? mouse_look::kStickTurn : std::lerp(kTurnUpDown[0], kTurnUpDown[1], look.sights)) / degrees;
         float sx = look.x / (across * seconds), sy = look.y / (upDown * seconds);
         const float asked = std::hypot(sx, sy);
         const float given = std::min(asked, 1.0f);
@@ -465,6 +498,7 @@ namespace
         look.rx = rx = int16_t(std::lround(sx * stick));
         look.ry = ry = int16_t(std::lround(-sy * stick));
         look.turning = true;
+        stickIsTurn = exactly;
         return b;
     }
 #endif
