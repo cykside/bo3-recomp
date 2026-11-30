@@ -26,12 +26,14 @@ say it would, the game-code line after it).
   sync     filters the private branch into the four public mirrors' histories
            (the paths docs/android-releases.md names), checks each for game
            files, for a blob over 20 MB and for a path the filter drops, and
-           that the public main is an ancestor of the result; --push then
-           pushes main, never forced. A game that is not released, named by
-           --games, has a mirror of its own (tools/release/unreleased.json):
-           filtered with its files and lines, checked the same way; a first
-           push when its repository has no main yet, and --replace rewrites
-           the main of such a mirror while its repository is private.
+           that the public main is an ancestor of the result (or that the
+           result lies on it, the two differing only in commit messages:
+           on_published); --push then pushes main, never forced. A game that
+           is not released, named by --games, has a mirror of its own
+           (tools/release/unreleased.json): filtered with its files and
+           lines, checked the same way; a first push when its repository has
+           no main yet, and --replace rewrites the main of such a mirror while
+           its repository is private.
   tag      pushes the next version's tag to each mirror: its workflow builds
            the app and drafts the release. A game's first tag is v0.1.0.
   withdraw takes a tag and its draft back, for a release that is to be cut
@@ -481,6 +483,52 @@ def unreleased_problems(clone, hidden, since=None):
     return bad
 
 
+def on_published(clone, public):
+    """refilter laid on the public main when the two differ only in commit messages: a message rule changed since
+    main was pushed (unreleased.json's "mention" caught a name in another case, say), so the filter gave commits
+    main has other messages, and they and every commit after them other hashes. A commit of refilter whose headers
+    but its parents (tree, author, committer) and whose parents, as laid, are a commit of main's is that commit, with
+    main's message: what was pushed stays as it was. The others are written again with the laid parents, byte for
+    byte otherwise. Returns (the new tip, how many of main's commits have another message than the filter gave), or
+    None when main's tip is not reached: more than messages changed, and the push would rewrite main."""
+    def commits(*span):
+        """[(id, the headers without the parents, [parents], message)] of the span, parents first."""
+        ids = run("git", "rev-list", "--reverse", "--topo-order", *span, cwd=clone).split()
+        out = subprocess.run(["git", "cat-file", "--batch"], cwd=clone, input="".join(f"{one}\n" for one in ids).encode(),
+                             capture_output=True, check=True).stdout
+        found, at = [], 0
+        for one in ids:
+            end = out.index(b"\n", at)
+            size = int(out[at:end].split()[2])
+            raw = out[end + 1:end + 1 + size]
+            at = end + 1 + size + 1
+            head, message = raw.split(b"\n\n", 1) if b"\n\n" in raw else (raw.rstrip(b"\n"), b"")
+            lines = head.split(b"\n")
+            parents = [line[7:].decode() for line in lines if line.startswith(b"parent ")]
+            found.append((one, tuple(line for line in lines if not line.startswith(b"parent ")), parents, message))
+        return found
+
+    published = {(head, tuple(parents)): (one, message) for one, head, parents, message in commits(public)}
+    laid, reworded = {}, 0
+    for one, head, parents, message in commits("refilter"):
+        moved = [laid.get(parent, parent) for parent in parents]
+        same = published.get((head, tuple(moved)))
+        if same:
+            laid[one] = same[0]
+            reworded += same[1] != message
+        elif moved == parents:
+            laid[one] = one
+        else:
+            raw = b"\n".join(head[:1] + tuple(b"parent " + parent.encode() for parent in moved) + head[1:]) + \
+                b"\n\n" + message
+            laid[one] = subprocess.run(["git", "hash-object", "-t", "commit", "-w", "--stdin"], cwd=clone, input=raw,
+                                       capture_output=True, check=True).stdout.decode().strip()
+    tip = laid[run("git", "rev-parse", "refilter", cwd=clone)]
+    if subprocess.run(["git", "merge-base", "--is-ancestor", public, tip], cwd=clone).returncode:
+        return None
+    return tip, reworded
+
+
 class Release:
     def __init__(self, args):
         work = args.work or os.environ.get("RELEASE_WORK")
@@ -634,14 +682,20 @@ class Release:
             else:
                 self.own_files(clone, game, readme=False)
                 extra = tuple(RECOMPS.values())
-            new = run("git", "rev-parse", "refilter", cwd=clone)
             since = public
             if public and subprocess.run(["git", "merge-base", "--is-ancestor", public, "refilter"], cwd=clone).returncode:
-                if not replace:
-                    raise Refused(f"{game}: public main {public[:9]} is not an ancestor of the filtered branch: "
-                                  "pushing it would rewrite public history")
-                replaced.append(game)
-                since = None
+                kept = on_published(clone, public)
+                if kept:
+                    run("git", "checkout", "-q", "-B", "refilter", kept[0], cwd=clone)
+                    print(f"{game}: main's commits kept as they were pushed, {kept[1]} of them with a message this "
+                          "filter gives otherwise")
+                elif not replace:
+                    raise Refused(f"{game}: public main {public[:9]} is not an ancestor of the filtered branch, and "
+                                  "they differ in more than commit messages: pushing it would rewrite public history")
+                else:
+                    replaced.append(game)
+                    since = None
+            new = run("git", "rev-parse", "refilter", cwd=clone)
             run(sys.executable, "tools/check_no_game_files.py", cwd=clone)
             bad, largest = self.history_problems(clone, extra)
             if bad:

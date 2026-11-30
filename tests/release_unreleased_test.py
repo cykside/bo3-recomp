@@ -363,6 +363,51 @@ class FilteredHistoryTest(unittest.TestCase):
         self.assertEqual(release.unreleased_problems(folder, {}), [])
 
 
+class OnPublishedTest(unittest.TestCase):
+    """on_published: a filter that gives a pushed commit another message goes on from main as it was pushed."""
+
+    def setUp(self):
+        self.folder = temporary("published-")
+        self.addCleanup(remove, self.folder)
+        self.git("init", "-q", "-b", "refilter")
+
+    def git(self, *args):
+        environment = {**os.environ, "GIT_AUTHOR_DATE": "1700000000 -0600", "GIT_COMMITTER_DATE": "1700000000 -0600"}
+        done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.folder,
+                              capture_output=True, env=environment, check=True)
+        return done.stdout.decode().strip()
+
+    def commit(self, name, message):
+        Path(self.folder, name).write_text(name + "\n")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", message)
+        return self.git("rev-parse", "HEAD")
+
+    def test_main_is_kept_and_what_follows_is_laid_on_it(self):
+        first = self.commit("a", "first")
+        self.commit("b", "names the Secret Game")
+        self.git("checkout", "-q", "-b", "main", first)
+        self.commit("b", "Work on a game that is not released.")
+        main = self.commit("c", "third")
+        self.git("checkout", "-q", "refilter")
+        self.commit("c", "third")
+        self.commit("d", "new")
+        self.assertTrue(self.git("rev-list", "main", "^refilter"))
+        tip, reworded = release.on_published(self.folder, main)
+        self.assertEqual(reworded, 1)
+        self.assertEqual(self.git("rev-parse", f"{tip}~1"), main)
+        self.assertEqual(self.git("log", "-1", "--format=%B", tip), "new")
+        self.assertEqual(self.git("rev-parse", f"{tip}^{{tree}}"), self.git("rev-parse", "refilter^{tree}"))
+
+    def test_main_with_another_tree_is_not_reached(self):
+        first = self.commit("a", "first")
+        self.commit("b", "second")
+        self.git("checkout", "-q", "-b", "main", first)
+        main = self.commit("other", "second")
+        self.git("checkout", "-q", "refilter")
+        self.assertIsNone(release.on_published(self.folder, main))
+
+
 if __name__ == "__main__":
     # A failure, an error or Ctrl-C (KeyboardInterrupt goes through the finally) still removes what the run made;
     # only a process killed from outside can leave a folder behind.

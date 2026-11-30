@@ -105,7 +105,13 @@ The gates. All of them pass or nothing is published:
    the whole history is over 20 MB, no path that the filter drops and no
    game file (`bo3/`, `ppc_bo3*` and the other games' folders among them)
    is anywhere in it, and the public main is an ancestor of the filtered
-   branch, so the push is a fast-forward. It is never forced.
+   branch, so the push is a fast-forward. It is never forced. When a rule for
+   the messages changed since main was pushed (`mention`, below, in any case
+   since 30 November), the filter gives some of main's commits another
+   message and every commit after them another hash; where nothing but
+   messages differs, `sync` keeps main's commits as they were pushed and lays
+   the new ones on them (`on_published`), and says how many messages it kept.
+   A tree that differs still refuses the push.
 2. **The APK.** `tools/check_runtime_apk.py`: no recompiled function body
    and no game file; signed with the release key
    (`RELEASE_CERTIFICATE_SHA256`); the package and the version code are the
