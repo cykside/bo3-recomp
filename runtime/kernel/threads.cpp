@@ -9,6 +9,9 @@
 #include "../crash.h"
 #include "../platform.h"
 #include "../title.h"
+#ifdef MW2_ANDROID
+#include "../android/android.h"
+#endif
 
 #include <atomic>
 #include <cstdlib>
@@ -17,6 +20,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <memory>
+#include <mutex>
+#include <unordered_map>
 
 using namespace kernel;
 
@@ -46,6 +51,27 @@ namespace
                                         : platform::ThreadAffinityRole::SpareCore;
     }
 
+    // Android's audio priority for a thread of the title's that its sound
+    // waits on (kernel::NameThread); elsewhere the scheduler is left alone.
+    void RaiseAudio([[maybe_unused]] uint32_t hostThread)
+    {
+#ifdef MW2_ANDROID
+        android::perf::RaiseAudioPriority(int(hostThread));
+#endif
+    }
+
+    struct GuestThread;
+    // The live guest threads by id, for a name given to a thread by another
+    // (the title names a thread it has just created, before it runs).
+    std::mutex g_threadsLock;
+    std::unordered_map<uint32_t, std::weak_ptr<GuestThread>> g_threads;
+
+    void Forget(uint32_t threadId)
+    {
+        std::lock_guard held(g_threadsLock);
+        g_threads.erase(threadId);
+    }
+
     // Signalled once it has exited, which is what a wait on a thread waits for.
     struct GuestThread : Dispatcher
     {
@@ -57,6 +83,7 @@ namespace
         uint32_t pcr = 0;
         std::atomic<uint8_t> processor{ 0 };
         std::atomic<uint32_t> hostThread{ 0 };   // platform::ThreadId, once it runs
+        std::atomic<bool> audio{ false };        // named as one of the title's sound threads
         bool exited = false;      // under the dispatcher lock
         Event resumeGate;         // signalled when the thread may run
 
@@ -90,6 +117,7 @@ namespace
 
         void Exit()
         {
+            Forget(threadId);
             std::lock_guard held(DispatcherLock());
             exited = true;
             Wake();
@@ -101,6 +129,7 @@ namespace
             Wait(&gate, 1, false, nullptr);
             hostThread = platform::ThreadId();
             platform::SetThreadAffinity(RoleOn(processor));
+            if (audio) RaiseAudio(hostThread);
 
             // ExCreateThread's fourth argument is XAPI's thread-startup shim, and the
             // kernel enters that rather than the routine: it installs the per-thread state
@@ -140,6 +169,23 @@ namespace
 
 uint32_t kernel::NewThreadId() { return g_nextThreadId++; }
 
+// Bink's sound thread decodes a movie's sound and hands it to XAudio2, which
+// plays silence where it was late: it is an audio thread like XAudio2's own
+// (apu/xma.cpp), and runs at their priority.
+void kernel::NameThread(uint32_t threadId, const char* name)
+{
+    if (std::strcmp(name, "Bink Snd") != 0) return;
+    std::shared_ptr<GuestThread> t;
+    {
+        std::lock_guard held(g_threadsLock);
+        if (auto found = g_threads.find(threadId); found != g_threads.end()) t = found->second.lock();
+    }
+    if (!t) return;
+    t->audio = true;
+    // Running already, it is raised here; else it raises itself when it starts.
+    if (const uint32_t thread = t->hostThread) RaiseAudio(thread);
+}
+
 PPC_FUNC(__imp__ExCreateThread)
 {
     auto* handleOut  = GuestPtr<be32>(ctx.r3.u32);
@@ -166,6 +212,10 @@ PPC_FUNC(__imp__ExCreateThread)
 
     t->pcr = kernel::CreateThreadBlock(t->threadId);
     if (!t->stackBase || !t->pcr) { ctx.r3.u64 = X_STATUS_NO_MEMORY; return; }
+    {
+        std::lock_guard held(g_threadsLock);
+        g_threads[t->threadId] = t;
+    }
 
     // The top byte of the flags is a mask naming the hardware thread to start
     // on (one bit; Xenia's GetFakeCpuNumber). XAudio2 creates one mixing thread

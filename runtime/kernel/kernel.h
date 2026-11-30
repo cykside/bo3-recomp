@@ -43,6 +43,10 @@ namespace kernel
     // A fresh id from the same sequence guest threads draw on, for a host
     // thread that runs guest code (the audio worker).
     uint32_t NewThreadId();
+    // The title named guest thread `threadId` `name` (the debugger convention,
+    // kernel/exceptions.cpp): a thread its sound waits on is given the audio
+    // priority.
+    void NameThread(uint32_t threadId, const char* name);
 
     // The kernel publishes a small block of clock values the title reads directly
     // rather than through a call. It arrives as a data import, which nothing

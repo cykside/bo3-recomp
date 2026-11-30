@@ -171,22 +171,22 @@ void android::perf::PinToAllCores()
     sched_setaffinity(0, sizeof(cpu_set_t), &g_allCores);
 }
 
-void android::perf::RaiseThreadPriority()
+void android::perf::RaiseThreadPriority(int tid)
 {
     // -8 is what Android calls URGENT_DISPLAY: above everything the app does
     // and below the audio pipeline. An app is allowed this for its own
     // threads; where it is not, the failure is harmless.
-    const int tid = int(syscall(SYS_gettid));
+    if (!tid) tid = int(syscall(SYS_gettid));
     if (setpriority(PRIO_PROCESS, id_t(tid), -8) != 0)
         setpriority(PRIO_PROCESS, id_t(tid), -4);
 }
 
-void android::perf::RaiseAudioPriority()
+void android::perf::RaiseAudioPriority(int tid)
 {
     // -16 is what Android calls AUDIO, which its own mixer's threads have.
     // Where an app is not allowed it, the display's is the next best.
-    const int tid = int(syscall(SYS_gettid));
-    if (setpriority(PRIO_PROCESS, id_t(tid), -16) != 0) RaiseThreadPriority();
+    if (!tid) tid = int(syscall(SYS_gettid));
+    if (setpriority(PRIO_PROCESS, id_t(tid), -16) != 0) RaiseThreadPriority(tid);
     LOGI("perf: an audio thread (%d) runs at priority %d", tid, getpriority(PRIO_PROCESS, id_t(tid)));
 }
 

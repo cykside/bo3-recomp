@@ -258,11 +258,13 @@ namespace android::perf
     // renderer do not land on the little cluster mid-firefight.
     void PinToBigCores();
     void PinToAllCores();
-    // A thread that must not be late: the guest's main thread.
-    void RaiseThreadPriority();
+    // A thread that must not be late: the guest's main thread. `tid` 0 is
+    // the calling thread.
+    void RaiseThreadPriority(int tid = 0);
     // The audio mixer's thread and the title's threads that drive the
-    // decoder, above that one: what they do is short, and late it is heard.
-    void RaiseAudioPriority();
+    // decoder or feed XAudio2 (Bink's sound thread), above that one: what
+    // they do is short, and late it is heard.
+    void RaiseAudioPriority(int tid = 0);
     // How much RAM the device has, in MB, and how much is free right now.
     uint32_t TotalMemoryMB();
     uint32_t AvailableMemoryMB();

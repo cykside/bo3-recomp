@@ -87,7 +87,10 @@ Three things answer it, all under Android (`runtime/android/audio.cpp`,
 - **The mixer's thread runs at Android's audio priority** (nice -16; it had
   the default), and so does any thread that drives the decoder
   (`apu/xma.cpp`, at its first kick), which is how XAudio2's own threads are
-  told from the title's.
+  told from the title's, and Bink's sound thread, which the title names
+  "Bink Snd" (`kernel::NameThread`): it feeds a movie's sound to XAudio2,
+  and a Snapdragon 730G's two fast cores, busy with a level loading behind
+  the movie, left it late (aw-recomp#6).
 - **The log says so** (`audio: the mixer is finishing its frames late (the
   processor is busy); the sink holds 80 ms when it is on time`, and `on time
   again`), and the performance report has the underruns and the cushion.

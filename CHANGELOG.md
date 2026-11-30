@@ -94,6 +94,18 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   added and had put back. Every other executable compiles the touched files
   to the objects it had (compared with the commit before, Windows and
   Android, as the two multiplayer executables and Modern Warfare 3).
+- **A movie's sound under a busy processor on Android (aw-recomp#6).** Bink's
+  sound thread (the title names it "Bink Snd") feeds a movie's sound to
+  XAudio2, which plays silence where it is late, and it ran as an ordinary
+  game thread beside the frame threads on the performance cores. A player's
+  Snapdragon 730G (two fast cores) heard the mission movies break up while
+  the level loaded behind them, and normal sound in play. The thread
+  now gets Android's audio priority, as XAudio2's own do
+  (`kernel::NameThread`, `android::perf::RaiseAudioPriority`). Measured on
+  the AYN Thor with the title held to two cores (`MW2_CORES_*=0x18`),
+  Seoul's loading movie: the thread at -16, no gap in the movie's sound
+  before or after, 112.2 and 110.1 frames a second; the Thor did not
+  reproduce the break-up itself, so the 730G is not yet confirmed.
 - **Rumble on the phone's vibrator follows the shot and holds through
   sustained fire (C0031).** The title sets the motors every frame. The app
   started a new 160 ms vibration for every change (24 for one M4 shot in
