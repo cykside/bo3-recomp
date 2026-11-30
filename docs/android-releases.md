@@ -498,9 +498,9 @@ push a mirror that has anything of it left.
 - **The check** (`unreleased_problems`, gate 1): in every commit the push
   would add, no path the filter drops is there and no path and no message
   matches `mention` (the regular expressions of the names of the games the
-  mirror does not have), no text file does, and no mark is left. Files that
-  had such a word in public before the game was added are listed under
-  `published` and passed over.
+  mirror does not have, in any case: a name in capitals is a name too), no
+  text file does, and no mark is left. Files that had such a word in public
+  before the game was added are listed under `published` and passed over.
 
 **A game's own mirror.** A game with a `mirror` entry in `unreleased.json`
 (its clone's folder, the README that becomes its `README.md`, its release

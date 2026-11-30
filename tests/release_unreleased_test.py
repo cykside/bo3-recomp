@@ -124,6 +124,32 @@ class MessageTest(unittest.TestCase):
             release.public_message(b"x\n\nPublic: the Secret Game's timer\n", self.MENTION)
 
 
+def joined(*texts):
+    """The names of the games that are not released, put together here (as with AT) so that this file, which the
+    mirrors have, names none of them."""
+    return [text.replace(b"|", b"") for text in texts]
+
+
+class RealMentionTest(unittest.TestCase):
+    """tools/release/unreleased.json's words for the games that are not released catch them in any case: a
+    message naming one in capitals once passed the check, its rule having had only the lower case."""
+
+    def setUp(self):
+        spec = json.loads((ROOT / release.UNRELEASED).read_text(encoding="utf-8"))
+        self.mention = release.hidden_from(spec)["mention"].encode()
+
+    def test_every_case_of_a_name_is_caught(self):
+        for text in joined(b"The B|O1 PC build links", b"MW3's and B|O1's shaders", b"(MW2, MW3, B|O1 by the language)",
+                           b"b|o1 bots", b"B|o1 menus", b"Black O|ps 1", b"BLACK O|PS I", b"black o|ps one",
+                           b"Call of Duty: Black O|ps", b"W|aW zombies", b"w|aw", b"W|AW", b"w|Aw", b"World A|t War"):
+            self.assertTrue(release.re.search(self.mention, text), text)
+
+    def test_the_released_and_other_games_are_left(self):
+        for text in (b"Black Ops II", b"Black Ops III", b"black ops 2", b"BO3 zombies", b"BO10", b"drawaway",
+                     b"Call of Duty: Black Ops III"):
+            self.assertFalse(release.re.search(self.mention, text), text)
+
+
 class MirrorMarksTest(unittest.TestCase):
     """Marks that name games: what the mirror that has some of them keeps."""
     TEXT = marked(b"head\n"
