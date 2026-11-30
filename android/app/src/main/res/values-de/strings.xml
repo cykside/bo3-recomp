@@ -222,7 +222,7 @@
     <string name="small_gpu">Modus für kleine Grafikchips: %1$s</string>
     <string name="small_gpu_hint">Für Handys und Handhelds mit kleinem Grafikchip. Das Spiel zeichnet ein kleineres Bild, Menüs und HUD eingeschlossen, und der Bildschirm vergrößert es: weicher und schneller. Auto schaltet es bei einem Mali-Chip mit einem oder zwei Kernen ein. Es gilt ab dem nächsten Start des Spiels.</string>
     <string name="depth_of_field">Schärfentiefe: %1$s</string>
-    <string name="depth_of_field_hint">Die Unschärfe des Spiels für alles außerhalb des Fokus. Aus entfernt sie: ein bis zwei Millisekunden Grafikchip-Zeit pro Frame, wo eine Szene sie nutzt, und ein schärferer Hintergrund.</string>
+    <string name="depth_of_field_hint">Die Unschärfe des Spiels für alles außerhalb des Fokus, etwa für das, was beim Zielen durchs Visier nahe vor dir liegt. Aus entfernt sie: ein bis zwei Millisekunden Grafikchip-Zeit pro Frame, wo eine Szene sie nutzt, und ein schärferes Bild.</string>
     <string name="menu_depth_of_field">Schärfentiefe</string>
     <string name="preset_lowest">Niedrigste</string>
     <string name="preset_lowest_line">Keine Sonnenschatten, keine Schärfentiefe und eine kleinere 3D-Szene, mit der höchsten Bildrate, die dieses Gerät hält: für Geräte, denen die anderen Voreinstellungen zu viel sind.</string>

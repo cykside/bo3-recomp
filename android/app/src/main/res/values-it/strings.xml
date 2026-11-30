@@ -222,7 +222,7 @@
     <string name="small_gpu">Modalità chip grafico piccolo: %1$s</string>
     <string name="small_gpu_hint">Per telefoni e console portatili con un chip grafico piccolo. Il gioco disegna un\'immagine più piccola, menu e HUD compresi, e lo schermo la ingrandisce: più morbida e più veloce. Auto la attiva con un chip Mali a uno o due core. Ha effetto al prossimo avvio del gioco.</string>
     <string name="depth_of_field">Profondità di campo: %1$s</string>
-    <string name="depth_of_field_hint">La sfocatura del gioco per ciò che è fuori fuoco. Disattivato la toglie: uno o due millisecondi del chip grafico per fotogramma dove una scena la usa, e uno sfondo più nitido.</string>
+    <string name="depth_of_field_hint">La sfocatura del gioco per ciò che è fuori fuoco, come quello che hai vicino quando miri dal mirino. Disattivato la toglie: uno o due millisecondi del chip grafico per fotogramma dove una scena la usa, e un\'immagine più nitida.</string>
     <string name="menu_depth_of_field">Profondità di campo</string>
     <string name="preset_lowest">Minimo</string>
     <string name="preset_lowest_line">Niente ombre del sole, niente profondità di campo e una scena 3D più piccola, al frame rate più alto che questo dispositivo mantiene: per un dispositivo a cui le altre preimpostazioni chiedono troppo.</string>

@@ -222,7 +222,7 @@
     <string name="small_gpu">Modo para chip gráfico pequeño: %1$s</string>
     <string name="small_gpu_hint">Para teléfonos y consolas portátiles con un chip gráfico pequeño. El juego dibuja una imagen más pequeña, con sus menús y su HUD, y la pantalla la amplía: más suave y más rápida. Auto lo activa con un chip Mali de uno o dos núcleos. Se aplica la próxima vez que se inicie el juego.</string>
     <string name="depth_of_field">Profundidad de campo: %1$s</string>
-    <string name="depth_of_field_hint">El desenfoque del juego para lo que está fuera de foco. Desactivado lo quita: uno o dos milisegundos del chip gráfico por fotograma donde una escena lo usa, y un fondo más nítido.</string>
+    <string name="depth_of_field_hint">El desenfoque del juego para lo que está fuera de foco, como lo que tienes cerca al apuntar por una mira. Desactivado lo quita: uno o dos milisegundos del chip gráfico por fotograma donde una escena lo usa, y una imagen más nítida.</string>
     <string name="menu_depth_of_field">Profundidad de campo</string>
     <string name="preset_lowest">Mínimo</string>
     <string name="preset_lowest_line">Sin sombras del sol, sin profundidad de campo y con una escena 3D más pequeña, a los FPS más altos que mantenga este dispositivo: para dispositivos a los que los otros ajustes les quedan grandes.</string>

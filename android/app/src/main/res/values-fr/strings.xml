@@ -222,7 +222,7 @@
     <string name="small_gpu">Mode petite puce graphique : %1$s</string>
     <string name="small_gpu_hint">Pour les téléphones et consoles portables dotés d\'une petite puce graphique. Le jeu dessine une image plus petite, menus et HUD compris, et l\'écran l\'agrandit : plus douce et plus rapide. Auto l\'active avec une puce Mali à un ou deux cœurs. Il prend effet au prochain démarrage du jeu.</string>
     <string name="depth_of_field">Profondeur de champ : %1$s</string>
-    <string name="depth_of_field_hint">Le flou du jeu sur ce qui n\'est pas net. Désactivé le retire : une à deux millisecondes de puce graphique par image là où une scène l\'utilise, et un arrière-plan plus net.</string>
+    <string name="depth_of_field_hint">Le flou du jeu sur ce qui n\'est pas net, par exemple ce qui est près de vous quand vous visez dans un viseur. Désactivé le retire : une à deux millisecondes de puce graphique par image là où une scène l\'utilise, et une image plus nette.</string>
     <string name="menu_depth_of_field">Profondeur de champ</string>
     <string name="preset_lowest">Minimum</string>
     <string name="preset_lowest_line">Pas d\'ombres du soleil, pas de profondeur de champ et une scène 3D plus petite, à la fréquence d\'images la plus élevée que tient cet appareil : pour un appareil auquel les autres préréglages demandent trop.</string>

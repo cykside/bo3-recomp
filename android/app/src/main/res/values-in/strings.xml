@@ -222,7 +222,7 @@
     <string name="small_gpu">Mode chip grafis kecil: %1$s</string>
     <string name="small_gpu_hint">Untuk ponsel dan perangkat genggam dengan chip grafis kecil. Game menggambar gambar yang lebih kecil, termasuk menu dan HUD-nya, lalu layar memperbesarnya: lebih lembut dan lebih cepat. Auto menyalakannya pada chip Mali dengan satu atau dua inti. Berlaku saat game dimulai berikutnya.</string>
     <string name="depth_of_field">Kedalaman bidang: %1$s</string>
-    <string name="depth_of_field_hint">Efek buram game untuk apa yang di luar fokus. Nonaktif menghilangkannya: satu sampai dua milidetik waktu chip grafis per frame saat adegan memakainya, dan latar belakang yang lebih tajam.</string>
+    <string name="depth_of_field_hint">Efek buram game untuk apa yang di luar fokus, misalnya yang dekat denganmu saat membidik lewat teropong. Nonaktif menghilangkannya: satu sampai dua milidetik waktu chip grafis per frame saat adegan memakainya, dan gambar yang lebih tajam.</string>
     <string name="menu_depth_of_field">Kedalaman bidang</string>
     <string name="preset_lowest">Terendah</string>
     <string name="preset_lowest_line">Tanpa bayangan matahari, tanpa kedalaman bidang, dan adegan 3D yang lebih kecil, pada frame rate tercepat yang sanggup dipertahankan perangkat ini: untuk perangkat yang kewalahan dengan preset lain.</string>

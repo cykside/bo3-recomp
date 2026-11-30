@@ -222,7 +222,7 @@
     <string name="small_gpu">소형 그래픽 칩 모드: %1$s</string>
     <string name="small_gpu_hint">소형 그래픽 칩이 탑재된 휴대폰과 휴대용 기기를 위한 설정입니다. 게임이 메뉴와 HUD를 포함해 더 작은 화면을 그리고 화면이 이를 확대합니다. 더 부드럽고 더 빠릅니다. 자동은 코어가 하나 또는 둘인 Mali 칩에서 켭니다. 다음에 게임을 시작할 때 적용됩니다.</string>
     <string name="depth_of_field">피사계 심도: %1$s</string>
-    <string name="depth_of_field_hint">초점이 맞지 않는 부분을 흐리게 하는 게임 효과예요. 꺼짐은 이 효과를 없애요. 효과를 쓰는 장면에서 프레임당 그래픽 칩 시간이 1~2밀리초 줄고 배경이 더 선명해져요.</string>
+    <string name="depth_of_field_hint">초점이 맞지 않는 부분을 흐리게 하는 게임 효과예요. 조준경으로 조준할 때 가까이 있는 것이 흐려지는 것도 이 효과예요. 꺼짐은 이 효과를 없애요. 효과를 쓰는 장면에서 프레임당 그래픽 칩 시간이 1~2밀리초 줄고 화면이 더 선명해져요.</string>
     <string name="menu_depth_of_field">피사계 심도</string>
     <string name="preset_lowest">최저</string>
     <string name="preset_lowest_line">햇빛 그림자와 피사계 심도 없이 더 작은 3D 장면을 이 기기가 유지하는 가장 빠른 프레임 속도로 그려요. 다른 프리셋이 버거운 기기를 위한 설정이에요.</string>
