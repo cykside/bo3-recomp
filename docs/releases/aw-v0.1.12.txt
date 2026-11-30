@@ -1,0 +1,23 @@
+Call of Duty: Advanced Warfare for Android v0.1.12
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Newer Snapdragon phones: no more crash as a level loads (untested on such a phone).
+- Armada: the two rail guns at the end turn when you swipe the screen, not only with a stick.
+- Story films keep their sound on phones with few fast cores.
+- Rumble follows each shot and keeps going while you hold the trigger, instead of stuttering or going quiet.
+- A damaged or incomplete .iso now gets a message saying so, instead of the game closing without a word.
+- Mali phones: a fix for the black screen at start on a Mali-G610 (untested on a Mali phone).
+- The first start skips the margins and brightness steps.
+- Each game has its own icon and name on the home screen.
+
+Known issues
+- Adreno 8xx hasn't been tried on a device yet.
+- Gyro aiming hasn't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Exo Zombies' own Xbox Live Find Match lists the multiplayer playlists, not a zombies one.
+- If you remove the title update after playing Xbox Live with it, the disc's Xbox Live may refuse your stats; reinstall the update.
+- Map packs are experimental.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.

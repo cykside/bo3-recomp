@@ -1,0 +1,22 @@
+Modern Warfare 3 for Android v0.1.17
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Newer Snapdragon phones: no more crash as a level loads (not yet tried on such a phone).
+- Rumble follows each shot and keeps going while you hold the trigger, instead of stuttering or going quiet.
+- A damaged or incomplete .iso now gets a message saying so (it is not the driver), instead of the game closing without a word.
+- Mali phones: a fix for the black screen at start on a Mali-G610 (not yet tried on a Mali phone).
+- The first start skips the screen-margins step: phones have no overscan.
+- Each game has its own icon and name on the home screen.
+- If a mode needs Xbox LIVE and no network is chosen, the game tells you why.
+- PC: a game with no network chosen no longer makes Windows ask about the firewall.
+
+Known issues
+- Adreno 8xx hasn't been tried on a device yet.
+- Gyro aiming hasn't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Map packs are experimental; on Parish, buildings can be missing just after a respawn.
+- Multiplayer over the internet needs a relay server; see the README.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.

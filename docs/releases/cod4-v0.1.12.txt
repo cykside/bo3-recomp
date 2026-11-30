@@ -1,0 +1,21 @@
+Call of Duty 4: Modern Warfare for Android v0.1.12
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Blackout: no more white bushes, rocks and water at the start of the level.
+- Rumble follows each shot and keeps going while you hold the trigger, instead of stuttering or going quiet.
+- Newer Snapdragon phones: no more crash as a level loads (not yet tried on such a phone).
+- Mali phones: a fix for the black screen at start on a Mali-G610 (not yet tried on a Mali phone).
+- Each game has its own icon and name on the home screen.
+- If a mode needs Xbox LIVE and no network is chosen, the game tells you why.
+- PC: a game with no network chosen no longer makes Windows ask about the firewall.
+
+Known issues
+- Adreno 8xx hasn't been tried on a device yet.
+- Gyro aiming hasn't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Map packs are experimental.
+- Multiplayer over the internet needs a relay server; see the README.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
