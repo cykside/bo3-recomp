@@ -851,6 +851,16 @@ Start Game (the party's `go <map> <game type>` to every member).
   "off" set; that is its rule for a player without the items. Not kept
   apart: the Operator's gear, which the same menu function sets back to
   the default where a piece is not owned.
+  Seen (`awmp17`, one profile, three runs): `0`, Custom 1's primary
+  emptied; on, "M1 Irons - The Stranger" there again (`unlock: the custom
+  classes are the ones made with the switch on; the others are kept`);
+  `0`, the emptied class again. Not seen on the disc's executable, whose
+  stats differ only in where the classes are.
+  **Exo Zombies** (the update, Xbox LIVE, a profile with no rounds):
+  Private Match's Map Select lists Outbreak, Carrier and Descent, the maps
+  of the packs installed, with no padlock and nothing asked of the stats
+  but the personal bests: its maps are gated by owning a pack, not by
+  progress, so the switch has nothing to open there.
 
 ### Seen on Windows (RTX 5080, two copies on one PC, `MW2_NETWORK=lan`)
 
