@@ -1049,6 +1049,43 @@ at a few frames a second): menu presses in `MW2_INPUT_LIVE` are held
 (`a:0.6`). A debug app reads the same switch from its `options.txt`, which is
 how the phone was driven.
 
+### Every title, a Windows PC and the Retroid Pocket Flip 2, after the online cleanup (1 December 2026)
+
+Through `mw3.yassin.app:3074`, the PC hosting in System Link (Advanced
+Warfare, Modern Warfare 2 and 3, Call of Duty 4) or Find Match, and the phone
+joining. The phone's apps were debug builds of the online cleanup under the
+package suffix `.ov2` (`60a5e807`, which is `96553d67` on the android branch
+that has Black Ops III released), the game code built on the PC and packaged;
+the old app was the released v0.1.19 / v0.1.14 (`1e902851`) in the same way.
+The PC builds are of the same code: `2abac34a` (its runtime is `60a5e807`'s,
+only a test differs) for Modern Warfare 3, Modern Warfare 2, Call of Duty 4
+and Black Ops III, `60a5e807` itself for Advanced Warfare with title update
+17 and the two titles below. Before the matches, the traffic of the base and
+of the cleanup on the PC was compared for all eight titles and is
+byte-identical.
+
+| Game | New app, new PC | Old app, new PC |
+|---|---|---|
+| Modern Warfare 3 | pass: both scoreboards list both, 4 bots, to the end-of-match summary on both | pass: the summary |
+| Modern Warfare 2 | pass: both scoreboards, to the summary on both | pass: the summary on both |
+| Call of Duty 4 | pass: both scoreboards; the PC's final board, the phone back at the menu | not resolved: run 1's phone logged "Vulkan device was lost" at the match's end while the PC reached "Defeat"; run 2 was cut short and old against old was not run |
+| Advanced Warfare, title update 17 | pass: Retreat Team Deathmatch, a 4-minute limit, 4 bots; both scoreboards list both at 1:52 (the PC on Atlas, the Flip on Sentinel); the final scoreboard (Sentinel won 16 to 6, 0H 4M 0S) and the After Action Report on both | not run |
+| Black Ops III | partial: the lobby, a two-player Metro match and both scoreboards; no kill, the end not reached | not run |
+
+Every kill in the table is a bot's: the two players did not meet and scored
+none. The phone's log had one `Com_Error(3)` `EXE_DISCONNECTED` at the end
+of the Advanced Warfare match, and none of "device lost" in any new-app row.
+
+The phone needs more than the app for the title update's multiplayer:
+the update (`tu00000010`, `tu00000015`), every Compatibility Pack (the log's
+"map packs: ... not here: Compatibility Pack 1") and the install disc's two
+packages in its `dlc` folder. With Pack 1 missing it started the disc's
+multiplayer, whose search protocol (2147466202) is not the update's
+(2147427415): the PC's lobby was not in Join Game's list, which listed
+another player's Retreat match from the relay, and A joined it. Leave Game
+took it out of that match at once; with the pack added the list had the PC's
+game and the match above followed.
+
 ## The notice when a run cannot go online
 
 A mode that needs Xbox LIVE in a run that is not on it has the title ask the
