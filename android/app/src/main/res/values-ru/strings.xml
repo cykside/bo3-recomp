@@ -713,6 +713,9 @@
     <string name="entry_report">СООБЩИТЬ О ПРОБЛЕМЕ</string>
     <string name="entry_discord">ПРИСОЕДИНЯЙТЕСЬ К НАШЕМУ DISCORD</string>
     <string name="discord_detail">Открывает наш сервер Discord: помощь, новости и пожелания. Об ошибке сообщайте через «Сообщить о проблеме», приложив журнал.</string>
+    <string name="about_title">О приложении</string>
+    <string name="star_ask">Если у вас всё работает хорошо, звезда на GitHub поможет другим найти проект.</string>
+    <string name="about_open_github">ОТКРЫТЬ НА GITHUB</string>
     <string name="report_problem_title">Сообщить о проблеме</string>
     <string name="report_problem_detail">Открывает форму отчёта в браузере, где уже указаны игра, версия приложения и ваше устройство.</string>
     <string name="report_problem_explained">Для отчёта нужен файл журнала.\n\n1. Нажмите «Отправить файл журнала» и сохраните его («Файлы», Drive) или отправьте себе по почте.\n2. Вернитесь и нажмите «Открыть форму».\n3. В форме прикрепите этот файл в поле «Журнал».</string>

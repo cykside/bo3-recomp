@@ -712,6 +712,9 @@
     <string name="entry_report">INFORMAR DE UN PROBLEMA</string>
     <string name="entry_discord">ÚNETE A NUESTRO DISCORD</string>
     <string name="discord_detail">Abre nuestro servidor de Discord: ayuda, novedades y peticiones. Para un fallo, usa Informar de un problema y adjunta tu registro.</string>
+    <string name="about_title">Acerca de</string>
+    <string name="star_ask">Si te funciona bien, una estrella en GitHub ayuda a otras personas a encontrarlo.</string>
+    <string name="about_open_github">ABRIR EN GITHUB</string>
     <string name="report_problem_title">Informar de un problema</string>
     <string name="report_problem_detail">Abre el formulario de informe en tu navegador, con el juego, la versión de la app y tu dispositivo ya rellenados.</string>
     <string name="report_problem_explained">El informe necesita el archivo de registro.\n\n1. Toca Compartir el archivo de registro y guárdalo (Archivos, Drive) o envíatelo por correo.\n2. Vuelve y toca Abrir el formulario.\n3. En el formulario, adjunta ese archivo en el campo Registro.</string>

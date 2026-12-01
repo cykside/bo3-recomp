@@ -713,6 +713,9 @@
     <string name="entry_report">ZGŁOŚ PROBLEM</string>
     <string name="entry_discord">DOŁĄCZ DO NASZEGO DISCORDA</string>
     <string name="discord_detail">Otwiera nasz serwer Discord: pomoc, nowości i prośby. Błędy zgłaszaj przez Zgłoś problem, dołączając log.</string>
+    <string name="about_title">O aplikacji</string>
+    <string name="star_ask">Jeśli działa u Ciebie dobrze, gwiazdka na GitHubie pomaga innym to znaleźć.</string>
+    <string name="about_open_github">OTWÓRZ NA GITHUBIE</string>
     <string name="report_problem_title">Zgłoś problem</string>
     <string name="report_problem_detail">Otwiera formularz zgłoszenia w przeglądarce z uzupełnioną grą, wersją aplikacji i urządzeniem.</string>
     <string name="report_problem_explained">Zgłoszenie wymaga pliku logu.\n\n1. Stuknij Udostępnij plik logu i zapisz go (Pliki, Dysk) lub wyślij sobie mailem.\n2. Wróć i stuknij Otwórz formularz.\n3. W formularzu dołącz ten plik w polu Log.</string>
