@@ -1262,17 +1262,22 @@ namespace
     // the swapchain's queue counts the blanks. 0: it is presented once, and
     // the next frame is not handed over before as many blanks have been
     // announced as the frame is due (android::blank): the copy is a pass
-    // over every pixel of the window's image, and a small graphics chip
-    // (render::SmallGpu) made one for every blank beside the title's frames.
-    // Unset, it is 0 on a small graphics chip and 1 elsewhere.
+    // over every pixel of the window's image. Unset, it is 1. On a K56
+    // (Mali-G57, one shader core) 0 ran 6-16% more frames and showed them
+    // up to 22 ms later after they were finished: the renderer ran a frame
+    // further ahead of the screen, and the chip, never idle, took less time
+    // a frame. Holding the renderer back to where the full queue had held
+    // it (counting the frame taken only once its blanks and its copy were
+    // done) gave the frames back as well, so the faster answer to the
+    // player is the default.
     bool HoldsByWaiting()
     {
         static const bool on = [] {
-            const char* const asked = env::Text("MW2_HOLD_COPIES");
-            const bool waits = (asked ? !env::Flag("MW2_HOLD_COPIES") : render::SmallGpu()) && android::blank::Start();
+            const bool waits = env::Text("MW2_HOLD_COPIES") && !env::Flag("MW2_HOLD_COPIES") &&
+                               android::blank::Start();
             if (waits)
-                LOGI("vulkan: a frame shown for two blanks and more is presented once and the blanks counted (%s)",
-                     asked ? "MW2_HOLD_COPIES=0" : "a small graphics chip");
+                LOGI("vulkan: a frame shown for two blanks and more is presented once and the blanks counted"
+                     " (MW2_HOLD_COPIES=0)");
             return waits;
         }();
         return on && g.periodNs > 0;
