@@ -1,4 +1,4 @@
-[![Join our Discord](https://img.shields.io/badge/Discord-join%20our%20server-5865F2?logo=discord&logoColor=white)](https://yassin.app/discord) **Help, news and requests: [join our Discord](https://yassin.app/discord).**
+[![Latest release](https://img.shields.io/github/v/release/yassinsolim/bo3-recomp?label=release)](https://github.com/yassinsolim/bo3-recomp/releases/latest) [![Downloads](https://img.shields.io/github/downloads/yassinsolim/bo3-recomp/total?label=downloads)](https://github.com/yassinsolim/bo3-recomp/releases) [![Join our Discord](https://img.shields.io/badge/Discord-join%20our%20server-5865F2?logo=discord&logoColor=white)](https://yassin.app/discord) **Help, news and requests: [join our Discord](https://yassin.app/discord).**
 
 # BO3 Recompiled: Call of Duty: Black Ops III on Android
 
@@ -21,6 +21,15 @@ Other games: [Modern Warfare 3](https://github.com/yassinsolim/mw3-recomp)
 (also builds for Windows) · [Modern Warfare 2](https://github.com/yassinsolim/mw2-recomp) ·
 [Call of Duty 4](https://github.com/yassinsolim/cod4-recomp) ·
 [Advanced Warfare](https://github.com/yassinsolim/aw-recomp)
+
+**Supported devices** (tested = run by the project; nothing else is):
+
+| Device | Chip, GPU | Android | Tested | Measured FPS in Black Ops III |
+|---|---|---|---|---|
+| AYN Thor (120 Hz) | Snapdragon 8 Gen 2, Adreno 740 | 13 | **yes** | 103 to 118 |
+| Retroid Pocket Flip 2 (60 Hz) | Snapdragon 865, Adreno 650 | 13 | **yes** | 59 to 60 |
+| Any other Snapdragon | Adreno 6xx, 7xx, 8xx | 10 or later | no | none measured |
+| Mali, Xclipse, PowerVR | not measured with this game yet; Mali-G52, G72, G76 and older not supported | 10 or later | no | none measured |
 
 ## Quick start
 
@@ -117,7 +126,9 @@ and attach that file.
   hard drive (below). Map packs (The Giant, Awakening) are optional.
 - **An Android 10 or newer device with a Snapdragon 865 or better**, 8 GB of
   RAM recommended. Tested: AYN Thor (Snapdragon 8 Gen 2) and Retroid Pocket
-  Flip 2 (Snapdragon 865). Mali GPUs are untested with this game.
+  Flip 2 (Snapdragon 865). Mali has not been measured with this game yet,
+  not even on the project's own Mali phone (a Skyth K56, Mali-G57 MC1);
+  Mali-G52, G72, G76 and older are refused at start-up.
 - **Space:** the `.iso` stays where it is; the title update and packs take
   2 to 4 GB in the app, and the build needs about 1 GB free while it works.
 
@@ -146,7 +157,7 @@ More on the files and what the app checks: [docs/dlc.md](docs/dlc.md).
 | AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 120 Hz) | **yes, every release** | 103 to 118 FPS (Shadows of Evil 103.5, The Giant 114.1, multiplayer on Combine 118.3) |
 | Retroid Pocket Flip 2 (Snapdragon 865, Adreno 650, 60 Hz) | **yes, every release** | 59 to 60 FPS (Shadows of Evil 59.7, The Giant 59.4, multiplayer on Combine 60.3) |
 | Any other Snapdragon (Adreno 6xx, 7xx, 8xx) | no | Unknown. Tell us with a performance report |
-| Mali, Xclipse, PowerVR | no | Unknown |
+| Mali, Xclipse, PowerVR | no | Not measured with this game yet, the project's own Skyth K56 (Mali-G57 MC1) included |
 
 ## What works
 
