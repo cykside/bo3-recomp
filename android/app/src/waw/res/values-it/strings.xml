@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italian, translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
+<resources>
+    <string name="title_campaign">CAMPAGNA</string>
+    <string name="game_code_refused">Il codice di gioco su questo dispositivo non corrisponde a questa versione dell\'app: %1$s.\n\nCompilalo di nuovo: sul PC aggiorna la cartella del progetto (git pull) ed esegui setup\\setup.cmd -Game waw -GameOnly con questo dispositivo collegato via USB. I file di gioco e i salvataggi restano.</string>
+    <string name="entry_zombies">NAZI ZOMBIES</string>
+    <string name="zombies_detail">La prima mappa di Nazi Zombies, Nacht der Untoten, dal tuo disco. Su una console si trova alla fine della selezione missione una volta finita la campagna; qui si avvia da questa voce. I tuoi progressi nella campagna non cambiano.</string>
+    <string name="disclaimer">NON UFFICIALE. NON AFFILIATO AD ACTIVISION, TREYARCH O MICROSOFT.</string>
+    <string name="multiplayer_detail_bots_only">Partite System Link ospitate da questo dispositivo, con i bot: la voce qui sotto. Una partita tra due dispositivi non è ancora stata provata in questo gioco.</string>
+</resources>

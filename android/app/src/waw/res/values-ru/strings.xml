@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian, translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
+<resources>
+    <string name="title_campaign">КАМПАНИЯ</string>
+    <string name="game_code_refused">Код игры на этом устройстве не соответствует этой версии приложения: %1$s.\n\nСоберите его заново: на ПК обновите папку проекта (git pull) и запустите setup\\setup.cmd -Game waw -GameOnly, подключив это устройство по USB. Файлы игры и сохранения останутся на месте.</string>
+    <string name="entry_zombies">NAZI ZOMBIES</string>
+    <string name="zombies_detail">Первая карта Nazi Zombies, Nacht der Untoten, с вашего диска. На консоли она находится в конце выбора миссии после прохождения кампании; здесь она запускается из этого пункта. Ваш прогресс в кампании не меняется.</string>
+    <string name="disclaimer">НЕОФИЦИАЛЬНОЕ ПРИЛОЖЕНИЕ. НЕ СВЯЗАНО С ACTIVISION, TREYARCH ИЛИ MICROSOFT.</string>
+    <string name="multiplayer_detail_bots_only">Матчи System Link, которые создаёт это устройство, с ботами — пункт ниже. Матч между двумя устройствами в этой игре ещё не проверялся.</string>
+</resources>

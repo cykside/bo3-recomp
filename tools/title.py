@@ -75,6 +75,15 @@ BO3 = dict(xex="bo3/tu5/default.xex", image="bo3/tu5/default.pe", ppc="ppc_bo3",
 BO3ZM = dict(xex="bo3/tu5/default_zm.xex", image="bo3/tu5/default_zm.pe", ppc="ppc_bo3_zm",
              toml="config/BO3ZM.toml", tables="config/bo3zm_switch_tables.toml", build="build-bo3zm",
              syms="config/bo3zm_symbols.txt")
+# Call of Duty: World at War's campaign with its Nazi Zombies (CoD.exe) and its
+# multiplayer (CoDMP.exe), Treyarch's branch of the IW3 engine, the disc's
+# executables (docs/WAW-BRINGUP.md).
+WAW = dict(xex="waw/tu0/default.xex", image="waw/tu0/default.pe", ppc="ppc_waw",
+           toml="config/WAW.toml", tables="config/waw_switch_tables.toml", build="build-waw",
+           syms="config/waw_symbols.txt")
+WAWMP = dict(xex="waw/tu0/default_mp.xex", image="waw/tu0/default_mp.pe", ppc="ppc_waw_mp",
+             toml="config/WAWMP.toml", tables="config/wawmp_switch_tables.toml", build="build-wawmp",
+             syms="config/wawmp_symbols.txt")
 VERSIONS = ("tu6", "tu0")
 VERSION = os.environ.get("MW2_VERSION", "tu6")
 if VERSION not in VERSIONS:
@@ -98,6 +107,8 @@ TITLES["awmp"] = AWMP
 TITLES["awmp17"] = AWMP17
 TITLES["bo3"] = BO3
 TITLES["bo3zm"] = BO3ZM
+TITLES["waw"] = WAW
+TITLES["wawmp"] = WAWMP
 
 NAME = os.environ.get("MW2_TITLE", "sp")
 if NAME not in TITLES:

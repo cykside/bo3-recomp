@@ -28,6 +28,7 @@ pub const GAMES: &[(u32, &str, &str)] = &[
     (0x415607E6, "cod4", "Call of Duty 4: Modern Warfare"),
     (0x41560914, "aw", "Advanced Warfare"),
     (0x4156091D, "bo3", "Black Ops III"),
+    (0x4156081C, "waw", "World at War"),
 ];
 /// How often the counts are sampled unless --stats-every says otherwise.
 pub const EVERY: Duration = Duration::from_secs(30);

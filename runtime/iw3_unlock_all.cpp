@@ -52,6 +52,8 @@ namespace
 
 #if defined(COD4_TITLE) && !defined(COD4_TITLE_MP)
     int32_t AnswerDvar(const char* name, int32_t value) { return iw3unlocks::AnswerDvar(iw3unlocks::kCod4Campaign, name, value); }
+#elif defined(WAW_TITLE) && !defined(WAW_TITLE_MP)
+    int32_t AnswerDvar(const char* name, int32_t value) { return iw3unlocks::AnswerDvar(iw3unlocks::kWawCampaign, name, value); }
 #else
     // The multiplayer's menus read no progress from dvars.
     int32_t AnswerDvar(const char*, int32_t value) { return value; }
@@ -87,6 +89,20 @@ GUEST_HOOK(T_UI_OpDvarBool)
     AnswerDvarOperator(ctx, base, operand, result, "dvarBool");
 }
 
+#if defined(T_Dvar_GetIntByName)
+// The menus' own code locks an entry (Nazi Zombies in Mission Select and in
+// the co-op lobby's game modes) while mis_01 is under mis_01_unlock, 15: the
+// second reads as 0 where that code asks it. The script asks by a name of
+// its own and still gets 15.
+GUEST_HOOK(T_Dvar_GetIntByName)
+{
+    if (ctx.r3.u32 == T_DATA_MissionUnlockName && On()) {
+        ctx.r3.u64 = 0;
+        return;
+    }
+    GUEST_ORIG(T_Dvar_GetIntByName)(ctx, base);
+}
+#endif
 
 #if defined(T_UI_StatRead)
 
@@ -106,6 +122,37 @@ namespace
     thread_local iw3unlocks::MenuWrites t_menuWrites;
 }
 
+#if defined(T_UI_RunStatement)
+// World at War's class slots 6 to 10 are the prestige's: a menu's statement
+// that does nothing with the prestige but compare it with numbers reads the
+// tenth, the last slot's (iw3unlocks::GatesByPrestige); the rank's icon and
+// Prestige Mode's own entry read the player's.
+namespace
+{
+    // The statement the menus are running on this thread.
+    thread_local uint32_t t_statement = 0;
+
+    bool StatementGatesByPrestige(uint8_t* base)
+    {
+        if (!t_statement) return false;
+        const uint32_t entries = PPC_LOAD_U32(t_statement + 4);
+        return iw3unlocks::GatesByPrestige(PPC_LOAD_U32(t_statement), [&](uint32_t i) {
+            const uint32_t entry = PPC_LOAD_U32(entries + i * 4);
+            if (PPC_LOAD_U32(entry) == 0) return iw3unlocks::Entry{ iw3unlocks::Entry::Operator, int32_t(PPC_LOAD_U32(entry + 4)) };
+            if (PPC_LOAD_U32(entry + 4) == 0) return iw3unlocks::Entry{ iw3unlocks::Entry::Number, int32_t(PPC_LOAD_U32(entry + 8)) };
+            return iw3unlocks::Entry{ iw3unlocks::Entry::Other, 0 };
+        });
+    }
+}
+
+GUEST_HOOK(T_UI_RunStatement)
+{
+    const uint32_t outer = t_statement;
+    t_statement = ctx.r4.u32;
+    GUEST_ORIG(T_UI_RunStatement)(ctx, base);
+    t_statement = outer;
+}
+#endif
 
 GUEST_HOOK(T_UI_RunOperator)
 {
@@ -123,6 +170,13 @@ GUEST_HOOK(T_UI_StatRead)
     if (!menu) return;
     const uint32_t value = ctx.r3.u32;
     uint32_t answer = On() ? iw3unlocks::AnswerStat(index, value) : value;
+#if defined(T_UI_RunStatement)
+    if (index == iw3unlocks::kPrestige && On() && StatementGatesByPrestige(base)) {
+        answer = iw3unlocks::AnswerPrestigeGate(value);
+        if (unlock::FirstTime("prestige gate"))
+            LOGI("unlock: a menu's check of the prestige for a class slot reads %u; the stats say %u and keep it", answer, value);
+    }
+#endif
     if (unlock::Trace() && unlock::FirstTime("stat" + std::to_string(index)))
         LOGI("unlock: a menu asks stat( %d ): 0x%X, answered 0x%X", index, value, answer);
     ctx.r3.u64 = answer;
@@ -173,6 +227,39 @@ GUEST_HOOK(T_UI_StatWrite)
     GUEST_ORIG(T_UI_StatWrite)(ctx, base);
 }
 
+#if defined(T_Scr_GetStat)
+// The match's script loads the five slots only for a player with a prestige
+// (maps/mp/gametypes/_class.gsc: `self cac_getdata( self getstat( 2326 ) )`),
+// and a class chosen from them would have no weapon without. That read, the
+// one whose number the script wrote itself, is answered as not 0; the rank
+// script asks by the stat's name through a table, and gets the player's: the
+// rank's icon and what a match records stay as earned.
+namespace
+{
+    thread_local bool t_classScriptAsks = false;
+}
+
+GUEST_HOOK(T_Scr_GetStat)
+{
+    const uint32_t frame = PPC_LOAD_U32(T_DATA_ScrVmFrame);
+    const uint32_t position = frame ? PPC_LOAD_U32(frame) : 0;
+    t_classScriptAsks = position && On() && PPC_LOAD_U8(position - 7) == T_SCR_OP_UnsignedShort
+        && PPC_LOAD_U16(position - 6) == iw3unlocks::kPrestige;
+    GUEST_ORIG(T_Scr_GetStat)(ctx, base);
+    t_classScriptAsks = false;
+}
+
+GUEST_HOOK(T_SV_GetClientStat)
+{
+    const bool asked = t_classScriptAsks && ctx.r4.s32 == iw3unlocks::kPrestige;
+    GUEST_ORIG(T_SV_GetClientStat)(ctx, base);
+    if (!asked) return;
+    const uint32_t value = ctx.r3.u32;
+    ctx.r3.u64 = iw3unlocks::AnswerClassScript(value);
+    if (unlock::FirstTime("class script prestige"))
+        LOGI("unlock: the class script's check of the prestige reads %u; the stats say %u and keep it", ctx.r3.u32, value);
+}
+#endif
 
 #endif
 

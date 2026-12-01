@@ -25,7 +25,8 @@ the least played: **read [Known limits](#known-limits) before you start**.
 Other games: [Modern Warfare 3](https://github.com/yassinsolim/mw3-recomp)
 (also builds for Windows) · [Modern Warfare 2](https://github.com/yassinsolim/mw2-recomp) ·
 [Call of Duty 4](https://github.com/yassinsolim/cod4-recomp) ·
-[Advanced Warfare](https://github.com/yassinsolim/aw-recomp)
+[Advanced Warfare](https://github.com/yassinsolim/aw-recomp) ·
+[World at War](https://github.com/yassinsolim/waw-recomp)
 
 **Supported devices** (tested = run by the project; nothing else is):
 

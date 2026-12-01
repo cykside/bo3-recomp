@@ -56,7 +56,7 @@ object Dlc {
      * Whether this game's app takes its player's packs: where it does not,
      * neither the setup nor the main screen asks for them (Setup.afterBuild).
      */
-    const val offered: Boolean = true
+    val offered: Boolean = !Title.isWaw
 
     /** The dlc folder: beside the game folder, wherever that is. */
     fun folder(context: Context): File {

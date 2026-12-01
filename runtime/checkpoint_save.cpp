@@ -19,6 +19,12 @@
 // the level again. So the title's own command is queued as soon as a commit
 // succeeds; it runs from the command buffer between frames, where Save and
 // Quit's runs, and writes the same file the same way.
+//
+// World at War's campaign is the same and has the same command
+// (sub_822472B0): its level writes "Start Level Save" to the device and
+// commits AUTOSAVE_LEVELSTART and every autosave after it in memory only
+// (title.h has the functions). Resume Game after the app was closed took
+// the level back to its opening scene.
 #include <ppc_recomp_shared.h>
 #include "title.h"
 #include "guest.h"

@@ -90,11 +90,20 @@ enum class Title(val library: String, val executable: String) {
          */
         val isBo3: Boolean = BuildConfig.APPLICATION_ID.startsWith("com.bo3.")
 
+        /**
+         * com.waw.recomp*, Call of Duty: World at War, which goes Call of
+         * Duty 4's way: the disc's version alone; its campaign's executable
+         * has Nazi Zombies too, which the launcher starts (MainActivity,
+         * the Zombies entry; docs/WAW-BRINGUP.md).
+         */
+        val isWaw: Boolean = BuildConfig.APPLICATION_ID.startsWith("com.waw.")
+
         /** The title's number, which a disc's executables carry: what tells this game's disc from another's (DiscImage.kind). */
         val titleId: Long = when {
             isBo3 -> 0x4156091DL
             isAw -> 0x41560914L
             isCod4 -> 0x415607E6L
+            isWaw -> 0x4156081CL
             isMw3 -> 0x415608CBL
             else -> 0x41560817L
         }
@@ -127,14 +136,14 @@ enum class Title(val library: String, val executable: String) {
         val hasBots: Boolean = MULTIPLAYER.carried && BuildConfig.MW2_TU == "tu0" && !isBo3
 
         /** Modern Warfare 2, either version of it. */
-        val isMw2: Boolean = !isMw3 && !isCod4 && !isAw && !isBo3
+        val isMw2: Boolean = !isMw3 && !isCod4 && !isAw && !isBo3 && !isWaw
 
         /**
          * The apps whose campaign executable has co-operative modes that go
          * online, with Xbox LIVE menus of their own: that run is given the
          * network the multiplayer is (GameActivity, MW2_NETWORK).
          */
-        val coopOnline: Boolean = false
+        val coopOnline: Boolean = isWaw
 
         /**
          * Detail at distance (MW2_LOD_BIAS): the hook is in Modern Warfare

@@ -23,6 +23,27 @@ The callback receives the context value itself, not a pointer to it: MW2's
 callback tests a "started" flag inside that object and returns without mixing
 when it is clear.
 
+World at War's XAudio is the first one (XDK 7645), and it needs the callback's
+thread to say which hardware thread it is on. The engine keeps two frame
+buffers per processor, for the processors it has threads on: `sub_82395D00`
+turns the title's thread mask into six roles, hardware thread 4 when the
+title names none (and thread 4 alone, with buffers and no thread, when it
+runs in the system's process). The callback wakes that worker, waits for it,
+and mixes the last stage itself (`sub_82396FB0`), into the buffers of the
+processor in its own KPCR (`sub_823B1CD8`, the byte at r13+268). The worker
+here reported 0, which has none: the last stage's frame was null, its fields
+were read from the guest's first page, where earlier stores through the same
+null had left the buffer's address five bytes on, and that is what was
+submitted. Every float played was three bytes of one sample and one of the
+next: `MW2_AUDIO_DUMP`'s file read as little-endian floats was noise (42% of
+the samples of Semper Fi's fight at full scale and beyond) and read as
+big-endian a plausible wave, which is how it was first taken for sound. The
+worker's thread block now says 4 for this title (`WAW_TITLE`), as the
+console's driver thread does [derived from the roles above, not measured on
+a console]; the dump is then little-endian, finite and continuous from one
+256-sample frame to the next. The other titles' XAudio2 was not looked at
+for this and their worker still reports 0.
+
 Pacing is locked to the wall-clock 5.333 ms cadence (187.5 Hz) matching the exact
 48 kHz sample production rate. Buffer headroom allows up to 48 queued frames (256 ms)
 to withstand dense explosions or level transitions before frames are dropped. The callback

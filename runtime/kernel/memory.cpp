@@ -205,7 +205,8 @@ PPC_FUNC(__imp__MmFreePhysicalMemory)
 }
 
 // MmGetPhysicalAddress is in video.cpp, next to the Vd* calls that consume it.
-#ifdef COD4_TITLE
+#if defined(COD4_TITLE) || defined(WAW_TITLE)
+// (World at War's pool is Call of Duty 4's and is answered the same way.)
 // Call of Duty 4's physical memory pool (PMem_Alloc, sub_82188600) asks what
 // the page it is about to hand out is protected as, and where the answer is
 // not the kind it was asked for (read-write, or write-combined for what the

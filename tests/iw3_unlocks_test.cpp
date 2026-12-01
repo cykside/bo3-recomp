@@ -93,6 +93,46 @@ int main()
     assert(AnswerDvar(kCod4Campaign, "mis_difficulty", 2) == 2);
     assert(AnswerDvar(kCod4Campaign, "mis_011", 2) == 2);
     assert(AnswerDvar(kCod4Campaign, "", 5) == 5);
+    assert(AnswerDvar(kWawCampaign, "mis_01", 0) == 15);
+    assert(AnswerDvar(kWawCampaign, "mis_01", 16) == 16);   // past the campaign, as the script leaves it
+    assert(AnswerDvar(kWawCampaign, "cheat_items_set1", 0) == 0x1FFF);
+    assert(AnswerDvar(kWawCampaign, "cheat_items_set1", 0x5) == 0x1FFF);
+    assert(AnswerDvar(kWawCampaign, "cheat_points", 0) == 0);
+
+    // ---- World at War's class slots 6 to 10 ---------------------------------
+    {
+        const auto gates = [](std::initializer_list<Entry> entries) {
+            return GatesByPrestige(uint32_t(entries.size()), [&](uint32_t i) { return entries.begin()[i]; });
+        };
+        const Entry open{ Entry::Operator, 16 }, stat{ Entry::Operator, kOpStat }, close{ Entry::Operator, kOpRightParen };
+        const Entry prestige{ Entry::Number, kPrestige }, greater{ Entry::Operator, 10 }, equals{ Entry::Operator, 12 };
+        const Entry andAlso{ Entry::Operator, 14 }, plus{ Entry::Operator, 5 }, lookup{ Entry::Operator, 65 };
+        // "( stat( 2326 ) > 6": a slot's gate.
+        assert(gates({ open, stat, prestige, close, greater, { Entry::Number, 6 } }));
+        assert(gates({ open, stat, prestige, close, equals, { Entry::Number, 0 } }));
+        // Beside another stat's check, and twice in one statement.
+        assert(gates({ open, stat, { Entry::Number, 1340 }, close, equals, { Entry::Number, 0 }, andAlso, stat, prestige, close,
+                       greater, { Entry::Number, 9 } }));
+        assert(gates({ open, stat, prestige, close, greater, { Entry::Number, 6 }, andAlso, stat, prestige, close, equals,
+                       { Entry::Number, 7 } }));
+        // The rank's icon adds to it, Prestige Mode compares it with a table's
+        // number: the player's own.
+        assert(!gates({ open, stat, prestige, close, plus, { Entry::Number, 1 }, close }));
+        assert(!gates({ open, stat, prestige, close, greater, lookup, { Entry::Other, 0 } }));
+        // One use that is no gate makes the whole statement the player's.
+        assert(!gates({ open, stat, prestige, close, greater, { Entry::Number, 6 }, andAlso, stat, prestige, close, plus,
+                        { Entry::Number, 1 } }));
+        // No prestige asked, a statement that ends early, an empty one.
+        assert(!gates({ open, stat, { Entry::Number, 260 }, close, greater, { Entry::Number, 0 } }));
+        assert(!gates({ open, stat, prestige, close, greater }));
+        assert(!gates({ stat, prestige }));
+        assert(!gates({}));
+    }
+    assert(AnswerPrestigeGate(0) == 10 && AnswerPrestigeGate(3) == 10 && AnswerPrestigeGate(10) == 10);
+    assert(AnswerPrestigeGate(11) == 11);   // never less than the player has
+    assert(AnswerClassScript(0) == 1 && AnswerClassScript(1) == 1 && AnswerClassScript(7) == 7);
+    // The prestige read anywhere else is the player's.
+    assert(AnswerStat(kPrestige, 0) == 0 && AnswerStat(kPrestige, 4) == 4);
 
     std::puts("iw3 unlocks: ok");
     return 0;
