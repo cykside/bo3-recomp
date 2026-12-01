@@ -3,6 +3,7 @@
 #include "frame_rate.h"
 #include "log.h"
 #include "pacing_trace.h"
+#include "stall_watch.h"
 
 #if MW2_DIAGNOSTICS
 
@@ -30,6 +31,9 @@ namespace
     }
     // Longer than this is not play: a loading screen, a menu, the end of a round.
     constexpr int64_t kPauseUs = 1000000;
+    // The stall's clock leaves out the time the app's pause held the run
+    // (stutters::Away): that is a stop on purpose, not a hang.
+    StallWatch g_stall{ kPauseUs };
     constexpr uint32_t kPlayStreak = 30;   // as the in-play frame rate counts it
     constexpr uint32_t kLinesShown = 200;
 
@@ -76,25 +80,24 @@ namespace
 
     double Seconds(int64_t us) { return double(us) / 1e6; }
 
-    // A stall: play was going and no world frame has come for a second. What
-    // the time went on is not the renderer's to say, so every guest thread's
-    // wait and every thread's stack go to the log, once a stall, as
+    // A stall: play was going and no world frame has come for a second, not
+    // counting the app's pause (stall_watch.h). What the time went on is not
+    // the renderer's to say, so every guest thread's wait and every thread's
+    // stack go to the log, once a stall, as
     // `kill -USR2` gives them.
     std::atomic<int64_t> g_lastWorldUs{ -1 };
     std::atomic<bool> g_ending{ false };
     void WatchForStalls()
     {
 #ifndef _WIN32
-        int64_t reported = -1;
         while (!g_ending.load(std::memory_order_relaxed))
         {
             usleep(100000);
             const int64_t last = g_lastWorldUs.load(std::memory_order_relaxed);
             if (g_ending.load(std::memory_order_relaxed) ||
-                !g_inPlay.load(std::memory_order_relaxed) || last == reported ||
-                pacing::Microseconds() - last < kPauseUs)
+                !g_inPlay.load(std::memory_order_relaxed) ||
+                !g_stall.Stalled(pacing::Microseconds(), last))
                 continue;
-            reported = last;
             LOGW("STALL: no world frame since %.3f s; what every thread is doing follows",
                  Seconds(last));
             kernel::ReportWaits();
@@ -138,7 +141,7 @@ void stutters::Finished(uint64_t serial, bool world)
     (void)serial;
     if (!On() || !world) return;
     const int64_t now = pacing::Microseconds();
-    const int64_t gap = r.lastWorldUs < 0 ? 0 : now - r.lastWorldUs;
+    const int64_t gap = r.lastWorldUs < 0 ? 0 : g_stall.SinceUs(now, r.lastWorldUs);
     const int64_t titleGap = g_longestPresentGapUs.exchange(0, std::memory_order_relaxed);
     uint64_t costs[kCostCount], times[kCostCount];
     for (uint32_t c = 0; c < kCostCount; c++)
@@ -261,6 +264,7 @@ void stutters::Mark(const char* how)
              Seconds(now), double(now - last) / 1000.0);
 }
 
+void stutters::Away(bool paused) { g_stall.Away(paused, pacing::Microseconds()); }
 void stutters::Ending() { g_ending.store(true, std::memory_order_relaxed); }
 
 void stutters::Report()

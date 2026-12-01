@@ -1,9 +1,9 @@
 // The surface the activity hands over, and its lifetime.
 //
 // Android destroys the surface whenever the activity leaves the foreground and
-// makes a new one when it comes back. The guest knows nothing about this: it
-// keeps rendering, and the presenter follows the surface through it. Two rules
-// make that safe:
+// makes a new one when it comes back. The guest knows nothing about this, and
+// it is held at the pause gate meanwhile (Paused, WaitWhilePaused); the
+// presenter follows the surface through it. Two rules make that safe:
 //
 //   * surfaceDestroyed must not return to Android until nothing holds the
 //     window any more -- the Vulkan surface destroyed, the ANativeWindow
@@ -17,14 +17,19 @@
 #include "../adaptive.h"
 #include "../log.h"
 #include "../gpu/vulkan/renderer.h"
+#include "../kernel/kernel.h"
+#include "../stutters.h"
+#include "../pause_gate.h"
 
 #include <android/native_window.h>
 #include <dlfcn.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
+#include <thread>
 
 namespace
 {
@@ -38,7 +43,11 @@ namespace
     std::atomic<uint64_t> g_generation{ 0 };   // bumped whenever the surface changes
     std::atomic<uint32_t> g_holders{ 0 };      // presenter references outstanding
     bool g_awaitingRelease = false;            // surfaceDestroyed is waiting
-    std::atomic<bool> g_paused{ false };
+    // Closed while the activity is not in front: the title's frame loop and
+    // the mixer stop at it (WaitWhilePaused), so a game left in the
+    // background takes no processor. Modern Warfare 3's multiplayer took
+    // 240% of an AYN Thor's behind another app, rendering frames nobody saw.
+    PauseGate g_pause;
     std::atomic<bool> g_running{ true };
 
     // The surface's vote for the display's rate: the one that goes with
@@ -119,7 +128,33 @@ double android::RefreshHz()
     return g_refreshHz;
 }
 
-bool android::Paused() { return g_paused.load(std::memory_order_relaxed); }
+bool android::Paused() { return g_pause.Closed(); }
+
+// Other players are in this game with the player (kernel::OthersHeard): a
+// game held while they play is a host gone or a player timed out, and their
+// match ends with it. Five seconds is many of a match's or a lobby's packets.
+bool android::OnlineWithOthers() { return kernel::OthersHeard(5.0); }
+
+bool android::WaitWhilePaused(bool evenOnline)
+{
+    if (!g_pause.Closed()) return false;
+    if (!evenOnline && OnlineWithOthers()) return false;
+    return g_pause.Wait();
+}
+
+void android::PaceWhileAway()
+{
+    // A game kept running for the others has nobody to draw for: ten frames
+    // a second keep its simulation and its packets going, with a fraction
+    // of the drawing of play.
+    constexpr auto kFrame = std::chrono::milliseconds(100);
+    static thread_local std::chrono::steady_clock::time_point next{};
+    if (!g_pause.Closed()) return;
+    const auto now = std::chrono::steady_clock::now();
+    if (now < next) std::this_thread::sleep_until(next);
+    next = std::max(now, next) + kFrame;
+}
+
 bool android::Running() { return g_running.load(std::memory_order_relaxed); }
 
 void android::WindowReleased()
@@ -192,14 +227,22 @@ namespace android::detail
 
     void SetPaused(bool paused)
     {
-        g_paused.store(paused, std::memory_order_relaxed);
-        g_wake.notify_all();
-        LOGI("android: %s", paused ? "paused" : "resumed");
+        // The stall watchdog must not read the pause as a hang.
+        stutters::Away(paused);
+        if (paused) g_pause.Close();
+        else g_pause.Open();
+        if (paused && OnlineWithOthers())
+            LOGI("android: paused; other players are in this game, so it goes on at ten frames a second,"
+                 " unseen and unheard, until they are gone");
+        else
+            LOGI("android: %s", paused ? "paused" : "resumed");
     }
 
     void SetRunning(bool running)
     {
         g_running.store(running, std::memory_order_relaxed);
+        // A run that ends holds nobody: what stops it is the process ending.
+        if (!running) g_pause.Release();
         g_wake.notify_all();
     }
 

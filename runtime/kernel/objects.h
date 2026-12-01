@@ -120,6 +120,15 @@ namespace kernel
     // within 50 us sleeps instead (T_YIELD_SLEEP_US, MW2_YIELD_SLEEP_US).
     void Yield();
 
+    // The app is not in front (Android): a title's thread that waited and
+    // ran out of time, slept or yielded is held here until it is. With the
+    // frame loop held at VdSwap, the threads that poll for it would spin on:
+    // a title's main thread polled its renderer's event with no timeout at
+    // a whole core (android::WaitWhilePaused). A game with other players in
+    // it is not held (android::OnlineWithOthers). Elsewhere, and in the
+    // desktop game, it returns at once.
+    void HoldWhileAway();
+
     uint32_t InsertHandle(std::shared_ptr<Object> object, const char* creatorThread = nullptr, uint32_t creatorLr = 0);
     std::shared_ptr<Object> LookupHandle(uint32_t handle);
     bool CloseHandle(uint32_t handle);

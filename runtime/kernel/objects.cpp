@@ -5,6 +5,9 @@
 #include "../crash.h"
 #include "../env.h"
 #include "../title.h"
+#ifdef MW2_ANDROID
+#include "../android/android.h"
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -348,6 +351,9 @@ uint32_t kernel::Wait(Dispatcher* const* objects, uint32_t count, bool all,
             list.erase(std::find(list.begin(), list.end(), &block));
         }
     held.unlock();
+    // Only a guest thread's wait has a timeout here: the runtime's own
+    // threads wait for ever (sync.cpp, threads.cpp).
+    if (result == X_STATUS_TIMEOUT && timed) HoldWhileAway();
     // A poll -- no time to wait -- that finds nothing gives the processor to
     // a thread ready for it (T_POLL_YIELD; MW2_POLL_YIELD=0 or 1 says
     // otherwise, 2 sleeps as a spinning yield does): the host's own wait
@@ -360,6 +366,13 @@ uint32_t kernel::Wait(Dispatcher* const* objects, uint32_t count, bool all,
         else std::this_thread::yield();
     }
     return result;
+}
+
+void kernel::HoldWhileAway()
+{
+#ifdef MW2_ANDROID
+    android::WaitWhilePaused();
+#endif
 }
 
 // The processor to whoever is ready for it. A thread that yields again

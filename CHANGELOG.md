@@ -4,6 +4,22 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **A game left in the background stops, unless other players are in it.**
+  Every title went on rendering frames nobody saw behind another app:
+  Modern Warfare 3's multiplayer at 240% of an AYN Thor's processor, more
+  than in play. The app's pause is now a gate the title's threads are held
+  at until it comes back (`runtime/pause_gate.h`, `pause_gate_test`): its
+  frame loop at `VdSwap`, the mixer, the ring consumer, the blank timer and
+  every wait of the title's that runs out of time (1.2%); the sound stream
+  is paused, not closed ([docs/android.md](docs/android.md#staying-alive-in-the-background-gameservicekt)).
+  A game that has taken a packet from another copy in the last five
+  seconds (`kernel::OthersHeard`) is not held, so the others keep their
+  match: it goes on at ten frames a second, unheard
+  ([docs/multiplayer.md](docs/multiplayer.md#a-phone-that-goes-to-the-background)).
+  The `MW2_STUTTERS` stall watchdog leaves that time out, so a game left in
+  the background no longer logs a `STALL` and dumps every thread's stack;
+  its timing starts again when the app comes back
+  (`runtime/stall_watch.h`, `stall_watch_test`).
 - **The relay's live counts and Discord messages.** `--stats-port` answers
   `GET /stats` with, for each released game, the players connected, the
   sessions listed and the most at once today and yesterday, sampled every

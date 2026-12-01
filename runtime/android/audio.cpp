@@ -102,6 +102,12 @@ namespace
     Ring g_ring;
     std::atomic<bool> g_open{ false };
     std::atomic<bool> g_muted{ false };
+    // The app is not in front: the stream is paused (SetPaused), and one
+    // opened meanwhile is paused as it starts.
+    std::atomic<bool> g_paused{ false };
+    // What the ring held when the stream was paused is from before the
+    // player left the game: the first callback after it starts again drops it.
+    std::atomic<bool> g_dropHeld{ false };
     std::atomic<bool> g_needRestart{ false };
     std::atomic<uint64_t> g_underruns{ 0 };
     uint32_t g_deviceRate = kGuestRate;
@@ -154,12 +160,15 @@ namespace
         const uint32_t wanted = uint32_t(std::max(numFrames, 0));
         if (!wanted) return AAUDIO_CALLBACK_RESULT_CONTINUE;
 
+        float discard[64 * kOutChannels];
+        if (g_dropHeld.exchange(false, std::memory_order_acq_rel))
+            while (g_ring.Pop(discard, 64) != 0) {}
+
         if (g_muted.load(std::memory_order_relaxed))
         {
             std::memset(out, 0, size_t(wanted) * kOutChannels * sizeof(float));
             // The ring is still drained, so unpausing does not play a stale
             // second of audio from before the player left the game.
-            float discard[64 * kOutChannels];
             uint32_t remaining = wanted;
             while (remaining > 0)
             {
@@ -337,6 +346,7 @@ namespace
         }
 
         g_stream.store(stream, std::memory_order_release);
+        if (g_paused.load(std::memory_order_relaxed)) AAudioStream_requestPause(stream);
         ArmExitGuard();
         g_rearmAt.store(MonotonicNs() + kRearmAfterNs, std::memory_order_relaxed);
         const bool low = AAudioStream_getPerformanceMode(stream) == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY;
@@ -390,6 +400,22 @@ void android::audio::Close()
 bool android::audio::IsOpen() { return g_open.load(std::memory_order_acquire); }
 
 void android::audio::SetMuted(bool muted) { g_muted.store(muted, std::memory_order_relaxed); }
+
+void android::audio::SetPaused(bool paused)
+{
+    std::lock_guard lock(g_streamLock);
+    if (g_paused.exchange(paused, std::memory_order_relaxed) == paused) return;
+    AAudioStream* stream = g_stream.load(std::memory_order_relaxed);
+    if (!stream) return;
+    if (!paused) g_dropHeld.store(true, std::memory_order_release);
+    // A stream left running in the background keeps its callback and the
+    // device's output awake for silence. One that will not pause or start
+    // is said and left: a disconnected one is reopened by the mixer anyway.
+    const aaudio_result_t result = paused ? AAudioStream_requestPause(stream) : AAudioStream_requestStart(stream);
+    if (result != AAUDIO_OK)
+        LOGW("audio: the stream would not %s (%s)", paused ? "pause" : "start again",
+             AAudio_convertResultToText(result));
+}
 
 uint32_t android::audio::QueuedFrames()
 {

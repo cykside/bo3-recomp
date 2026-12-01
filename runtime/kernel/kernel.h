@@ -192,6 +192,14 @@ namespace kernel
     // The 8-byte id of the session this machine hosts or joined, which
     // XNetInAddrToXnAddr names for a player the title did not look up itself.
     void NoteSessionId(const void* id8);
+    // Whether the title has taken a datagram from another copy of the game
+    // in the last `seconds`: through the online service (relay, LAN or
+    // Steam), whoever hosts. A match or a lobby with other players sends
+    // several a second; bots, the campaign and a game alone send none to
+    // this copy, and with no service (MW2_NETWORK=none) nothing else can
+    // reach it. The app's pause keeps such a game running
+    // (android::WaitWhilePaused), so the others keep their match.
+    bool OthersHeard(double seconds);
 
     // A search's answer, for XNetQosLookup: the round trip to the player
     // hosting a session and what that host offers to a probe, by the

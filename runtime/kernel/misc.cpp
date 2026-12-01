@@ -2,6 +2,7 @@
 #include <ppc_recomp_shared.h>
 #include "../pacing_trace.h"
 #include "kernel.h"
+#include "objects.h"
 #include "../guest.h"
 #include "../env.h"
 #include "../log.h"
@@ -188,6 +189,7 @@ PPC_FUNC(__imp__KeDelayExecutionThread)
             std::this_thread::yield();
         }
     }
+    kernel::HoldWhileAway();
     ctx.r3.u64 = X_STATUS_SUCCESS;
 }
 

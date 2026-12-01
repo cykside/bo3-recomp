@@ -7,6 +7,9 @@
 #include "../log.h"
 #include "../render_size.h"
 #include "../gpu/gpu.h"
+#ifdef MW2_ANDROID
+#include "../android/android.h"
+#endif
 
 #include <cstring>
 
@@ -169,6 +172,14 @@ PPC_FUNC(__imp__VdSwap)
         while (i < kReservedDwords) dwords[i++] = kType2Nop;
     }
     gpu::Swap();
+#ifdef MW2_ANDROID
+    // The app is not in front: the title waits here, once a frame, until it
+    // is. Rendered on, its frames are let go unseen and the run takes more
+    // processor than it does in play (android::WaitWhilePaused). With other
+    // players in the game it is not held, so their match goes on, and its
+    // frames come ten a second (android::PaceWhileAway).
+    if (!android::WaitWhilePaused()) android::PaceWhileAway();
+#endif
     ctx.r3.u64 = 0;
 }
 
