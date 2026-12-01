@@ -17,6 +17,9 @@ contact_links:
   - name: Read the FAQ first (Advanced Warfare)
     url: https://github.com/yassinsolim/aw-recomp#faq
     about: Setup, the disc image, updating and the common problems are answered in the README's FAQ.
+  - name: Read the FAQ first (World at War)
+    url: https://github.com/yassinsolim/waw-recomp#faq
+    about: Setup, the disc image, updating and the common problems are answered in the README's FAQ.
   - name: Read the FAQ first (Black Ops III)
     url: https://github.com/yassinsolim/bo3-recomp#faq
     about: Setup, the disc image, the title update, updating and the common problems are answered in the README's FAQ.

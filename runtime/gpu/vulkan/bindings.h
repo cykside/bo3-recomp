@@ -78,7 +78,7 @@ namespace vk::bindings
     // glow's soft edge, which is its dark values, a third (docs/rendering.md).
     // Off for Call of Duty 4 and Advanced Warfare, which bind no such copy
     // (a campaign level of each), and for the titles nobody has looked at.
-#if defined(COD4_TITLE) || defined(AW_TITLE) || defined(BO3_TITLE)
+#if defined(COD4_TITLE) || defined(AW_TITLE) || defined(BO3_TITLE) || defined(WAW_TITLE)
     constexpr bool kPiecewiseReadBack = false;
 #else
     constexpr bool kPiecewiseReadBack = true;

@@ -125,10 +125,11 @@ std::string online::WhyNotLive()
                "offline. Check the connection and the\n"
                "server's address, then start the game again.";
     return "This run has no network, so it cannot go\n"
-           "online. Multiplayer goes online: choose\n"
+           "online. Multiplayer, Cooperative and\n"
+           "Zombies go online: choose\n"
            "NETWORK > SERVER in the launcher (Settings >\n"
            "Network > Online on Android) and start again.\n"
-           "A campaign's co-op is not online yet.";
+           "Other campaigns' co-op is not online yet.";
 }
 
 uint32_t online::TitleId() { return T_TITLE_ID; }

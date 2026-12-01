@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the waw flavour says in place of the MW2 app's wording: the
+         game's name, which game setup is told to build (nothing builds it
+         online), the campaign's entry without Special Ops, which this game
+         does not have, Nazi Zombies' entry, the studio in the notice, and
+         what the multiplayer has been seen to do. -->
+    <string name="wordmark" translatable="false">WORLD AT WAR</string>
+    <string name="wordmark_recompiled" translatable="false">WAW RECOMPILED</string>
+    <string name="title_campaign">CAMPAIGN</string>
+    <string name="setup_command" translatable="false">setup\\setup.cmd -Game waw</string>
+    <string name="game_code_refused">The game code on this device does not match this version of the app: %1$s.\n\nBuild it again: on your PC, update the project folder (git pull) and run setup\\setup.cmd -Game waw -GameOnly with this device connected over USB. Your game files and saves are kept.</string>
+    <string name="entry_zombies">NAZI ZOMBIES</string>
+    <string name="zombies_detail">Nazi Zombies\' first map, Nacht der Untoten, from your disc. On a console it is at the end of Mission Select once the campaign is finished; here it starts from this entry. Your campaign progress is not changed.</string>
+    <string name="disclaimer">UNOFFICIAL. NOT AFFILIATED WITH ACTIVISION, TREYARCH OR MICROSOFT.</string>
+    <string name="multiplayer_detail_bots_only">System Link matches that this device hosts, with bots: the entry below. A match between two devices has not been tested in this game yet.</string>
+</resources>

@@ -60,6 +60,7 @@ object DiscCheck {
         0x41560817L -> Disc(7_838_695_424L, XGD2, "2b15c3c463d7d7045a42a58676b3b43a90b938475d124b8394c63362dc13a324")
         0x415608CBL -> Disc(8_738_846_720L, XGD3, "ba144683af2d4e0ce3ba94b853e16e8c5beb317d6cc9bb1ec7b392f78f3153be")
         0x415607E6L -> Disc(7_835_492_352L, XGD2, "df936bd0d0f008ca3daef94abcc56cfd795b2fdca12a899561d8b110a242d6c0")
+        0x4156081CL -> Disc(7_835_492_352L, XGD2, "6064e91ab3acd7b7795d97df60b04e2cad1e0dbfaaa1653b1799cf6c195a8f3e")
         0x41560914L ->
             if (install) Disc(8_738_846_720L, XGD3, "3c7bdcbf5e4674e7dbe2e2914718e3bc4c208d26b078417ef9d4211020b2e4d3")
             else Disc(8_738_846_720L, XGD3, "3a43f7a113ab8f8582bc5e017f567f4707e119d1fa48a1d8ed86d31af50bcba2")

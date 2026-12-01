@@ -59,6 +59,7 @@ val mpInstance = (findProperty("mpInstance") as String?)?.toIntOrNull()?.coerceI
 val mw3mpLibraries = layout.buildDirectory.dir("mw3mp-jni").get().asFile
 val mw2mpLibraries = layout.buildDirectory.dir("mw2mp-jni").get().asFile
 val cod4mpLibraries = layout.buildDirectory.dir("cod4mp-jni").get().asFile
+val wawmpLibraries = layout.buildDirectory.dir("wawmp-jni").get().asFile
 val awmpLibraries = layout.buildDirectory.dir("awmp-jni").get().asFile
 val bo3zmLibraries = layout.buildDirectory.dir("bo3zm-jni").get().asFile
 // The app with the whole game (the mw3 and mw2 flavours) is published without
@@ -75,6 +76,7 @@ val appSuffix = (findProperty("appSuffix") as String?).orEmpty()
 val mw3ApplicationId = "com.mw3.recomp$appSuffix"
 val mw2ApplicationId = "com.mw2.recomp$appSuffix"
 val cod4ApplicationId = "com.cod4.recomp$appSuffix"
+val wawApplicationId = "com.waw.recomp$appSuffix"
 val awApplicationId = "com.aw.recomp$appSuffix"
 val bo3ApplicationId = "com.bo3.recomp$appSuffix"
 
@@ -392,6 +394,34 @@ android {
                 }
             }
         }
+        // Call of Duty: World at War, the same shape: the campaign's library
+        // with Nazi Zombies (libwaw.so) and the multiplayer's (libwawmp.so),
+        // without the recompiled code, which is in the player's own game
+        // package (com.waw.recomp.game). The disc's version only
+        // (docs/WAW-BRINGUP.md).
+        create("waw") {
+            dimension = "title"
+            applicationId = wawApplicationId
+            names("WaW", "CoD: World at War")
+            // Its own repository's releases carry this app, without the
+            // recompiled code (.github/workflows/android-release-waw.yml).
+            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/waw-recomp\"")
+            if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$wawApplicationId.game\"")
+            manifestPlaceholders["gamePackage"] = "$wawApplicationId.game"
+            buildConfigField("String", "LIBRARY_SP", "\"waw\"")
+            buildConfigField("String", "LIBRARY_MP", "\"wawmp\"")
+            externalNativeBuild {
+                cmake {
+                    arguments += listOf(
+                        "-DMW2_TITLE=waw", "-DMW3_RECOMP_ONLY=ON", "-DMW3_LINK_PROBE=ON",
+                        "-DMW2_ONLINE=none", "-DMW2_BOTH_TITLES=ON",
+                        "-DMW2_MP_LIBRARY_DIRECTORY=${File(wawmpLibraries, "arm64-v8a").invariantSeparatorsPath}",
+                    )
+                    if (gameSplit) arguments += listOf("-DMW2_SPLIT=runtime")
+                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
+                }
+            }
+        }
         // Call of Duty: Advanced Warfare, the same shape: the campaign's
         // library (libaw.so) and the multiplayer's (libawmp.so), without the
         // recompiled code, which is in the player's own game package
@@ -510,7 +540,7 @@ android {
     androidComponents {
         beforeVariants { variant ->
             val flavors = variant.productFlavors.toMap()
-            if (flavors["title"] in setOf("mw3", "mw3mp", "mw2", "cod4", "aw", "bo3") && flavors["tu"] == "tu6") variant.enable = false
+            if (flavors["title"] in setOf("mw3", "mw3mp", "mw2", "cod4", "aw", "bo3", "waw") && flavors["tu"] == "tu6") variant.enable = false
             // A second copy is a test harness, never a release.
             if (mpInstance > 1 && flavors["title"] == "mw3mp" && variant.buildType != "debug") variant.enable = false
         }
@@ -535,6 +565,9 @@ android {
         getByName("cod4") {
             jniLibs.srcDir(cod4mpLibraries)
         }
+        getByName("waw") {
+            jniLibs.srcDir(wawmpLibraries)
+        }
         getByName("aw") {
             jniLibs.srcDir(awmpLibraries)
         }
@@ -545,7 +578,7 @@ android {
         // Ops III's apps carry the same Turnip driver and nothing else of
         // src/mw3/assets (the camouflage packs are MW3's): a copy of the
         // drivers folder alone, made by bundledDriverAssets below.
-        listOf("campaign", "multiplayer", "mw2", "cod4", "aw", "bo3").forEach { getByName(it) { assets.srcDir(mw2DriverAssets) } }
+        listOf("campaign", "multiplayer", "mw2", "cod4", "aw", "bo3", "waw").forEach { getByName(it) { assets.srcDir(mw2DriverAssets) } }
         // Every app carries the driver catalog it was built with (android/drivers/catalog.json).
         getByName("main") { assets.srcDir(driverCatalogAssets) }
     }
@@ -617,7 +650,7 @@ android {
 // run, and Gradle does not know the folder is that build's output: say so, or
 // the packaging could read it first and leave the multiplayer out.
 tasks.configureEach {
-    Regex("merge((?:Mw[23]|Cod4|Aw|Bo3)Tu0\\w+)JniLibFolders").matchEntire(name)?.let {
+    Regex("merge((?:Mw[23]|Cod4|Aw|Bo3|Waw)Tu0\\w+)JniLibFolders").matchEntire(name)?.let {
         dependsOn("externalNativeBuild${it.groupValues[1]}")
     }
 }
@@ -633,7 +666,7 @@ tasks.configureEach {
     // Every task that reads the MW2 flavours' assets: merging them, and in a
     // release build lint's model and analysis, which read the source folders
     // (the v0.1.0 release jobs of the MW2 repo failed on each undeclared one).
-    val forMw2 = listOf("Campaign", "Multiplayer", "Mw2", "Cod4", "Aw", "Bo3").any { name.contains(it) }
+    val forMw2 = listOf("Campaign", "Multiplayer", "Mw2", "Cod4", "Aw", "Bo3", "Waw").any { name.contains(it) }
     if (forMw2 && (name.contains("Assets") || name.contains("lint", ignoreCase = true))) dependsOn(bundledDriverAssets)
 }
 
@@ -644,7 +677,7 @@ val driverCatalog = tasks.register<Sync>("driverCatalogAssets") {
     into(File(driverCatalogAssets, "drivers"))
 }
 tasks.configureEach {
-    val forAnApp = listOf("Campaign", "Multiplayer", "Mw3", "Mw2", "Cod4", "Aw", "Bo3").any { name.contains(it) }
+    val forAnApp = listOf("Campaign", "Multiplayer", "Mw3", "Mw2", "Cod4", "Aw", "Bo3", "Waw").any { name.contains(it) }
     if (forAnApp && (name.contains("Assets") || name.contains("lint", ignoreCase = true))) dependsOn(driverCatalog)
 }
 
@@ -701,7 +734,7 @@ class KitGame(
     val inTextTables: Boolean = false,
 )
 // The executables' hashes are setup/setup.ps1's (Modern Warfare 2), those
-// tools/check_cod4_xex.py and tools/check_aw_xex.py name, and Modern Warfare 3's
+// tools/check_cod4_xex.py, tools/check_aw_xex.py and tools/check_waw_xex.py name, and Modern Warfare 3's
 // as chosen above: in each case the ones the runtime installs (CMakeLists.txt;
 // tests/xex_hashes_test.cmake compares the two).
 val kitGames = mapOf(
@@ -737,6 +770,16 @@ val kitGames = mapOf(
         ),
         // The two instructions the configuration replaces by calls (CMakeLists.txt).
         listOf("runtime/recomp/ppc_extra_instructions.cpp"),
+        inTextTables = true,
+    ),
+    "waw" to KitGame(
+        "waw/tu0",
+        listOf(
+            KitTitle("waw", "default.xex", listOf("a2ab3112c97c6e41203e557cef8f30fe4e58aeee3dc77e6804a7426013a53954"),
+                "WAW.toml", "waw_switch_tables.toml", "ppc_waw", listOf("WAW_TITLE=1", "MW3_TITLE=1"), versions = listOf(8)),
+            KitTitle("wawmp", "default_mp.xex", listOf("d0559721e86aabb9ca38720504719d36b4873827960a7efb0e87cc562d6abce9"),
+                "WAWMP.toml", "wawmp_switch_tables.toml", "ppc_waw_mp", listOf("WAW_TITLE=1", "WAW_TITLE_MP=1", "MW3_TITLE=1"), versions = listOf(8)),
+        ),
         inTextTables = true,
     ),
     "aw" to KitGame(

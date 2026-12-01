@@ -42,10 +42,18 @@ namespace
     constexpr const char* kRepository = "yassinsolim/cod4-recomp";
     constexpr const char* kOption = "CoD4 (Call of Duty 4)";
 #elif defined(MW3_TITLE)
+// World at War is built as Modern Warfare 3 is, with its own define beside that one.
+#if defined(WAW_TITLE)
+    constexpr const char* kName = "World at War";
+    constexpr const char* kFile = "waw";
+    constexpr const char* kRepository = "yassinsolim/waw-recomp";
+    constexpr const char* kOption = "WaW (World at War)";
+#else
     constexpr const char* kName = "Modern Warfare 3";
     constexpr const char* kFile = "mw3";
     constexpr const char* kRepository = "yassinsolim/mw3-recomp";
     constexpr const char* kOption = "MW3 (Modern Warfare 3)";
+#endif
 #else
     constexpr const char* kName = "Modern Warfare 2";
     constexpr const char* kFile = "mw2";

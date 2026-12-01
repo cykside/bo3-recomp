@@ -219,6 +219,46 @@ acts open, "All In" played in Arcade Mode, the Cheats menu with all eight
 and Infinite Ammo enabled; off, Arcade Mode greyed again. **Not run**:
 Android.
 
+## Call of Duty: World at War
+
+The same file and the same overlay, never saved, no backup. Campaign and
+co-op (`waw`): `mis_01` reads at least 15 in the menus (Mission Select's
+fifteen missions), `mis_01_unlock` reads 0 where the menus' own code asks it
+(Nazi Zombies in Mission Select and in the co-op lobby's Game Mode, "Locked"
+before), and `cheat_items_set1` reads with all thirteen Death Card bits
+(the Game Rules of a private or System Link co-op lobby). The script asks
+by its own `GetDvarInt` and is not answered, so finishing the campaign
+still counts as it did. Multiplayer (`wawmp`) and the co-op lobbies' stats:
+the rules of Call of Duty 4's multiplayer, the stat numbers being the same.
+
+Seen on Windows, a fresh profile: Mission Select lists the fifteen missions
+and Nacht der Untoten, which starts from there (500 points); the split-screen
+lobby's Game Mode offers Nazi Zombies; off, Mission Select has Semper Fi
+alone again. Co-op under Xbox LIVE, Private Match, Settings: Mission Select
+lists the co-op missions and Game Rules the thirteen Death Cards, each of
+which can be enabled (a System Link lobby's Game Rules have no Death Cards).
+
+Multiplayer, a fresh profile at level 1: Create a Class open ("Unlocked at
+level 4" with the switch off), every weapon, attachment and perk of the four
+lists selectable (the title has no camouflages); a PPSh-41 with a Round Drum
+and the M2 Flamethrower spawned in a private match; two copies met in a Find
+Match Team Deathmatch through the public relay, one with a Browning M1919
+with a Bipod, both on both scoreboards, the match played to its After Action
+Report. A profile with progress (level 16, Create a Class, the PPSh-41 and
+the flamethrower newly unlocked, set with `statset`): on, the level and the
+player's own "new" marks are as they were and a Type 100 with a Suppressor
+goes into the class; off, the level and the class are kept, the Type 100
+and the MP40 are locked again and the perks not earned too.
+
+The class slots 6 to 10 are the prestige's ("Unlocked at the 7th level of
+Prestige"): a menu's statement that only compares the prestige with a
+number reads the tenth, and the match's script, which loads those five
+slots only when `getstat( 2326 )` is not 0, reads 1 at that one call. The
+rank's icon, Prestige Mode's entry and the rank script read the player's.
+Seen on a fresh profile: Custom 6 to 10 open, a PPSh-41 put into Custom 10
+and spawned with in a private match; the stats' prestige still 0.
+**Not run**: a co-op match with a Death Card enabled (the Xbox LIVE private
+lobby wants two players, who join by invitation), Android.
 
 ## Advanced Warfare
 

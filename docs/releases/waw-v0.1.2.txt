@@ -1,0 +1,23 @@
+Call of Duty: World at War for Android v0.1.2
+
+This project is public now: the code, the issues and the releases are open to everyone. Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+What it is
+- World at War's campaign, Nazi Zombies (Nacht der Untoten) and multiplayer with bots, recompiled from your own Xbox 360 disc (USA/Europe, 2008). No game files are included or downloaded.
+- Set up on the phone, no PC: pick the .iso, build (about 3 minutes on an AYN Thor, 5 on a Retroid Pocket Flip 2).
+- Measured: Thor 103 to 118 FPS, Flip 2 57 to 60, Skyth K56 (Mali-G57) 20 to 26.
+
+New
+- Setup has two steps: no Add DLC (map packs are not supported).
+- Allowing the build tools in Android Settings no longer ends at "not installed".
+- A game left in the background stops, unless other players are in it.
+- Mali: one cause of crashes is gone.
+- About screen: tap the version line.
+
+Known issues
+- No level has been played to its end by a person; most were never opened.
+- Map packs and the title update (later Zombies maps) are not supported.
+- On Mali it runs but is not smooth.
+- The first minutes stutter while shaders compile.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.

@@ -73,6 +73,7 @@ class DiscCheckTest {
             0x41560817L to (7_838_695_424L to DiscCheck.XGD2), // Modern Warfare 2
             0x415608CBL to (8_738_846_720L to DiscCheck.XGD3), // Modern Warfare 3
             0x415607E6L to (7_835_492_352L to DiscCheck.XGD2), // Call of Duty 4
+            0x4156081CL to (7_835_492_352L to DiscCheck.XGD2), // World at War
             0x41560914L to (8_738_846_720L to DiscCheck.XGD3), // Advanced Warfare
             0x4156091DL to (8_738_846_720L to DiscCheck.XGD3), // Black Ops III
         )

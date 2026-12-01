@@ -20,6 +20,7 @@ body:
         - MW2 (Modern Warfare 2)
         - CoD4 (Call of Duty 4)
         - AW (Advanced Warfare)
+        - WaW (World at War)
         - BO3 (Black Ops III)
     validations:
       required: true

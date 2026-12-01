@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German, translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
+<resources>
+    <string name="title_campaign">KAMPAGNE</string>
+    <string name="game_code_refused">Der Spielcode auf diesem Gerät passt nicht zu dieser App-Version: %1$s.\n\nErstelle ihn neu: Aktualisiere am PC den Projektordner (git pull) und führe setup\\setup.cmd -Game waw -GameOnly aus, während dieses Gerät per USB verbunden ist. Deine Spieldateien und Spielstände bleiben erhalten.</string>
+    <string name="entry_zombies">NAZI ZOMBIES</string>
+    <string name="zombies_detail">Die erste Karte von Nazi Zombies, Nacht der Untoten, von deiner Disc. Auf einer Konsole steht sie am Ende der Missionsauswahl, sobald die Kampagne abgeschlossen ist; hier startet sie über diesen Eintrag. Dein Kampagnenfortschritt bleibt unverändert.</string>
+    <string name="disclaimer">INOFFIZIELL. KEINE VERBINDUNG ZU ACTIVISION, TREYARCH ODER MICROSOFT.</string>
+    <string name="multiplayer_detail_bots_only">System-Link-Partien, die dieses Gerät hostet, mit Bots: der Eintrag darunter. Eine Partie zwischen zwei Geräten wurde in diesem Spiel noch nicht getestet.</string>
+</resources>

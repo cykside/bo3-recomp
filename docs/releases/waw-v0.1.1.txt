@@ -1,0 +1,18 @@
+Call of Duty: World at War for Android v0.1.1
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Everything unlocked: Mission Select lists all fifteen missions and Nacht der Untoten, co-op Game Rules offer the thirteen Death Cards, and in multiplayer Create a Class is open from level 1 with every weapon, attachment and perk and class slots 6 to 10. Nothing you earned is lost; turn it off in Settings, last tab, "Unlock everything".
+- Fewer frame drops on fast phones like the AYN Thor.
+- Disc: a cut-short or damaged .iso now gets a message saying the disc could not be read instead of a silent close or a restart loop; setup checks a picked .iso against the supported disc; the game no longer loses your .iso and finds it again if the setting is ever cleared.
+- Arabic, Persian or Hindi phones: building the game code works again.
+- Each game's app has its own icon on the home screen.
+
+Known issues
+- No level has been played to its end, and most were never opened.
+- Map packs and the title update (later Zombies maps) are not supported.
+- The first minutes on a fresh install stutter while shaders compile.
+- Only two Snapdragon devices with Adreno GPUs were tested.
+
+Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.

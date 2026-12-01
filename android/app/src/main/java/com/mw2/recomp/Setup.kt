@@ -152,6 +152,7 @@ object Setup {
         0x41560817L -> R.string.game_mw2
         0x415608CBL -> R.string.game_mw3
         0x415607E6L -> R.string.game_cod4
+        0x4156081CL -> R.string.game_waw
         0x41560914L -> R.string.game_aw
         0x4156091DL -> R.string.game_bo3
         else -> null

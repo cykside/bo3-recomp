@@ -1,0 +1,88 @@
+# Call of Duty: World at War, the campaign and Nazi Zombies (CoD.exe), the disc's
+# executable (Treyarch's branch of the IW3 engine). The helpers were found by
+# tools/port_hooks.py --version tu0 from MW2's disc executable: each matches
+# once, with MW2's size (docs/WAW-BRINGUP.md).
+# Executable SHA-256: a2ab3112c97c6e41203e557cef8f30fe4e58aeee3dc77e6804a7426013a53954
+
+[main]
+file_path = "../waw/tu0/default.xex"
+out_directory_path = "../ppc_waw"
+switch_table_file_path = "waw_switch_tables.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = true
+xer_as_local = true
+reserved_as_local = true
+cr_as_local = true
+non_argument_as_local = true
+non_volatile_as_local = true
+
+# Functions with an exception handler have two words in front of them: the
+# handler's address and the address of its scope table. They are data, and the
+# recompiler, which takes whatever lies between two functions for code, made a
+# function of each pair that ran on into the next one's jump tables
+# (docs/AW-BRINGUP.md). The handlers are the two addresses that stand eight
+# bytes before the most functions .pdata describes (148 times 82450E68, 32
+# times 824702BC).
+invalid_instructions = [
+    { data = 0x82450E68, size = 8 },
+    { data = 0x824702BC, size = 8 },
+]
+
+# The C runtime's register save/restore helpers.
+restgprlr_14_address = 0x8244B050
+savegprlr_14_address = 0x8244B000
+restfpr_14_address   = 0x8244B0FC
+savefpr_14_address   = 0x8244B0B0
+restvmx_14_address   = 0x8244CE48
+savevmx_14_address   = 0x8244CBB0
+restvmx_64_address   = 0x8244CEDC
+savevmx_64_address   = 0x8244CC44
+
+# The C runtime's setjmp and longjmp (Com_Error leaves an error by longjmp).
+setjmp_address  = 0x8244D650
+longjmp_address = 0x8244DCD0
+
+# Leaf functions (no stack frame, hence absent from .pdata) that contain jump
+# tables. The analyser ends them early because a table dispatch looks like a
+# tail call. Extents derived by tools/fixbounds.py (MW2_TITLE=waw) from bl
+# targets, padding runs and the tables' own case labels.
+functions = [
+    { address = 0x820ED748, size = 0x8C },
+    { address = 0x82107240, size = 0x68 },
+    { address = 0x82112870, size = 0x84 },
+    { address = 0x82146830, size = 0xE8 },
+    { address = 0x82146918, size = 0xE8 },
+    { address = 0x82146A00, size = 0x2D8 },
+    { address = 0x8217F990, size = 0x6C },
+    { address = 0x821882B0, size = 0x88 },
+    { address = 0x82194620, size = 0x98 },
+    { address = 0x821A9E18, size = 0x88 },
+    { address = 0x821F7B88, size = 0x13C },
+    { address = 0x821FFB30, size = 0x54 },
+    { address = 0x82203708, size = 0xC0 },
+    { address = 0x822156E0, size = 0x7C },
+    { address = 0x82229F70, size = 0x68 },
+    { address = 0x8224AF90, size = 0x2C0 },
+    { address = 0x82253798, size = 0xD4 },
+    { address = 0x8225C288, size = 0x74 },
+    { address = 0x82263488, size = 0x80 },
+    { address = 0x82274550, size = 0x1BC },
+    { address = 0x82274710, size = 0x198 },
+    { address = 0x8227F038, size = 0x98 },
+    { address = 0x8227F0F8, size = 0xA8 },
+    { address = 0x8227F1A0, size = 0x8C },
+    { address = 0x8227F230, size = 0x80 },
+    { address = 0x82294D98, size = 0x138 },
+    { address = 0x8229DE30, size = 0x420 },
+    { address = 0x822A0DA8, size = 0xC0 },
+    { address = 0x822C0958, size = 0x2F4 },
+    { address = 0x822F1480, size = 0x7C },
+    { address = 0x822F7640, size = 0xA4 },
+    { address = 0x82312438, size = 0x26C },
+    { address = 0x82338EB0, size = 0x50C },
+    { address = 0x823393C0, size = 0x598 },
+    { address = 0x8241BC10, size = 0x1C8 },
+    { address = 0x824478D8, size = 0x284 },
+]

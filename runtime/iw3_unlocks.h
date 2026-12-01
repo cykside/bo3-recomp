@@ -88,4 +88,63 @@ namespace iw3unlocks
         { "mis_01", 20, 0 },
         { "cheat_points", 30, 0 },
     };
+    // World at War's campaign: fifteen missions; a bit for each of the
+    // thirteen Death Cards (maps/_collectibles.gsc), which the co-op lobby
+    // offers.
+    inline constexpr MenuDvar kWawCampaign[] = {
+        { "mis_01", 15, 0 },
+        { "cheat_items_set1", 0, 0x1FFF },
+    };
+
+    // World at War's multiplayer: the prestige, and the five class slots it
+    // opens (Custom 6 to 10, at the 1st, 2nd, 4th, 7th and 10th). A menu's
+    // statement that only compares the prestige with a number written in the
+    // menu is one of those gates ("stat( 2326 ) > 6"), and reads the last
+    // slot's prestige there; one that looks the prestige up or adds to it
+    // (the rank's icon, Prestige Mode's own entry) reads the player's.
+    constexpr int32_t kPrestige = 2326;
+    constexpr uint32_t kPrestigeOfClasses = 10;
+
+    // The menus' operators, as the title numbers them.
+    constexpr int32_t kOpRightParen = 1, kOpLessThan = 8, kOpNotEqual = 13, kOpStat = 32;
+
+    // One entry of a statement: an operator, a whole number, or anything else.
+    struct Entry
+    {
+        enum Kind { Operator, Number, Other } kind;
+        int32_t value;
+    };
+
+    // Whether a statement of `count` entries, entry(i) giving each, asks the
+    // prestige and does nothing with it but compare it with numbers.
+    template <typename EntryAt>
+    constexpr bool GatesByPrestige(uint32_t count, EntryAt entry)
+    {
+        bool asks = false;
+        for (uint32_t i = 0; i + 1 < count; ++i) {
+            const Entry op = entry(i), operand = entry(i + 1);
+            if (op.kind != Entry::Operator || op.value != kOpStat) continue;
+            if (operand.kind != Entry::Number || operand.value != kPrestige) continue;
+            if (i + 4 >= count) return false;
+            const Entry close = entry(i + 2), compare = entry(i + 3), with = entry(i + 4);
+            if (close.kind != Entry::Operator || close.value != kOpRightParen) return false;
+            if (compare.kind != Entry::Operator || compare.value < kOpLessThan || compare.value > kOpNotEqual) return false;
+            if (with.kind != Entry::Number) return false;
+            asks = true;
+        }
+        return asks;
+    }
+
+    // What such a statement reads for a prestige of `value`.
+    constexpr uint32_t AnswerPrestigeGate(uint32_t value)
+    {
+        return value > kPrestigeOfClasses ? value : kPrestigeOfClasses;
+    }
+
+    // What the class script reads: it loads the five slots when the number
+    // is not 0, and does nothing else with it.
+    constexpr uint32_t AnswerClassScript(uint32_t value)
+    {
+        return value ? value : 1;
+    }
 }

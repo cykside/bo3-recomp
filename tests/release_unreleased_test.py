@@ -143,12 +143,12 @@ class RealMentionTest(unittest.TestCase):
     def test_every_case_of_a_name_is_caught(self):
         for text in joined(b"The B|O1 PC build links", b"MW3's and B|O1's shaders", b"(MW2, MW3, B|O1 by the language)",
                            b"b|o1 bots", b"B|o1 menus", b"Black O|ps 1", b"BLACK O|PS I", b"black o|ps one",
-                           b"Call of Duty: Black O|ps", b"W|aW zombies", b"w|aw", b"W|AW", b"w|Aw", b"World A|t War"):
+                           b"Call of Duty: Black O|ps"):
             self.assertTrue(release.re.search(self.mention, text), text)
 
     def test_the_released_and_other_games_are_left(self):
         for text in (b"Black Ops II", b"Black Ops III", b"black ops 2", b"BO3 zombies", b"BO10", b"drawaway",
-                     b"Call of Duty: Black Ops III"):
+                     b"Call of Duty: Black Ops III", b"WaW zombies", b"waw", b"WAW", b"World at War"):
             self.assertFalse(release.re.search(self.mention, text), text)
 
 

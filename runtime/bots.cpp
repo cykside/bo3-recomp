@@ -119,7 +119,7 @@ namespace
         { "Veteran",  120, 0.5f, 700.0f, 180.0f, 4000, 150, true,  true  },
     };
 
-#ifdef COD4_TITLE
+#if defined(COD4_TITLE) || defined(WAW_TITLE)
     // The class menu's answers for the five default classes, as the title's
     // own menu sends them.
     constexpr const char* kClasses[5] = { "assault_mp", "specops_mp", "heavygunner_mp", "demolitions_mp", "sniper_mp" };
@@ -348,7 +348,14 @@ namespace
             Put32(hit, 0);
             ctx.r3.u64 = hit;
             ctx.r4.u64 = start;
-#ifdef T_SV_SIGHT_TRACE_END_AFTER_BOUNDS
+#if defined(T_SV_SIGHT_TRACE_NO_BOUNDS)
+            ctx.r5.u64 = end;
+            ctx.r6.u64 = pass0;
+            ctx.r7.u64 = pass1;
+            ctx.r8.u64 = kSightMask;
+            ctx.r9.u64 = 0;
+            ctx.r10.u64 = 0;
+#elif defined(T_SV_SIGHT_TRACE_END_AFTER_BOUNDS)
             ctx.r5.u64 = T_DATA_ZeroBounds;
             ctx.r6.u64 = T_DATA_ZeroBounds;
             ctx.r7.u64 = end;
@@ -598,7 +605,7 @@ namespace
             }
             std::snprintf(line, sizeof line, "mr %u %d %s", serverId, g_teamMenu, team);
         } else {
-#ifdef COD4_TITLE
+#if defined(COD4_TITLE) || defined(WAW_TITLE)
             std::snprintf(line, sizeof line, "mr %u %d %s", serverId, g_classMenu, kClasses[Random(0, 4)]);
 #else
             std::snprintf(line, sizeof line, "mr %u %d class%d", serverId, g_classMenu, Random(0, 4));

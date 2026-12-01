@@ -22,7 +22,8 @@ FORBIDDEN_SUFFIXES = {
     ".ppc_dump",
 }
 FORBIDDEN_DIRS = {"mw2", "mw3", "cod4", "ppc", "ppc_mw3", "ppc_mw3_mp", "ppc_mp", "ppc_tu0", "ppc_mp_tu0",
-                  "ppc_cod4", "ppc_cod4_mp", "aw", "ppc_aw", "ppc_aw_mp", "bo3", "ppc_bo3", "ppc_bo3_zm"}
+                  "ppc_cod4", "ppc_cod4_mp", "aw", "ppc_aw", "ppc_aw_mp", "bo3", "ppc_bo3", "ppc_bo3_zm",
+                  "waw", "ppc_waw", "ppc_waw_mp"}
 LFS_MAGIC = b"version https://git-lfs.github.com/spec/"
 # What is built is not committed, whatever it is called.
 BUILT_SUFFIXES = {".apk", ".aab"}
