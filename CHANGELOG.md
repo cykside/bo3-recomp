@@ -46,7 +46,16 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   and follows VK_GOOGLE_display_timing, which the loader keeps
   (`runtime/gpu/vulkan/present_clock.h`, `tests/present_clock_test.cpp`);
   the log says when a driver listed it. Not run on a MediaTek phone: the
-  K56's driver does not list present wait.
+  K56's driver (Mali-G57 r41p0) does not list present wait, and there AW
+  ran on with display timing as before.
+- **Advanced Warfare's log says what exposure the title is given.** Every
+  3,600th luminance write-back logs its mean, range and NaN count
+  (`renderer: the scene's luminance as written back`), for the dark and
+  grey late-campaign pictures on MediaTek Mali (aw-recomp #9, #19, C0081),
+  where a wrong luminance would make a wrong exposure. On the K56, Throttle
+  in three runs: 0.06 or 44,659 at the first write (the level still
+  loading), then means 20.7 and 25.8 (0 to 212) in the canyon, its picture
+  right; Terminus 216 at its first; no NaN.
 - **The performance readout shows no stray quotation marks.** In German,
   Spanish, Indonesian, Italian, Japanese, Korean, Polish, Portuguese
   (Brazil), Russian, Turkish and Chinese (simplified) the battery's charging

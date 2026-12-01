@@ -446,6 +446,10 @@ namespace vk::renderer::detail
             uint8_t* texture = guest::Base() + kernel::FromPhysical(copy.destination);
             const uint8_t* from = g.luminanceBackMapped + size_t(copy.place) * LuminancePlaceBytes();
             const size_t row = size_t(copy.width) * copy.scale;
+            // What the title is given, said now and then: an exposure that is
+            // wrong on one driver shows here as a luminance unlike another's.
+            float lo = 1e30f, hi = -1e30f, total = 0.0f;
+            uint32_t notNumbers = 0;
             for (uint32_t y = 0; y < copy.height; y++)
                 for (uint32_t x = 0; x < copy.width; x++)
                 {
@@ -460,6 +464,9 @@ namespace vk::renderer::detail
                     const float mean = sum / float(copy.scale * copy.scale);
                     uint32_t texel;
                     std::memcpy(&texel, &mean, 4);
+                    // By its bits: fast-math builds may take x != x as false.
+                    if ((texel & 0x7F800000u) == 0x7F800000u && (texel & 0x007FFFFFu)) notNumbers++;
+                    else { lo = std::min(lo, mean); hi = std::max(hi, mean); total += mean; }
                     switch (copy.endian)
                     {
                     case 1: texel = ((texel & 0x00FF00FFu) << 8) | ((texel >> 8) & 0x00FF00FFu); break;
@@ -473,6 +480,14 @@ namespace vk::renderer::detail
             if (!g.luminanceWrites)
                 LOGI("renderer: the scene's luminance (%ux%u floats) is written back to %08X for the title's"
                      " exposure", copy.width, copy.height, copy.destination);
+            if (g.luminanceWrites % 3600 == 0)
+            {
+                const uint32_t texels = copy.width * copy.height;
+                LOGI("renderer: the scene's luminance as written back (write %llu): mean %.4f, %.4f..%.4f,"
+                     " %u of %u texels not a number", (unsigned long long)g.luminanceWrites,
+                     texels > notNumbers ? double(total) / double(texels - notNumbers) : 0.0,
+                     hi >= lo ? double(lo) : 0.0, hi >= lo ? double(hi) : 0.0, notNumbers, texels);
+            }
             g.luminanceWrites++;
             g.luminanceFramesLate += g.frames - copy.frame;
         }
