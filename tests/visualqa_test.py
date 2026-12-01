@@ -28,8 +28,8 @@ def run_of(pictures, rate=60.0):
     return frames.measure(frames.Frame(index, index / rate, picture) for index, picture in enumerate(pictures))
 
 
-def checks(pictures, **context):
-    found = detectors.from_pictures(run_of(pictures), detectors.Context(**context), detectors.Thresholds())
+def checks(pictures, rate=60.0, **context):
+    found = detectors.from_pictures(run_of(pictures, rate), detectors.Context(**context), detectors.Thresholds())
     return {finding.check: finding.severity for finding in found}
 
 
@@ -241,6 +241,107 @@ class PictureChecks(unittest.TestCase):
         self.assertEqual(checks(pictures, log=log).get("frozen"), detectors.FAIL)
         # Without a log nothing says the game went on: a still view is not a fault.
         self.assertNotIn("frozen", checks(pictures))
+
+
+BLACK = np.zeros((HEIGHT, WIDTH, 3), np.uint8)
+
+
+def play_log(seconds, began=2.0, more=""):
+    """A run's log: in play from `began`, and 60 frames made in each of its first `seconds` seconds."""
+    return gamelog.parse(
+        f"[i] stutters: in play at {began:.3f} s, watching\n"
+        + "".join(f"[i] report: second {second}: 60 frames, 60 on time, the longest 17 ms; a frame\n"
+                  for second in range(seconds))
+        + more + f"[i] report: {60 * seconds} frames in {seconds} s, {60 * seconds} of them of the world\n")
+
+
+class OpeningFade(unittest.TestCase):
+    """A level that opens on black and fades in (Shadows of Evil: 5.4 s from 1 s before the log's "in play at")."""
+
+    def test_opening_on_black_is_said_not_failed(self):
+        # Ten pictures a second: the loading screen's last second, six seconds of black from one second
+        # before the log says the level is in play, then the level.
+        pictures = drifting(10) + [BLACK] * 60 + drifting(20)
+        found = checks(pictures, rate=10.0, log=play_log(12))
+        self.assertEqual(found.get("black"), detectors.NOTE)
+        self.assertEqual(found.get("frozen"), detectors.NOTE)
+
+    def test_black_later_in_play_fails(self):
+        # The same black twenty seconds into the level is the world gone.
+        pictures = drifting(200) + [BLACK] * 60 + drifting(20)
+        found = checks(pictures, rate=10.0, log=play_log(30))
+        self.assertEqual(found.get("black"), detectors.FAIL)
+        self.assertEqual(found.get("frozen"), detectors.FAIL)
+
+    def test_black_that_outlasts_the_opening_fails(self):
+        # From the opening on, but still black twenty seconds after the level came into play.
+        pictures = drifting(10) + [BLACK] * 200 + drifting(20)
+        found = checks(pictures, rate=10.0, log=play_log(25))
+        self.assertEqual(found.get("black"), detectors.FAIL)
+        self.assertEqual(found.get("frozen"), detectors.FAIL)
+
+    def test_every_level_of_a_run_opens(self):
+        # Black Ops III's zombies come into play at the title's lobby and again at the level, after a stall.
+        log = play_log(30, began=1.0, more="[i] stutters: in play at 20.000 s, watching\n")
+        self.assertEqual(log.plays_from, [1.0, 20.0])
+        self.assertAlmostEqual(log.in_play_at, 1.0)
+        pictures = drifting(190) + [BLACK] * 60 + drifting(20)
+        self.assertEqual(checks(pictures, rate=10.0, log=log).get("black"), detectors.NOTE)
+
+    def test_a_frozen_picture_in_the_opening_that_is_not_black_fails(self):
+        still = scene()
+        pictures = drifting(10) + [still] * 60 + drifting(20)
+        self.assertEqual(checks(pictures, rate=10.0, log=play_log(12)).get("frozen"), detectors.FAIL)
+
+
+ZOMBIES_STATS = "[i] dw: kept stats_zm for 0009c12374867017, 240 bytes"
+
+
+def zombies_log(seconds, down_at, more=""):
+    """Black Ops III's zombies in play from 2 s: the scripted player goes down at `down_at` (the title keeps
+    its zombies stats then), and `more` (a stall's lines) follows the line of that second."""
+    rows = [f"[i] report: second {second}: 60 frames, 60 on time, the longest 17 ms; a frame"
+            for second in range(seconds)]
+    rows.insert(down_at, ZOMBIES_STATS + "\n" + more)
+    return gamelog.parse(f"{ZOMBIES_STATS}\n[i] stutters: in play at 2.000 s, watching\n" + "\n".join(rows)
+                         + f"\n[i] report: {60 * seconds} frames in {seconds} s, {60 * seconds} of them of the world\n")
+
+
+class ZombiesGameOver(unittest.TestCase):
+    """An idle scripted player goes down, and alone that ends the game: Game Over over a still picture."""
+
+    def test_reads_when_the_game_ended(self):
+        # The stats the title keeps as it loads, before play, are not the game's end; the first in play is.
+        self.assertEqual(zombies_log(40, 20).game_over_at, 20.0)
+        # Nor are those kept in a stall (the title's lobby, which comes into play and stops drawing the world).
+        log = gamelog.parse("[i] stutters: in play at 2.000 s, watching\n"
+                            "[w] STALL: no world frame since 2.100 s; what every thread is doing follows\n"
+                            f"{ZOMBIES_STATS}\n"
+                            "[w] STALL: over at 40.000 s, 37.9 s after the last world frame\n")
+        self.assertIsNone(log.game_over_at)
+        self.assertIsNone(play_log(30).game_over_at)
+
+    def test_frozen_under_the_game_over_screen_is_said_not_failed(self):
+        # Ten pictures a second; the picture stands still from 25 s for four seconds.
+        pictures = drifting(250) + [scene(2)] * 40 + drifting(20)
+        self.assertEqual(checks(pictures, rate=10.0, log=zombies_log(40, 20)).get("frozen"), detectors.NOTE)
+        # The same picture standing still before the player went down is a fault.
+        self.assertEqual(checks(pictures, rate=10.0, log=zombies_log(40, 35)).get("frozen"), detectors.FAIL)
+
+    def test_stall_after_the_game_ended_is_said_not_failed(self):
+        stall = "[w] STALL: no world frame since 30.500 s; what every thread is doing follows"
+        # The After Action Report and the lobby after the Game Over screen: no world to the end of the log.
+        found = log_checks(zombies_log(31, 20, stall))
+        self.assertEqual(found.get("stall"), detectors.NOTE)
+        # In play, before the game ended, it is a fault.
+        stall = ("[w] STALL: no world frame since 15.000 s; what every thread is doing follows\n"
+                 "[w] STALL: over at 17.000 s, 2.0 s after the last world frame")
+        rows = "\n".join(f"[i] report: second {second}: 60 frames, 60 on time, the longest 17 ms; a frame"
+                         for second in range(40))
+        log = gamelog.parse(f"[i] stutters: in play at 2.000 s, watching\n{stall}\n{rows}\n{ZOMBIES_STATS}\n"
+                            "[i] report: 2400 frames in 40 s, 2400 of them of the world\n")
+        self.assertEqual(log.game_over_at, 40.0)
+        self.assertEqual(log_checks(log).get("stall"), detectors.FAIL)
 
 
 LOG = """
