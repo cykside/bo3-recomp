@@ -12,7 +12,10 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   escaped the quotes inside text Android already takes literally. English,
   French and Arabic were right and are unchanged. `LocaleResourcesTest` now
   fails a translation with a `\"` just inside the `"..."` wrapping.
-
+- **"CoD recompilation build tools" keeps its quotation marks in English.**
+  The setup's last screen and the build screen's done text named the tools
+  without them: Android drops a string's unescaped `"`, which the thirteen
+  translations escape and English did not.
 - **Everything unlocked, in every game** (`MW2_UNLOCK_ALL`, now on unless it
   is `0`; [docs/unlocks.md](docs/unlocks.md)). The app's Settings has one
   "Unlock everything" switch for every game, on by default, on its last tab
