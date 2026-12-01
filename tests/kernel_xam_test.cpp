@@ -73,7 +73,11 @@ namespace online
     bool Live() { return g_live; }
     bool Trace() { return false; }
     // No lobby server here: the title-server enumerator lists nothing.
-    namespace demonware { bool Served() { return false; } }
+    namespace demonware
+    {
+        bool Served() { return false; }
+        void NoteLspService(uint32_t) {}
+    }
 }
 namespace signin
 {

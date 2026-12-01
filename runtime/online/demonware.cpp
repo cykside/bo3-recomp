@@ -42,6 +42,7 @@
 #include "playlists_data.h"   // generated: the playlists this release was built with
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -770,8 +771,11 @@ namespace
     {
 #if defined(T_DW_WAD)
         // Black Ops takes none of the files above: its playlists come in one
-        // archive, below.
-        if (!name.starts_with(T_DW_WAD) || !name.ends_with(".wad")) return false;
+        // archive, below. It is the only file the title asks for whose name
+        // ends so (the executable builds one such name, in one place), so
+        // the ending says which file is wanted, whatever mode and language
+        // the name has.
+        if (!name.ends_with(".wad")) return false;
         const Bytes text = PlaylistText();
         if (OnlineWad(text, bytes)) return true;
         LOGW("dw: the playlists are %zu bytes, more than the title takes; Find Match has nothing to offer", text.size());
@@ -1658,12 +1662,10 @@ bool online::demonware::Http(const std::string& host, const std::string& path, c
                              uint64_t xuid, std::string& reply)
 {
 #if defined(AW_TITLE_MP) || defined(BO3_TITLE)
-#if defined(BO3_TITLE)
-    constexpr char kAuthHost[] = "ops3-xbox360-auth3.";
-#else
-    constexpr char kAuthHost[] = "aw-xbox360-auth3.";
-#endif
-    if (Served() && host.starts_with(kAuthHost) && path == "/auth/")
+    // The logon is the one request the title sends to this path (it builds
+    // the address in one place), whichever of the publisher's hosts it names.
+    (void)host;
+    if (Served() && path == "/auth/")
     {
         reply = Authorise(body, xuid);
         return true;
@@ -1681,6 +1683,17 @@ bool online::demonware::Served()
 #else
     return false;
 #endif
+}
+
+namespace
+{
+    std::atomic<uint32_t> g_lspService{ 0 };
+}
+
+uint32_t online::demonware::LspService() { return g_lspService.load(std::memory_order_relaxed); }
+void online::demonware::NoteLspService(uint32_t service)
+{
+    if (service) g_lspService.store(service, std::memory_order_relaxed);
 }
 
 std::shared_ptr<online::demonware::Lobby> online::demonware::Connect(uint64_t xuid, const fs::path& files)

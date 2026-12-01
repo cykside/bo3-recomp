@@ -1293,7 +1293,7 @@ namespace
     Reply ServiceInfo(uint32_t service, uint32_t out)
     {
         constexpr uint32_t XONLINE_E_LOGON_SERVICE_NOT_AUTHORIZED = 0x80151802;
-        if (service != online::demonware::kLspService)
+        if (!service)
         {
             if (online::Trace()) LOGI("net-trace: the title asked Live for service %08x, which is not there", service);
             return Result(XONLINE_E_LOGON_SERVICE_NOT_AUTHORIZED);
@@ -1409,6 +1409,9 @@ namespace
     {
         if (online::Trace() && app == kAppXLiveBase)
             LOGI("net-trace: live message %08x (%08x, %08x)", message, param1, param2);
+        // XOnlineGetServiceInfo names the Live service the title's lobby is
+        // behind (ServiceInfo), whether or not a lobby is served yet.
+        if (app == kAppXLiveBase && message == 0x00058007) online::demonware::NoteLspService(param1);
         if (!Handled(app, message))
         {
             // Answered "success" with nothing written; named once so a run shows

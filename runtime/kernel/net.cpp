@@ -497,8 +497,9 @@ PPC_FUNC(__imp__NetDll_XNetUnregisterKey)     { ctx.r3.u64 = 0; }
 PPC_FUNC(__imp__NetDll_XNetServerToInAddr)
 {
     auto* out = GuestPtr<be32>(ctx.r6.u32);
+    const uint32_t service = online::demonware::LspService();
     const bool lobby = online::demonware::Served() && ctx.r4.u32 == online::demonware::kServerAddress &&
-                       ctx.r5.u32 == online::demonware::kLspService && out;
+                       service && ctx.r5.u32 == service && out;
     if (lobby) *out = online::demonware::kServerAddress;
     if (online::Trace())
         LOGI("net-trace: XNetServerToInAddr %08x for service %08x: %s", ctx.r4.u32, ctx.r5.u32,

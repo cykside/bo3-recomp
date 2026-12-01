@@ -26,10 +26,17 @@
 
 namespace online::demonware
 {
-    // The Live service id the title's lobby is behind, the address its one
-    // title server is listed under (198.18.0.1, of a block set aside for tests
-    // that is never routed; no host socket uses it) and the lobby's port.
-    constexpr uint32_t kLspService = 0x415607E9;
+    // The Live service the title's lobby is behind: the one the title asks
+    // Live about before it looks for its servers (kernel/xam.cpp), 0 until it
+    // has asked. Each title with a lobby asks about one service, by a number
+    // in its own executable, in one place and before it lists the title
+    // servers, so the number is the title's to say and none is written here.
+    uint32_t LspService();
+    void NoteLspService(uint32_t service);
+
+    // The address the title's one title server is listed under (198.18.0.1,
+    // of a block set aside for tests that is never routed; no host socket
+    // uses it) and the lobby's port.
     constexpr uint32_t kServerAddress = 0xC6120001;
 #if defined(AW_TITLE_MP)
     constexpr uint16_t kLobbyPort = 1027;
