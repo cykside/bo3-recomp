@@ -1,10 +1,56 @@
 #!/usr/bin/env python3
-"""Decrypt + decompress (basic, or none) an XEX2 into its raw PE image, and dump PE sections."""
-import struct, sys, subprocess, os, shutil
+"""Decrypt + decompress (basic, or none) an XEX2 into its raw PE image, and dump PE sections.
+
+The key every retail XEX's session key is encrypted with is not kept in this file. It is taken, in order, from
+  XEX_RETAIL_KEY       32 hex digits in the environment;
+  XEX_RETAIL_KEY_FILE  a file holding them;
+  the recompiler's source, XenonRecomp/XenonUtils/xex.h beside this folder (or under XENON_RECOMP), which
+                       build.sh and setup/ clone before they run this, and which has it for its own use.
+"""
+import struct, sys, subprocess, os, shutil, re
 
 OPENSSL = shutil.which("openssl") or (r"C:\Program Files\Git\usr\bin\openssl.exe" if os.path.exists(r"C:\Program Files\Git\usr\bin\openssl.exe") else "openssl")
-RETAIL_KEY = "20B185A59D28FDC340583FBB0896BF91"
 ZERO_IV = "00"*16
+
+def _key_of(text):
+    digits = re.sub(r"0[xX]|[\s,:]", "", text)
+    return digits.upper() if re.fullmatch(r"[0-9a-fA-F]{32}", digits) else None
+
+def retail_key():
+    """The retail key as 32 hex digits; exits with what to do when it is nowhere. Never printed."""
+    tried = []
+    value = os.environ.get("XEX_RETAIL_KEY")
+    if value:
+        key = _key_of(value)
+        if key: return key
+        tried.append("XEX_RETAIL_KEY is set but is not 32 hex digits")
+    path = os.environ.get("XEX_RETAIL_KEY_FILE")
+    if path:
+        try:
+            key = _key_of(open(path, encoding="utf-8", errors="replace").read())
+        except OSError as error:
+            key = None
+            tried.append(f"XEX_RETAIL_KEY_FILE ({path}) cannot be read: {error.strerror}")
+        else:
+            if not key: tried.append(f"XEX_RETAIL_KEY_FILE ({path}) does not hold 32 hex digits")
+        if key: return key
+    here = os.path.dirname(os.path.abspath(__file__))
+    roots = [os.environ.get("XENON_RECOMP"), os.path.join(here, "..", "XenonRecomp"), "XenonRecomp"]
+    for root in [r for r in roots if r]:
+        header = os.path.join(root, "XenonUtils", "xex.h")
+        try:
+            text = open(header, encoding="utf-8", errors="replace").read()
+        except OSError:
+            tried.append(f"{os.path.normpath(header)} is not there")
+            continue
+        found = re.search(r"Xex2RetailKey\s*\[[^\]]*\]\s*=\s*\{([^}]*)\}", text)
+        key = _key_of(found.group(1)) if found else None
+        if key: return key
+        tried.append(f"{os.path.normpath(header)} has no Xex2RetailKey of 16 bytes")
+    sys.exit("xexdump: this XEX is encrypted with the console's retail key, which this tool does not carry.\n"
+             "  Give it in XEX_RETAIL_KEY (32 hex digits) or XEX_RETAIL_KEY_FILE (a file holding them), or clone\n"
+             "  the recompiler first (./build.sh or setup/ does: XenonRecomp/XenonUtils/xex.h has it).\n"
+             + "".join(f"  tried: {line}\n" for line in tried))
 
 def aes_cbc_dec(key_hex, data):
     return subprocess.run(
@@ -25,7 +71,7 @@ def load(path):
     ffsize=u32(ff); enc=u16(ff+4); comp=u16(ff+6)
     src = d[header_size:]
     if enc == 1:
-        session = aes_cbc_dec(RETAIL_KEY, enc_key)
+        session = aes_cbc_dec(retail_key(), enc_key)
         # pad src to 16-byte multiple for openssl
         pad = (-len(src)) % 16
         src = aes_cbc_dec(session.hex(), src + bytes(pad))[:len(src)+pad]
