@@ -136,8 +136,7 @@ takes, how it is put up and how the project's own is run:
 
 **Live counts.** `--stats-port` (or `MW2_RELAY_STATS_PORT`) answers `GET
 /stats` with how many play, as JSON, for a page anyone may read: for each
-game released on [yassin.app/ports](https://yassin.app/ports/) (Modern
-Warfare 3, Modern Warfare 2, Call of Duty 4, Advanced Warfare), the copies
+game released on [yassin.app/ports](https://yassin.app/ports/), the copies
 connected (`players`), the sessions listed for Find Game (`lobbies`), and the
 most copies at once today and yesterday (`peakToday`, `peakYesterday`, UTC
 days), and the same for every title together (`total`), in which any other
