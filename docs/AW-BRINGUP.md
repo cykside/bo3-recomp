@@ -950,17 +950,17 @@ lobby through the relay ("Waiting for host to start game").
 
 **What the title asks, and what answers.** Signed in to Live, choosing Xbox
 LIVE logs on to the publisher's DemonWare servers, in this order (the state
-machine at `822F5388`, one state a step):
+machine, one state a step):
 
 | Step | The title's | Answered by |
 |---|---|---|
-| Which Live environment | `XamQueryLiveHiveA("activeservices")`, searched for `.part.xboxlive.com` and `.cert.xboxlive.com` (`822F4B68`) | `kernel/xam_misc.cpp`: empty, the retail one |
-| The logon | one HTTPS POST of JSON to `aw-xbox360-auth3.prod.demonware.net/auth/` through XHttp (`bdXHTTP`, the thread at `821BAA18`; `bdAuthXenon` `821C6310`, the reply read at `821C6718`), after asking Live for a token (`XamGetToken`) | `kernel/xhttp.cpp`, a request answered in the process; `online/demonware.cpp` writes the reply: task 0x2B, code 700, a client ticket the title takes undecrypted because its magic number reads as it is (`821C6A2C`), and `{"dpi": ...}` |
-| Where the lobby is | `XOnlineGetServiceInfo(0x415607E9)`, the title server `S1 - DW ATVI LSP` (`822F5190`) | as Modern Warfare 3's, `kernel/xam.cpp` |
+| Which Live environment | `XamQueryLiveHiveA("activeservices")`, searched for the names of Live's two test environments | `kernel/xam_misc.cpp`: empty, the retail one |
+| The logon | one HTTPS POST of JSON to the publisher's logon host, path `/auth/`, through XHttp, after asking Live for a token (`XamGetToken`) | `kernel/xhttp.cpp`, a request answered in the process; `online/demonware.cpp` writes the reply: task 0x2B, code 700, a client ticket the title takes undecrypted because its magic number reads as it is, and `{"dpi": ...}` |
+| Where the lobby is | `XOnlineGetServiceInfo` for the one Live service it asks about, then the title server of the name it asks for | as Modern Warfare 3's, `kernel/xam.cpp` |
 | The lobby | one TCP stream to port 1027, Modern Warfare 3's protocol, not encrypted | `online/demonware.cpp` |
 | The playlists | `playlists.aggr` (storage task 7), then `social.cfg`, `mm.cfg`, the message of the day | `relay/playlists_aw.info` (its categories are below, "Exo Survival under Xbox LIVE, Combat Readiness Program") unless the relay has a file; the others as Modern Warfare 3's or "no such file" |
-| The player's files | `metplayerdata` and `mpdata` (storage tasks 12, 10, 13: get `821C42A0`, upload `821C4128`, list `821C43E0`, each with a context name first) | kept under `saves/online/user/<xuid>/` |
-| A public match | matchmaking, service 138: create 1 (`821AF470`), update 2, delete 3, find 16 (`821AF978`); **not** `XSessionSearch` | the online service's listings (`online/demonware.cpp`, "bdMatchMaking") |
+| The player's files | two files of the player's (storage tasks 12, 10, 13: get, upload, list, each with a context name first) | kept under `saves/online/user/<xuid>/` |
+| A public match | matchmaking, service 138: create 1, update 2, delete 3, find 16; **not** `XSessionSearch` | the online service's listings (`online/demonware.cpp`, "matchmaking") |
 | The line to a host | `XNetQosLookup` | from the search, as for the other titles |
 
 A session the title lists is the console's (the host's XNADDR, id and key),
@@ -1642,8 +1642,8 @@ On Windows (title update 17, the owner's thirteen packages, the build of
 
 ### Xbox Live with the title update (28 November 2026)
 
-With the update, picking Xbox Live ended in "The Call of Duty: Advanced
-Warfare service is not available at this time" (`EXE_DEMONWARE_DISCONNECT`)
+With the update, picking Xbox Live ended in the title's "service is not
+available at this time" message
 for every player, since the map packs shipped: the disc's multiplayer had
 been the only one driven through Xbox Live. Two things were wrong in the
 stand-in for the publisher's servers (`runtime/online/demonware.cpp`), and

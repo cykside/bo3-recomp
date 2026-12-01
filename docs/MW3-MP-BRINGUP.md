@@ -173,10 +173,9 @@ five seconds that the title's main thread is alive. A debug build of the app
 reads more switches from `options.txt` in its external files folder, one
 `MW2_NAME=value` a line.
 
-**Xbox LIVE is off.** The executable carries Activision's DemonWare client
-(`code_source\DemonWare\...`, the `MW3 - DW ATVI LSP` title server) beside
-Live: the functions that raise `EXE_DEMONWARE_DISCONNECT` (`sub_823D54E8`,
-`sub_823D7F28`) end an online game whose player it is not connected to, and
+**Xbox LIVE is off.** The executable carries its publisher's lobby client
+beside Live: it ends an online game whose player is not connected to
+that lobby, and
 nothing here stands in for those servers. So the player is signed in locally,
 as with no
 service, and a session asking for Live features is refused. `MW2_LIVE=1` (the

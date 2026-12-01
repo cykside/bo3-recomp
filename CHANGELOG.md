@@ -12,6 +12,16 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   yassin.app/ports' Live players. `relay/notify/relay_notify.py` posts the
   daily peaks and first-time milestones to a Discord webhook
   ([docs/relay.md](docs/relay.md)).
+- **The online code says less that was read out of the games.** Nothing a
+  player sees changes; the lobby stand-in answers the same bytes
+  (`tests/demonware_test.cpp`, and a replay of every request the titles were
+  seen to send). Its comments no longer name the publisher's classes or the
+  executables' addresses, and its trace prints a service's number, not a
+  name. The Live service id, Black Ops' archive name and the logon's host
+  are what the title itself asks for, not written in the source.
+  `tools/xexdump.py` takes the console's key from `XEX_RETAIL_KEY`,
+  `XEX_RETAIL_KEY_FILE` or the recompiler's source that the build clones,
+  and no longer carries it.
 - **A game without one of its files no longer starts itself for ever.** A
   title that ends on an error, is started again and ends on the same error
   within three minutes is said to have a dirty disc, with the last fastfile

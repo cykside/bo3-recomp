@@ -115,7 +115,7 @@ Read by every build; see [multiplayer.md](multiplayer.md).
 | `MW2_VOICE_DUMP=<file.wav>` | voice: writes what the other players said, as decoded, to an 8 kHz mono WAV file (diagnostic) |
 | `MW2_TRACE_ONLINE=1` | every datagram through the service (diagnostic) |
 | `MW2_TRACE_NET=1` | the same in every build, with the session messages, the sockets' ports, what the service drops, and a line every five seconds while the title's main thread runs; `net-trace:` lines |
-| `MW2_TRACE_DW=1` | MW3's multiplayer: a line for the logon to the DemonWare lobby stand-in and for every task the title sends it, with the service, the task number, the file it names, the error and the size of the reply; `dw:` lines, in every build |
+| `MW2_TRACE_DW=1` | MW3's multiplayer: a line for the logon to the DemonWare lobby stand-in and for every task the title sends it, with the service's number, the task number, the file it names, the error and the size of the reply; `dw:` lines, in every build |
 
 ## Moving the player
 
