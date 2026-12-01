@@ -62,7 +62,7 @@ published by any step but the last.
 
     set RELEASE_WORK=C:\Users\solim\mw3-android-work
     python tools/release/release.py status          what is published, what comes next
-    python tools/release/release.py sync --push     filter the branch into the four mirrors, check, push main
+    python tools/release/release.py sync --push     filter the branch into the five mirrors, check, push main
     python tools/release/release.py tag             push the next tags: the workflows draft the releases
     python tools/release/release.py withdraw        take the tags and drafts back (a later commit is to be released; never a published one)
     python tools/release/release.py gates --wait    gates 1 to 4 and 7 on the drafts
@@ -74,11 +74,11 @@ published by any step but the last.
     python tools/release/release.py fixed-in --dry-run   the Discord cases this release's tags provably fixed, printed
 
 `RELEASE_WORK` holds the mirrors' clones (`public-hist`, `mw2-public`,
-`cod4-public`, `aw-public`, each with the remote `public`; cloned when
+`cod4-public`, `aw-public`, `bo3-public`, each with the remote `public`; cloned when
 missing), the Android SDK and `out/release`, where the drafts' files, the
 state and the gates' report are kept. The next tag is the published one's
 patch plus one unless `--version mw3=v0.2.0` says otherwise; `--games`
-releases some of the four, and they are what it means when it is not given.
+releases some of the five, and they are what it means when it is not given.
 The notes are written by hand beforehand, as `docs/releases/<game>-<tag>.txt`.
 
 **A game that is not released yet** has a mirror of its own, named in
@@ -551,7 +551,7 @@ Each released game's repository has a `.recomp.json` at its root, the
 file [recomp.board](https://recomp.fyi/spec) reads to show the project as it
 describes itself: game, system, status, the disc it needs, where to talk to
 us. This repository holds one per game, `.recomp-mw3.json`,
-`.recomp-mw2.json`, `.recomp-cod4.json` and `.recomp-aw.json`, and
+`.recomp-mw2.json`, `.recomp-cod4.json`, `.recomp-aw.json` and `.recomp-bo3.json`, and
 `tools/release/release.py sync` gives each mirror its own as `.recomp.json`
 and none of the others, as it does with the READMEs. They are checked
 against https://recomp.fyi/schema/v1.json. The game's status and help lines

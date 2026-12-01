@@ -90,7 +90,7 @@ say it would, the game-code line after it).
            bot is stopped after BOT_SECONDS and a failure is one warning.
 
 Where things are: RELEASE_WORK (or --work) is the folder holding the mirrors'
-clones (public-hist, mw2-public, cod4-public, aw-public and those of the games
+clones (public-hist, mw2-public, cod4-public, aw-public, bo3-public and those of the games
 unreleased.json names; made when missing), the Android SDK
 (toolchain/android-sdk) and out/release, where the drafts' files and the
 reports go. Needs git, git-filter-repo and gh, logged in.
@@ -129,6 +129,7 @@ GAMES = {
     "mw2": ("mw2-public", "README-MW2.md", "android-release-mw2.yml", "com.mw2.recomp", ("mw2", "mw2mp")),
     "cod4": ("cod4-public", "README-COD4.md", "android-release-cod4.yml", "com.cod4.recomp", ("cod4", "cod4mp")),
     "aw": ("aw-public", "README-AW.md", "android-release-aw.yml", "com.aw.recomp", ("aw", "awmp", "awmp17")),
+    "bo3": ("bo3-public", "README-BO3.md", "android-release-bo3.yml", "com.bo3.recomp", ("bo3", "bo3zm")),
 }
 # What `--games` means when it is not given: the games that are released. A game that is not has its mirror
 # named in tools/release/unreleased.json (below) and is released only when named.
@@ -175,7 +176,7 @@ DEVICE_CHECKS = ("campaign", "multiplayer", "visual", "turnip", "fps")
 # The Discord bot's command on this PC (yassinsolim/projects-bot, its docs/discord-bot.md); PROJECTS_BOT moves it.
 BOTCTL = Path(os.environ.get("PROJECTS_BOT", Path.home() / "projects-bot")) / "botctl.cmd"
 BOT_SECONDS = 300  # for one game's cases
-DISCORD_NAMES = {"mw3": "MW3", "mw2": "MW2", "cod4": "CoD4", "aw": "AW"}
+DISCORD_NAMES = {"mw3": "MW3", "mw2": "MW2", "cod4": "CoD4", "aw": "AW", "bo3": "BO3"}
 # The game folders and generated code of the games unreleased.json names, which no mirror has, its own included.
 TITLE_DATA = ([], [])
 # The mirrors whose history is one commit for each sync (a mirror's "squashed" in unreleased.json): their game's

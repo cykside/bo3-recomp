@@ -1,0 +1,39 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Call of Duty: Black Ops III",
+  "system": "Xbox 360",
+  "type": "recomp",
+  "original": {
+    "region": "USA/Europe",
+    "revision": "game disc plus title update 5 and Compatibility Packs 1 and 2",
+    "serial": "4156091D"
+  },
+  "project": "BO3 Recompiled",
+  "status": "in-progress",
+  "targets": [
+    "Android"
+  ],
+  "toolchain": "XenonRecomp",
+  "approach": "Static recompilation of the Xbox 360 executables with XenonRecomp, built on the player's own device from their own disc and title update, with a small runtime standing in for the console (Vulkan graphics, audio, controllers)",
+  "maintainers": [
+    {
+      "name": "yassinsolim",
+      "link": "https://github.com/yassinsolim"
+    }
+  ],
+  "links": [
+    {
+      "label": "Discord",
+      "url": "https://yassin.app/discord"
+    },
+    {
+      "label": "Releases",
+      "url": "https://github.com/yassinsolim/bo3-recomp/releases"
+    }
+  ],
+  "help": [
+    "Zombies played past round 2 by normal play",
+    "Testing on devices other than a Snapdragon with an Adreno GPU"
+  ],
+  "notes": "The newest and least played port: multiplayer and Zombies start and play on the AYN Thor and Retroid Pocket Flip 2 (103 to 118 and 59 to 60 FPS); read the README's Known limits. Needs your own disc and your console's title update 5 with Compatibility Packs 1 and 2. Unofficial fan project, no game data in the repository."
+}
