@@ -225,10 +225,12 @@ class HiddenTest(unittest.TestCase):
         self.assertEqual(hidden["published"], ["old.txt", "a/notes.md"])
         self.assertEqual(release.hidden_from(self.SPEC, ("alpha", "beta"))["mention"], None)
 
-    def test_a_game_it_does_not_have_is_refused_and_no_file_means_nothing(self):
+    def test_a_game_it_does_not_have_is_refused_and_no_game_is_an_account_that_names_nothing(self):
         with self.assertRaises(release.Refused):
             release.hidden_from(self.SPEC, ("delta",))
-        self.assertEqual(release.hidden_from({}), {})
+        nothing = {"paths": [], "globs": [], "mention": None, "published": [], "include": [], "known": []}
+        self.assertEqual(release.hidden_from({}), nothing)
+        self.assertEqual(release.hidden_from({"titles": {}}), nothing)
 
 
 def files_of(folder):
@@ -382,7 +384,30 @@ class FilteredHistoryTest(unittest.TestCase):
         self.assertTrue(any(line.startswith("secret game.txt: its name") for line in bad), bad)
         self.assertTrue(any(line.startswith("b.txt:2") for line in bad), bad)
         self.assertTrue(any(line.startswith("c.txt") and "mark" in line for line in bad), bad)
-        self.assertEqual(release.unreleased_problems(folder, {}), [])
+        # With no game that is not released, a mark left is found all the same.
+        bad = release.unreleased_problems(folder, release.hidden_from({}))
+        self.assertEqual(len(bad), 1, bad)
+        self.assertTrue(bad[0].startswith("c.txt") and "mark" in bad[0], bad)
+
+    def test_the_filter_takes_the_marks_out_with_no_unreleased_json(self):
+        """filter_private on a small history that has no unreleased.json: a region marked for no game is private
+        whatever games there are."""
+        if not self.filter_repo:
+            self.skipTest("git filter-repo is not installed")
+        private, folder = temporary("private-"), temporary("unreleased-")
+        self.addCleanup(remove, private)
+        self.addCleanup(remove, folder)
+        git = lambda *args: release.run("git", "-c", "user.name=t", "-c", "user.email=t@t", *args, cwd=private)  # noqa: E731
+        git("init", "-q", "-b", "main")
+        Path(private, "notes.md").write_bytes(marked(b"how to run\n<!-- {begin} -->\non this PC only\n<!-- {end} -->\n"))
+        Path(private, "run.sh").write_bytes(marked(b"start\nlocal=1  # {line}\n"))
+        git("add", "."), git("commit", "-q", "-m", "first")
+        release.run("git", "init", "-q", folder)
+        with unittest.mock.patch.object(release, "MESSAGE_WITH_NEWLINE", "HEAD"):
+            hidden = release.filter_private(folder, git("rev-parse", "HEAD"), private)
+        self.assertEqual(release.git_blob(folder, "refilter", "notes.md"), b"how to run\n")
+        self.assertEqual(release.git_blob(folder, "refilter", "run.sh"), b"start\n")
+        self.assertEqual(release.unreleased_problems(folder, hidden), [])
 
 
 class SmallHistory(unittest.TestCase):
@@ -422,14 +447,15 @@ class LayTest(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.git("init", "-q", cwd=self.mirror)
 
-    def git(self, *args, cwd=None, stdin=None):
+    def git(self, *args, cwd=None, stdin=None, dates=None):
         self.clock += self.SECONDS
-        environment = {**os.environ, "GIT_AUTHOR_DATE": f"{self.clock} -0600", "GIT_COMMITTER_DATE": f"{self.clock} -0600"}
+        wrote, committed = dates or (self.clock, self.clock)
+        environment = {**os.environ, "GIT_AUTHOR_DATE": f"{wrote} -0600", "GIT_COMMITTER_DATE": f"{committed} -0600"}
         done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", *args],
                               cwd=cwd or self.private, capture_output=True, env=environment, input=stdin, check=True)
         return done.stdout.decode().strip()
 
-    def commit(self, message, files):
+    def commit(self, message, files, dates=None):
         """A private commit that writes `files` ({path: bytes, or None for a file that goes})."""
         for name, data in files.items():
             path = Path(self.private, name)
@@ -439,7 +465,7 @@ class LayTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
         self.git("add", "-A")
-        self.git("commit", "-q", "--allow-empty", "-m", message)
+        self.git("commit", "-q", "--allow-empty", "-m", message, dates=dates)
         return self.git("rev-parse", "HEAD")
 
     def sync(self, public):
@@ -575,11 +601,73 @@ class LayTest(unittest.TestCase):
                          [other, third])
         self.assertEqual(self.git("rev-parse", f"{third}~1", cwd=self.mirror), main)
         self.assertEqual(self.text(laid["tip"], "core.txt"), b"three\n")
-        self.assertEqual(self.sync(laid["tip"])["tip"], laid["tip"])
+        self.assertEqual(self.sync(laid["tip"]), {"tip": laid["tip"], "added": [], "only": [], "joined": False})
         self.commit("fourth", {"core.txt": b"four\n"})
         again = self.sync(laid["tip"])
-        self.assertEqual((len(again["added"]), again["joined"]), (1, False))
+        # What the join took in is no news the next time.
+        self.assertEqual((len(again["added"]), again["only"], again["joined"]), (1, [], False))
         self.assertEqual(self.git("rev-parse", f"{again['tip']}~1", cwd=self.mirror), laid["tip"])
+
+    def test_a_branch_that_has_mains_changes_again_is_refused_and_one_change_made_public_ahead_is_joined(self):
+        main = self.begin()
+        tree = self.git("rev-parse", f"{main}^{{tree}}", cwd=self.mirror)
+        # Main's two last commits were made of commits the branch has not; it has the same changes (author, date
+        # and message) in commits of its own, as after a rebase.
+        one = self.git("commit-tree", tree, "-p", main, "-m", "third", cwd=self.mirror, dates=(1600000001, 1600000500))
+        two = self.git("commit-tree", tree, "-p", one, "-m", "fourth", cwd=self.mirror, dates=(1600000002, 1600000501))
+        self.commit("third", {"core.txt": b"three\n"}, dates=(1600000001, 1600000900))
+        self.commit("fourth", {"core.txt": b"four\n"}, dates=(1600000002, 1600000901))
+        with self.assertRaises(release.Refused) as refused:
+            self.sync(two)
+        self.assertIn("rebased", str(refused.exception))
+        self.assertIn(f"{one[:9]}, {two[:9]}", str(refused.exception))
+        laid = self.sync(one)
+        self.assertEqual((laid["only"], laid["joined"]), ([one], True))
+
+    def test_a_first_push_has_a_game_in_no_commit_older_than_its_release(self):
+        """With no main (a first push, or a private mirror replaced) every commit is made by its own rules too."""
+        self.begin()
+        self.release_alpha()
+        laid = self.sync("")
+        made = self.made(laid["tip"])
+        self.assertEqual(self.git("rev-list", "--count", "--max-parents=0", laid["tip"], cwd=self.mirror), "1")
+        for subject in ("first", "second", "side work"):
+            self.assertFalse([name for name in self.files(made[subject]) if name.startswith("alpha/")], subject)
+            self.assertEqual(self.text(made[subject], "shared.c"), b"common();\n", subject)
+        self.assertEqual(self.text(made["after"], "alpha/a.txt"), b"a2\n")
+
+    def private_region(self, spec):
+        """Every game is released (`spec`: the unreleased.json that names none, or None for the file gone): what
+        is marked for no game is in no commit, added to a main or pushed first, and the check finds it."""
+        main = self.begin()
+        released = unittest.mock.patch.object(release, "RELEASED", (*release.RELEASED, "alpha", "beta"))
+        released.start()
+        self.addCleanup(released.stop)
+        self.commit("the last game is released", {release.UNRELEASED: spec})
+        self.commit("local notes", {
+            "notes.md": marked(b"how to run\n<!-- {begin} -->\nD:\\run\\ on this PC\n<!-- {end} -->\n"),
+            "run.sh": marked(b"start\nlocal=1  # {line}\n")})
+        for laid in (self.sync(main), self.sync("")):
+            tip = laid["tip"]
+            self.assertEqual(self.text(tip, "notes.md"), b"how to run\n")
+            self.assertEqual(self.text(tip, "run.sh"), b"start\n")
+            self.assertNotIn(release.UNRELEASED, self.files(tip))
+            # The released games' own lines and files are there, their marks gone.
+            self.assertEqual(self.text(tip, "shared.c"), b"common();\nfirst_game();\nsecond_game();\n")
+            self.assertLessEqual({"beta.txt", "alpha/a.txt"}, self.files(tip))
+            self.assertNotIn(b"D:", self.git("log", "-p", tip, cwd=self.mirror).encode())
+        # The private tree as it is, checked by the rules of no game: both marks are found.
+        raw = self.git("commit-tree", "private-android^{tree}", "-m", "as it is", cwd=self.mirror)
+        rules = release.mirror_rules(release.unreleased(self.mirror, "private-android"), "mw3")
+        bad, _ = release.laid_problems(self.mirror, "", [(raw, rules)])
+        for name in ("notes.md", "run.sh"):
+            self.assertTrue(any(line.startswith(name) and "mark" in line for line in bad), bad)
+
+    def test_with_every_game_released_what_is_marked_for_no_game_stays_private(self):
+        self.private_region(b'{"titles": {}}')
+
+    def test_with_no_unreleased_json_what_is_marked_for_no_game_stays_private(self):
+        self.private_region(None)
 
     def test_a_commit_main_has_under_another_message_is_not_added_again(self):
         self.commit("first", {release.UNRELEASED: json.dumps(self.SPEC).encode(), "core.txt": b"one\n"})

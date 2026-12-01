@@ -36,9 +36,13 @@ say it would, the game-code line after it).
            --push then pushes main, never forced. A game that is not
            released, named by --games, has a mirror of its own
            (tools/release/unreleased.json), with its files and lines; a first
-           push when its repository has no main yet filters the whole branch
-           (git filter-repo), and --replace does so again for such a mirror
-           while its repository is private.
+           push when its repository has no main yet makes the branch's
+           commits from the first, each by its own rules, and --replace does
+           so again for such a mirror while its repository is private. A
+           squashed mirror is one commit for each sync, of the tree git
+           filter-repo makes of the whole branch. A region marked for no game
+           is taken out whatever games unreleased.json names, or when it is
+           gone.
   tag      pushes the next version's tag to each mirror: its workflow builds
            the app and drafts the release. A game's first tag is v0.1.0.
   withdraw takes a tag and its draft back, for a release that is to be cut
@@ -403,10 +407,10 @@ def hidden_from(spec, include=()):
     game of it (but those its games share with them), the game folders and generated code of all of them, the
     words of the others that give them away ("mention", None when none has any), the files that may have such a
     word (had it in public before, or are its own games' and named the others: "published"), the games it has and
-    the games there are. Nothing for no unreleased.json."""
-    if not spec:
-        return {}
-    titles = spec["titles"]
+    the games there are. With no unreleased.json, or one that names no game, the account is as full and names
+    nothing: the marks that name no game are taken out all the same (public_text), now and when every game is
+    released."""
+    titles = spec.get("titles", {})
     unknown = set(include) - set(titles)
     if unknown:
         raise Refused(f"unreleased.json has no game {sorted(unknown)}")
@@ -432,37 +436,32 @@ def filter_private(clone, private, repository=REPOSITORY, include=()):
     share (or, with `include`, that of the mirror that has those games of unreleased.json as well), without what
     is the project's own and without the games that are not released. Returns hidden_from's account of it."""
     hidden = hidden_from(unreleased(repository, private), include)
-    if include and not hidden:
-        raise Refused(f"{private[:9]} has no {UNRELEASED}: a mirror of {list(include)} cannot be made of it")
     run("git", "fetch", "--no-tags", repository, f"+{private}:refs/heads/private-android", cwd=clone)
     run("git", "checkout", "-q", "-B", "refilter", "private-android", cwd=clone)
     # What git filter-repo kept of a run before (another private commit's, or a dry run's) is no history of this
     # branch: left there, the next run takes it for its own and stops on an assertion.
     shutil.rmtree(Path(clone) / run("git", "rev-parse", "--git-dir", cwd=clone) / "filter-repo", ignore_errors=True)
     paths = []
-    for path in DROPPED_FOLDERS + DROPPED_FILES + hidden.get("paths", []) + ([UNRELEASED] if hidden else []):
+    for path in DROPPED_FOLDERS + DROPPED_FILES + hidden["paths"] + [UNRELEASED]:
         paths += ["--path", path]
-    for glob in DROPPED_GLOBS + hidden.get("globs", []):
+    for glob in DROPPED_GLOBS + hidden["globs"]:
         paths += ["--path-glob", glob]
     commit = run("git", "rev-parse", MESSAGE_WITH_NEWLINE, cwd=repository)
+    here = f"import sys; sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); import release; "
     callback = (f'if commit.original_id == b"{commit}": '
-                'commit.message = commit.message.rstrip(b"\\n") + b"\\n\\n"')
-    marked = []
-    if hidden:
-        here = f"import sys; sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); import release; "
-        callback += f'\n{here}commit.message = release.public_message(commit.message, {hidden["mention"]!r})'
-        games = f"frozenset({hidden['include']!r}), frozenset({hidden['known']!r})"
-        marked = ["--blob-callback", f"{here}blob.data = release.public_text(blob.data, {games})"]
+                'commit.message = commit.message.rstrip(b"\\n") + b"\\n\\n"'
+                f'\n{here}commit.message = release.public_message(commit.message, {hidden["mention"]!r})')
+    # Always, whatever unreleased.json names: a region marked for no game is private with every game released too.
+    games = f"frozenset({hidden['include']!r}), frozenset({hidden['known']!r})"
     run("git", "filter-repo", "--force", "--refs", "refilter", "--invert-paths", *paths, "--commit-callback", callback,
-        *marked, cwd=clone)
+        "--blob-callback", f"{here}blob.data = release.public_text(blob.data, {games})", cwd=clone)
     return hidden
 
 
 def unreleased_problems(clone, hidden, since=None):
-    """Where refilter still has a game that is not released: a path, a commit's message, a text file. `since`
-    is the public main the history goes on from: what is older was looked at when it was pushed."""
-    if not hidden:
-        return []
+    """Where refilter still has a game that is not released: a path, a commit's message, a text file; or a mark
+    left, whatever games there are. `since` is the public main the history goes on from: what is older was looked
+    at when it was pushed."""
     mention = re.compile(hidden["mention"].encode() if hidden.get("mention") else rb"(?!)")
     published = set(hidden.get("published", []))
     span = ["refilter"] + ([f"^{since}"] if since else [])
@@ -648,10 +647,9 @@ def mirror_rules(spec, game, away=None):
     are, each but from its own mirror. Returns {"hidden": hidden_from's account, "drops": whether a path is left
     out, "rename": {path: its name in the mirror}}."""
     titles = {**spec.get("titles", {}), **(away or {})}
-    hidden = hidden_from({"titles": titles, "published": spec.get("published", [])} if titles else {},
-                         (game,) if game in titles else ())
-    paths = DROPPED_FOLDERS + DROPPED_FILES + hidden.get("paths", []) + [UNRELEASED]
-    globs = DROPPED_GLOBS + hidden.get("globs", [])
+    hidden = hidden_from({"titles": titles, "published": spec.get("published", [])}, (game,) if game in titles else ())
+    paths = DROPPED_FOLDERS + DROPPED_FILES + hidden["paths"] + [UNRELEASED]
+    globs = DROPPED_GLOBS + hidden["globs"]
     rename = {}
     if game:
         paths += [other for other in RECOMPS.values() if other != RECOMPS.get(game)]
@@ -719,7 +717,7 @@ class Trees:
         if (tree, id(rules)) in self.made:
             return self.made[tree, id(rules)]
         hidden = rules["hidden"]
-        games = (frozenset(hidden["include"]), frozenset(hidden["known"])) if hidden else None
+        games = frozenset(hidden["include"]), frozenset(hidden["known"])
         listed = subprocess.run(["git", "ls-tree", "-r", "-z", tree], cwd=self.clone, capture_output=True, check=True)
         entries = {}
         for entry in filter(None, listed.stdout.split(b"\0")):
@@ -728,7 +726,7 @@ class Trees:
             name = path.decode("utf-8", "surrogateescape")
             if rules["drops"](name) or blob in DROPPED_BLOBS:
                 continue
-            if games and kind == "blob" and mode.startswith("100"):
+            if kind == "blob" and mode.startswith("100"):
                 blob = self.text(blob, *games)
                 if blob in DROPPED_BLOBS:
                     continue
@@ -782,9 +780,10 @@ def lay(clone, private, public, game):
 
     # Which of main's commits was made of which private one.
     joins = [one for one in theirs if len(their_parents[one]) == 2 and published[one][3] == JOINED]
-    by_who = {}
+    by_who, by_who_wrote = {}, {}
     for one in order:
         by_who.setdefault(records[one][1], []).append(one)
+        by_who_wrote.setdefault(records[one][1][0], []).append(one)
     image, left = {}, {}
     for one in theirs:
         if one not in joins:
@@ -799,12 +798,19 @@ def lay(clone, private, public, game):
                     image[found] = one
                     ours.remove(found)
                     made.remove(one)
-    for one in joins:  # the join stands for the private commit its second parent was made of
-        for mine, made in list(image.items()):
-            if made == their_parents[one][1]:
-                image[mine] = one
+    # What is news of main: a commit the branch was not the source of, unless a join took it in already.
+    joined_before, stack = set(), list(joins)
+    while stack:
+        one = stack.pop()
+        if one not in joined_before:
+            joined_before.add(one)
+            stack.extend(their_parents[one])
     made = set(image.values())
-    only = [one for one in theirs if one not in joins and one not in made]
+    only = [one for one in theirs if one not in made and one not in joined_before]
+    for one in joins:  # the join stands for the private commit its second parent was made of
+        for mine, made_of in list(image.items()):
+            if made_of == their_parents[one][1]:
+                image[mine] = one
 
     # The private commits main has, and all before them; and the mirror's commit each of them is in.
     done, stack = set(), list(image)
@@ -813,6 +819,18 @@ def lay(clone, private, public, game):
         if one not in done:
             done.add(one)
             stack.extend(parents[one])
+    # A branch that was rebased, or one main was synced from in pieces, has main's changes again in commits of its
+    # own: the same author, date and message. One such commit is a change made public ahead of the rest; more, and
+    # adding the branch would put every change into main twice.
+    again = [one for one in only if any(
+        mine not in done and records[mine][1][0] == published[one][1][0]
+        and mirrors_message(records[mine][3], published[one][3]) for mine in by_who_wrote.get(published[one][1][0], []))]
+    if len(again) > 1:
+        raise Refused(f"main has {len(again)} commits ({', '.join(one[:9] for one in again[-5:])}) whose changes "
+                      f"{private[:9]} has again in commits of its own: the branch was rebased, or main was synced from "
+                      "a branch that is not merged into it. Adding its commits would put each of those changes into "
+                      "main twice, and main is never rewritten: merge the branch main was synced from into this one "
+                      "(git merge -s ours keeps this one's files) and sync again")
     laid = {}
     for one in order:
         if one in done:
@@ -858,8 +876,7 @@ def lay(clone, private, public, game):
                 laid[one] = onto[0] if onto else None
                 continue
             message = re.sub(rb"\b[0-9a-f]{7,40}\b", mirrors_hash, message)
-            if mine["hidden"]:
-                message = public_message(message, mine["hidden"]["mention"])
+            message = public_message(message, mine["hidden"]["mention"])
             laid[one] = own[one] = write_commit(clone, tree_made, onto, who, encoding, message)
             graph.add(laid[one], onto)
             trees[laid[one]] = tree_made
@@ -918,7 +935,7 @@ def laid_problems(clone, public, added, extra=()):
                 names.setdefault(blob, path)
                 new.setdefault(blob, path)
     for rules, _, names in groups.values():
-        if names and rules["hidden"]:
+        if names:  # whatever games there are: a mark left is private with every game released too
             bad += text_problems(clone, rules["hidden"], names)
     sizes = subprocess.run(["git", "cat-file", "--batch-check=%(objectsize) %(objectname)"], cwd=clone,
                            input="".join(f"{blob}\n" for blob in new).encode(), capture_output=True, check=True)
@@ -1060,27 +1077,34 @@ class Release:
         args = [arg for path in drop for arg in ("--path", path)] + [arg for pair in rename for arg in ("--path-rename", pair)]
         run("git", "filter-repo", "--force", "--refs", "refilter", "--invert-paths", *args, cwd=clone)
 
-    def add_to_main(self, game, clone, public, private):
-        """A mirror that has a main: refilter is that main with the branch's new commits on it (lay), each checked.
-        Returns (the commits added, the largest file they add)."""
+    def add_to_main(self, game, clone, public, private, replace):
+        """refilter for a mirror with a history: its main with the branch's new commits on it, or, with no main yet
+        or with --replace, the branch from its first commit (lay either way: each commit by its own rules), each
+        commit added checked. Returns (the commits added, the largest file they add, whether main is replaced)."""
         run("git", "fetch", "--no-tags", REPOSITORY, f"+{private}:refs/heads/private-android", cwd=clone)
-        for found in published_problems(clone, public):
+        onto = "" if replace else public
+        for found in published_problems(clone, onto) if onto else []:
             print(f"WARNING: {game}: PUBLISHED ALREADY, and it stays, since main is never rewritten: {found}")
-        laid = lay(clone, private, public, game)
+        try:
+            laid = lay(clone, private, onto, game)
+        except Refused as refused:
+            raise Refused(f"{game}: {refused}") from None
         if laid["only"]:
             print(f"{game}: main has {len(laid['only'])} commit(s) this branch was not the source of "
                   f"({', '.join(one[:9] for one in laid['only'][-5:])}): " +
                   ("a merge joins them with the branch's commits, and its files are the branch's" if laid["joined"]
                    else "nothing is added to them"))
-        if subprocess.run(["git", "merge-base", "--is-ancestor", public, laid["tip"]], cwd=clone).returncode:
+        behind = bool(public) and subprocess.run(["git", "merge-base", "--is-ancestor", public, laid["tip"]],
+                                                 cwd=clone).returncode != 0
+        if behind and not replace:
             raise Refused(f"{game}: public main {public[:9]} is not an ancestor of what sync made")
         run("git", "checkout", "-q", "-B", "refilter", laid["tip"], cwd=clone)
         run(sys.executable, "tools/check_no_game_files.py", cwd=clone)
         extra = tuple(RECOMPS.values()) + (() if game == "mw3" else tuple(o for o in READMES if o != "README.md"))
-        bad, largest = laid_problems(clone, public, laid["added"], extra)
+        bad, largest = laid_problems(clone, onto, laid["added"], extra)
         if bad:
             raise Refused(f"{game}: in the commits sync adds: {bad[:20]}")
-        return len(laid["added"]), largest
+        return len(laid["added"]), largest, behind
 
     def sync(self, push, replace=False):
         private = run("git", "rev-parse", self.branch, cwd=REPOSITORY)
@@ -1093,9 +1117,9 @@ class Release:
                 raise Refused(f"--replace rewrites main, and {public} are public: their history is never rewritten")
         clones = {game: self.clone(game) for game in self.games}
         mains = {game: self.public_main(clones[game]) for game in self.games}
-        # A mirror with a main goes on from it; one without (a first push), one that is replaced and one that is
-        # squashed are made of the whole branch by the filter.
-        whole = [game for game in self.games if not mains[game] or replace or game in SQUASHED]
+        # A squashed mirror is one commit for each sync, of the tree the filter makes of the whole branch; every
+        # other mirror has the branch's commits, each made by its own rules (add_to_main).
+        whole = [game for game in self.games if game in SQUASHED]
         shared = hidden = None
         if any(not self.includes(game) for game in whole):
             # The filter the released games share, in Modern Warfare 3's clone.
@@ -1103,62 +1127,48 @@ class Release:
             hidden = filter_private(base, private)
             self.strip_blobs(base)
             shared = run("git", "rev-parse", "refilter", cwd=base)
-            # The released games' own filters go on from it, and Modern Warfare 3's own changes refilter.
             run("git", "branch", "-f", "shared", shared, cwd=base)
         mirrors, replaced = {}, []
         for game in self.games:
             clone, public = clones[game], mains[game]
             if game not in whole:
-                added, largest = self.add_to_main(game, clone, public, private)
+                added, largest, behind = self.add_to_main(game, clone, public, private, replace)
+                if behind:
+                    replaced.append(game)
                 new = run("git", "rev-parse", "refilter", cwd=clone)
-                print(f"{game}: {public[:9]} -> {new[:9]}, {added} commits, fast-forward, no game files, "
+                how = ("replaces it (a private repository)" if behind else "fast-forward") if public else "first push"
+                print(f"{game}: {public[:9] or 'no main'} -> {new[:9]}, {added} commits, {how}, no game files, "
                       f"largest blob added {largest >> 10} KB")
                 mirrors[game] = new
                 continue
-            mirror_hidden, extra = hidden, ()
+            mirror_hidden = hidden
             if self.includes(game):
                 # A game that is not released: its mirror is filtered on its own, with that game's files and lines.
                 mirror_hidden = filter_private(clone, private, include=self.includes(game))
                 self.strip_blobs(clone)
                 self.own_files(clone, game)
-                extra = tuple(other for other in READMES if other != "README.md") + tuple(RECOMPS.values())
-            elif game != "mw3":
+            else:
                 run("git", "fetch", "--no-tags", self.clone("mw3"), "shared", cwd=clone)
                 run("git", "checkout", "-q", "-B", "refilter", shared, cwd=clone)
                 self.own_files(clone, game)
-                extra = tuple(other for other in READMES if other != "README.md") + tuple(RECOMPS.values())
-            else:
-                self.own_files(clone, game, readme=False)
-                extra = tuple(RECOMPS.values())
-            since = public
-            if game in SQUASHED:
-                # One commit for each sync: what the filter made is checked whole, and only its tree is pushed.
-                since = None
-                if public and replace:
-                    replaced.append(game)
-            elif public and subprocess.run(["git", "merge-base", "--is-ancestor", public, "refilter"], cwd=clone).returncode:
+            extra = tuple(other for other in READMES if other != "README.md") + tuple(RECOMPS.values())
+            # What the filter made is checked whole, and only its tree is pushed.
+            if public and replace:
                 replaced.append(game)
-                since = None
             run(sys.executable, "tools/check_no_game_files.py", cwd=clone)
             bad, largest = self.history_problems(clone, extra)
             if bad:
                 raise Refused(f"{game}: in the filtered history: {bad[:20]}")
-            bad = unreleased_problems(clone, mirror_hidden, since)
+            bad = unreleased_problems(clone, mirror_hidden)
             if bad:
                 raise Refused(f"{game}: of a game that is not released, in the filtered history: {bad[:20]}")
-            if game in SQUASHED:
-                run("git", "checkout", "-q", "-B", "refilter",
-                    squash(clone, "" if game in replaced else public), cwd=clone)
-                added = run("git", "rev-list", "--count", "refilter" if game in replaced or not public
-                            else f"{public}..refilter", cwd=clone)
-            else:
-                added = run("git", "rev-list", "--count", f"{since}..refilter" if since else "refilter", cwd=clone)
+            run("git", "checkout", "-q", "-B", "refilter", squash(clone, "" if game in replaced else public), cwd=clone)
+            added = run("git", "rev-list", "--count", "refilter" if game in replaced or not public
+                        else f"{public}..refilter", cwd=clone)
             new = run("git", "rev-parse", "refilter", cwd=clone)
             how = ("replaces it (a private repository)" if game in replaced else "fast-forward") if public else \
                 "first push"
-            if game in SQUASHED:
-                how += ", squashed"
-            print(f"{game}: {public[:9] or 'no main'} -> {new[:9]}, {added} commits, {how}, no game files, "
+            print(f"{game}: {public[:9] or 'no main'} -> {new[:9]}, {added} commits, {how}, squashed, no game files, "
                   f"largest blob {largest >> 10} KB")
             mirrors[game] = new
         self.state.update(private=private, mirrors={**self.state.get("mirrors", {}), **mirrors})

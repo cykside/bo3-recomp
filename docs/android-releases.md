@@ -86,12 +86,13 @@ The notes are written by hand beforehand, as `docs/releases/<game>-<tag>.txt`.
 clone, its README, its release workflow, its package and its libraries. Its
 repository is made on GitHub first, **private and empty** (no README,
 licence or `.gitignore`), with the four `MW3_KEYSTORE_*` secrets; it is
-released only when named, as in `--games bo3`. `sync` filters the whole
-branch into its mirror (`git filter-repo`), checks it as the others and
-pushes its first main; after that it goes on from that main as every mirror
-does (below). `sync --replace` filters the whole branch again and rewrites
-the main of a private mirror that the result does not descend from (a
-repository pushed by hand before, or a rebased branch), and is refused for
+released only when named, as in `--games bo3`. `sync` makes its mirror of
+the branch from its first commit, each commit by its own rules as below,
+checks every commit and pushes its first main; after that it goes on from
+that main as every mirror does. `sync --replace` makes the mirror from the
+first commit again and rewrites the main of a private mirror that the
+result does not descend from (a repository pushed by hand before, or a
+rebased branch), and is refused for
 a public one. A mirror marked `"squashed": true` (a game
 whose bring-up history named this PC's folders or the owner's discs) has no
 history of the private branch: the filtered branch is checked whole as
@@ -128,6 +129,10 @@ every sync after that was refused.
   commit either. A commit that changes nothing in the mirror is left out.
   For a commit that has no game released since, the result is what
   `git filter-repo` gives, byte for byte.
+- Marks, whatever games there are. A region or line marked for no game is
+  private for good: it is taken out of every commit, and a mark left is
+  refused, also when `unreleased.json` names no game any more or is gone
+  (every game released). Only a mark that names a game follows that game.
 - A game released since. The commit whose `unreleased.json` has a game no
   more, while a parent's has, released it. A new commit that does not come
   after that commit is made by the rules the game had when it last was in
@@ -140,7 +145,14 @@ every sync after that was refused.
   the rest), main has commits this branch was not the source of. The new
   commits are then joined with main by one merge, "Merge the history since
   the last sync into main", whose files are the branch's tip; `sync` names
-  those commits, and the next sync goes on from the merge.
+  those commits, and the next sync goes on from the merge and says no more
+  of them. One change made public ahead of the rest may be in the branch
+  again as a commit of its own (the same author, date and message). When
+  two or more of main's commits are, the branch was rebased, or main was
+  synced from a branch in pieces: every change would be in main twice, so
+  `sync` refuses and names them. Merging the branch main was synced from
+  into the private one (`git merge -s ours` keeps the private files) makes
+  main's commits the branch's own again.
 - What is checked. Every commit added, each file of it, by the rules of
   that commit (`laid_problems`): no game file, no dropped path or blob, no
   blob over 20 MB, no name of a game that was not released at it in its
@@ -158,7 +170,7 @@ The gates. All of them pass or nothing is published:
    in each mirror: `tools/check_no_game_files.py` passes, no blob that is
    added is over 20 MB, no path that the filter drops and no
    game file (`bo3/`, `ppc_bo3*` and the other games' folders among them)
-   is in any commit that is added (in the whole history, for a first push),
+   is in any commit that is added (every commit, for a first push),
    and the public main is an ancestor of the result, so the push is a
    fast-forward. It is never forced (A mirror's main is never rewritten,
    above).
