@@ -4,6 +4,7 @@ use crate::directory::{Directory, Listing, Realm, Tally, Wanted};
 use crate::limits::{About, Bucket, Quiet, Rate};
 use crate::log::log;
 use crate::protocol::*;
+use crate::stats::Stats;
 use serde_json::{Map, Value, json};
 use siphasher::sip::SipHasher24;
 use std::collections::{BTreeMap, VecDeque};
@@ -315,6 +316,14 @@ impl Relay {
         }
         self.strangers.retain(|_, stranger| now.duration_since(stranger.seen) < STRANGER_KEPT_FOR);
         self.quiet.sweep(now);
+    }
+
+    /// The counts of the public page (stats.rs): the title of each copy and of
+    /// each session listed, and nothing else of them.
+    pub fn sample(&self, stats: &mut Stats, unix: i64) {
+        let copies = self.copies.values().map(|copy| copy.realm.title);
+        let lobbies = self.directory.listings().values().map(|listing| listing.realm.title);
+        stats.sample(copies, lobbies, unix);
     }
 
     /// What it holds right now, as JSON.

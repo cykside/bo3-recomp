@@ -11,6 +11,8 @@
 //!             [--sessions-per-address N] [--rate N] [--total-rate N]
 //!             [--max-payload N] [--playlists [TITLE=]FILE]... [--log-file FILE]
 //!             [--status-port N] [--status-address ADDRESS]
+//!             [--perf-port N --perf-db FILE [--perf-address ADDRESS]]
+//!             [--stats-port N [--stats-address ADDRESS] [--stats-every SECONDS]]
 //!
 //! --port is the UDP port it listens on (3074), --password what a copy must
 //! give to join (MW2_RELAY_PASSWORD in the environment, for a container).
@@ -36,7 +38,10 @@
 //! in the file --perf-db names; MW2_RELAY_PERF_PORT and MW2_RELAY_PERF_DB in
 //! the environment say the same, for a unit that a drop-in adds them to.
 //! Reports that cannot be taken are a line of the log, never a relay that
-//! does not start: the players come first.
+//! does not start: the players come first. --stats-port answers GET /stats
+//! with how many play each released game, counts sampled every --stats-every
+//! seconds (30) and nothing else (stats.rs), as HTTP on --stats-address,
+//! 127.0.0.1 unless told otherwise; MW2_RELAY_STATS_PORT says the same.
 
 mod directory;
 mod limits;
@@ -44,6 +49,7 @@ mod log;
 mod perf;
 mod protocol;
 mod relay;
+mod stats;
 
 use limits::Rate;
 use log::log;
@@ -53,8 +59,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, UdpSocket};
 use std::process::ExitCode;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// How long a wait for a packet lasts: how late a stop or a status answer can be.
@@ -82,13 +88,17 @@ struct Options {
     perf_port: u16,
     perf_address: Ipv4Addr,
     perf_db: String,
+    stats_port: u16,
+    stats_address: Ipv4Addr,
+    stats_every: u64,
 }
 
 const USAGE: &str = "usage: mw2-relay [--port N] [--public | --password TEXT] [--max N] [--per-address N]
                  [--sessions-per-address N] [--rate N] [--total-rate N]
                  [--max-payload N] [--playlists [TITLE=]FILE]... [--log-file FILE]
                  [--status-port N] [--status-address ADDRESS]
-                 [--perf-port N --perf-db FILE [--perf-address ADDRESS]]";
+                 [--perf-port N --perf-db FILE [--perf-address ADDRESS]]
+                 [--stats-port N [--stats-address ADDRESS] [--stats-every SECONDS]]";
 
 fn options() -> Option<Options> {
     let mut options = Options {
@@ -108,6 +118,9 @@ fn options() -> Option<Options> {
         perf_port: std::env::var("MW2_RELAY_PERF_PORT").ok().and_then(|port| port.parse().ok()).unwrap_or(0),
         perf_address: Ipv4Addr::LOCALHOST,
         perf_db: std::env::var("MW2_RELAY_PERF_DB").unwrap_or_default(),
+        stats_port: std::env::var("MW2_RELAY_STATS_PORT").ok().and_then(|port| port.parse().ok()).unwrap_or(0),
+        stats_address: Ipv4Addr::LOCALHOST,
+        stats_every: stats::EVERY.as_secs(),
     };
     fn positive<Number: std::str::FromStr + Default + PartialEq>(value: &str) -> Option<Number> {
         value.parse().ok().filter(|number| *number != Number::default())
@@ -138,6 +151,9 @@ fn options() -> Option<Options> {
             "--perf-port" => options.perf_port = value.parse().ok()?,
             "--perf-address" => options.perf_address = value.parse().ok()?,
             "--perf-db" => options.perf_db = value,
+            "--stats-port" => options.stats_port = value.parse().ok()?,
+            "--stats-address" => options.stats_address = value.parse().ok()?,
+            "--stats-every" => options.stats_every = positive(&value)?,
             _ => return None,
         }
     }
@@ -236,6 +252,24 @@ fn run(options: Options) -> Result<(), String> {
             (Err(why), _) | (_, Err(why)) => log!("performance reports: not taken: {why}"),
         }
     }
+    let mut counts = None;
+    if options.stats_port != 0 {
+        let listening = TcpListener::bind((options.stats_address, options.stats_port)).map_err(|error| {
+            format!("cannot listen on {}, TCP port {}: {error}", options.stats_address, options.stats_port)
+        });
+        match (listening, stats::Askers::new(Instant::now())) {
+            (Ok(listening), Ok(askers)) => {
+                let published = Arc::new(Mutex::new(String::new()));
+                let served = Arc::clone(&published);
+                std::thread::Builder::new()
+                    .name("stats".into())
+                    .spawn(move || stats::serve(listening, served, askers))
+                    .map_err(|error| error.to_string())?;
+                counts = Some((stats::Stats::new(Duration::from_secs(options.stats_every)), published));
+            }
+            (Err(why), _) | (_, Err(why)) => log!("live counts: not served: {why}"),
+        }
+    }
     let stop = Arc::new(AtomicBool::new(false));
     for signal in [signal_hook::consts::SIGINT, signal_hook::consts::SIGTERM] {
         signal_hook::flag::register(signal, Arc::clone(&stop)).map_err(|error| error.to_string())?;
@@ -267,6 +301,7 @@ fn run(options: Options) -> Result<(), String> {
     let mut packet = vec![0; LARGEST];
     let mut swept = Instant::now();
     let mut looked = Instant::now();
+    let mut sampled: Option<Instant> = None;
     while !stop.load(Ordering::Relaxed) {
         match receiving.recv_from(&mut packet) {
             Ok((size, SocketAddr::V4(from))) => relay.heard(&packet[..size], from),
@@ -284,6 +319,15 @@ fn run(options: Options) -> Result<(), String> {
         if now.duration_since(swept) >= Duration::from_secs(1) {
             relay.sweep();
             swept = now;
+        }
+        if let Some((stats, published)) = &mut counts
+            && sampled.is_none_or(|sampled| now.duration_since(sampled) >= Duration::from_secs(options.stats_every))
+        {
+            sampled = Some(now);
+            relay.sample(stats, time::OffsetDateTime::now_utc().unix_timestamp());
+            if let Ok(mut held) = published.lock() {
+                *held = stats.json();
+            }
         }
     }
     log!("stopped");

@@ -56,6 +56,7 @@ To build the image yourself: `docker build -t mw2-relay relay/`.
                 [--playlists [<title>=]<file>]... [--log-file <file>]
                 [--status-port <port>] [--status-address 127.0.0.1]
                 [--perf-port <port> --perf-db <file> [--perf-address 127.0.0.1]]
+                [--stats-port <port> [--stats-address 127.0.0.1] [--stats-every 30]]
 
 `--max` is how many players it takes at once, `--per-address` how many of them
 from one IP address: players behind one router share theirs, so a LAN party
@@ -133,6 +134,46 @@ server in front that holds the certificate. It keeps no address. What it
 takes, how it is put up and how the project's own is run:
 [perf-reports.md](perf-reports.md). A relay without the option takes none.
 
+**Live counts.** `--stats-port` (or `MW2_RELAY_STATS_PORT`) answers `GET
+/stats` with how many play, as JSON, for a page anyone may read: for each
+game released on [yassin.app/ports](https://yassin.app/ports/) (Modern
+Warfare 3, Modern Warfare 2, Call of Duty 4, Advanced Warfare), the copies
+connected (`players`), the sessions listed for Find Game (`lobbies`), and the
+most copies at once today and yesterday (`peakToday`, `peakYesterday`, UTC
+days), and the same for every title together (`total`), in which any other
+title, a probe's included, counts without its name:
+
+    {"v":1,"sampled":1796126430,"every":30,"day":"2026-12-01",
+     "games":[{"game":"mw3","name":"Modern Warfare 3","players":2,"lobbies":1,
+               "peakToday":5,"peakYesterday":7}, ...],
+     "total":{"players":3,"lobbies":1,"peakToday":5,"peakYesterday":8}}
+
+It holds counts and nothing else: no id, address or name, and no time of
+anyone's join, since the counts are sampled every `--stats-every` seconds (30)
+and a page says no more than one sample. The peaks start again from nothing
+when the relay does, and a day the relay missed has a `peakYesterday` of 0.
+An answer may be kept 30 s (`Cache-Control: public, max-age=30`), only
+`https://yassin.app` may read it from a script, and one address may ask ten
+times at once and then once every 10 s, everyone together 20 times a second;
+more get 429. Like the reports, it is plain HTTP on 127.0.0.1 behind a server
+that holds the certificate and names the asker in `X-Forwarded-For`, which
+only the limit uses. A relay without the option counts nothing.
+
+**Discord messages.** `relay/notify/relay_notify.py` (Python 3, nothing to
+install) reads the live counts and posts to the Discord webhook in
+`DISCORD_RELAY_WEBHOOK`: once a UTC day has ended, the most players at once
+that day for each game and for all together, and the first time a game
+reaches each of `--milestones` players at once (5, 10, 20, 50, 100). It keeps
+the highest count of each day it saw in its state file, so a relay restarted
+during the day loses nothing, and says again on its next run what Discord did
+not take. It says nothing of any one player. `mw3-relay-notify.service` and
+`.timer` next to it run it every 5 minutes as a sandboxed dynamic user, with
+the webhook in `/etc/mw3-relay/notify.env` (mode 0600, never in git).
+Whether the relay is up is told from outside its machine, which can tell a
+machine that is down too: the project's is the `relay-heartbeat` workflow of
+yassinsolim/personal-portfolio, which asks for a Challenge on UDP and for the
+counts over HTTPS every 10 minutes and posts when either stops or comes back.
+
 **The players** set, under NETWORK in the launcher: NETWORK SERVER, SERVER to
 the relay's address (`relay.example.com`, or `relay.example.com:<port>` for
 another port than 3074), and PASSWORD.
@@ -164,6 +205,7 @@ is what it holds:
 | answers a second to all such addresses | 500, 1000 at once | a flood of forged addresses gets no more Challenges than that |
 | such addresses told apart | 4096, each for 10 s | past it the line above alone holds |
 | playlists | 8 files of 128 KB | one a title |
+| requests for the live counts | 10 at once, then one every 10 s, from one address; 20 a second, 100 at once, in all | the dashboard asks once a minute; each answer is the last sample, already made |
 
 A packet from an address that has not joined, or without its copy's token,
 counts against that address and never against a copy, so nobody slows a
@@ -174,6 +216,10 @@ player down by sending in its name. What a limit drops gets no answer.
 The relay forwards the game's traffic, a few kilobytes a second per player in
 a match, so a small virtual server carries several matches. Each packet
 travels player, relay, player: a relay close to its players keeps the lag low.
+
+An answer of the live counts is about 600 bytes of JSON, some 1.5 KB with
+HTTP and TLS: a page that asks once a minute all day costs 2 MB a day, and a
+hundred such pages open all month some 7 GB.
 
 ## Playlists
 

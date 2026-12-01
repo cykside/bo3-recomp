@@ -1,0 +1,37 @@
+# Discord messages about the public relay from its live counts (relay/notify/relay_notify.py): the daily summary and
+# milestones; nothing of any one player. Started by mw3-relay-notify.timer. The webhook is in
+# /etc/mw3-relay/notify.env (DISCORD_RELAY_WEBHOOK=...), mode 0600 root, never in git.
+[Unit]
+Description=mw3-relay Discord notifications (daily summary, milestones)
+After=network-online.target mw2-relay.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/mw3-relay/notify.env
+ExecStart=/usr/bin/python3 /usr/local/lib/mw3-relay/relay_notify.py --stats http://127.0.0.1:3077/stats
+DynamicUser=yes
+StateDirectory=mw3-relay-notify
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+MemoryMax=64M
+TimeoutStartSec=60

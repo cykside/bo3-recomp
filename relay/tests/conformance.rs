@@ -720,6 +720,7 @@ fn refuses_bad_options() {
     assert_eq!(run(&["--port", "70000"]), 2);
     assert_eq!(run(&["--max", "0"]), 2);
     assert_eq!(run(&["--what", "1"]), 2);
+    assert_eq!(run(&["--stats-every", "0"]), 2);
     assert_eq!(run(&["--password", &"x".repeat(64)]), 1);
     assert_eq!(run(&["--playlists", "/nowhere/at/all"]), 1);
 }
@@ -742,6 +743,54 @@ fn the_status_page_is_json() {
     assert_eq!(status["sessions"][0]["openPublic"], 8);
     assert_eq!(status["sessions"][0]["attributes"]["0x1000001a"], 8);
     let _: SocketAddr = status["copies"][0]["address"].as_str().unwrap().parse().unwrap();
+}
+
+/// The public counts as the server in front asks for them: copies and listings
+/// counted by game, a title that is no released game in the total alone, no
+/// id or address anywhere, the site alone allowed to read them from a script.
+#[test]
+fn the_live_counts_say_how_many_and_nothing_else() {
+    // A port of the same range as Relay::start's, so no other relay of these tests has it.
+    let stats = 20000 + (std::process::id() % 240) as u16 * 50 + NEXT_PORT.fetch_add(2, Ordering::Relaxed);
+    let relay = Relay::start(&["--stats-port", &stats.to_string(), "--stats-every", "1"]);
+    let mut host = Client::join_as(&relay, MW3);
+    let _player = Client::join_as(&relay, MW3);
+    let _probe = Client::join_as(&relay, (0xFFFFFFFF, 0));
+    host.advert(0xA1, 8, &NUMBERS, 5);
+    host.caught_up();
+    let ask = |request: &str| {
+        let mut stream = TcpStream::connect(("127.0.0.1", stats)).unwrap();
+        stream.write_all(request.as_bytes()).unwrap();
+        let mut text = String::new();
+        stream.read_to_string(&mut text).unwrap();
+        text
+    };
+    let get = "GET /stats HTTP/1.1\r\nHost: mw3.yassin.app\r\nX-Forwarded-For: 203.0.113.9\r\n\r\n";
+    let end = Instant::now() + Duration::from_secs(5);
+    let (head, page) = loop {
+        let text = ask(get);
+        let (head, body) = text.split_once("\r\n\r\n").unwrap();
+        let page: serde_json::Value = serde_json::from_str(body).unwrap();
+        if page["total"]["players"] == 3 {
+            break (head.to_string(), page);
+        }
+        assert!(Instant::now() < end, "the counts were not sampled again: {page}");
+        thread::sleep(Duration::from_millis(300));
+    };
+    assert!(head.starts_with("HTTP/1.1 200 OK\r\n"), "{head}");
+    assert!(head.contains("\r\nAccess-Control-Allow-Origin: https://yassin.app\r\n"), "{head}");
+    assert!(head.contains("\r\nCache-Control: public, max-age=30\r\n"), "{head}");
+    assert_eq!(page["games"][0]["game"], "mw3");
+    assert_eq!(page["games"][0]["players"], 2);
+    assert_eq!(page["games"][0]["lobbies"], 1);
+    assert_eq!(page["games"][0]["peakToday"], 2);
+    assert_eq!(page["games"][1]["players"], 0);
+    let text = page.to_string();
+    for secret in [format!("{:012x}", host.id), "127.0.0.1".to_string(), "203.0.113.9".to_string(), "ffffffff".to_string()] {
+        assert!(!text.contains(&secret), "the page says {secret}: {text}");
+    }
+    assert!(ask("POST /stats HTTP/1.1\r\nContent-Length: 0\r\n\r\n").starts_with("HTTP/1.1 405"));
+    assert!(ask("GET / HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 404"));
 }
 
 fn status_of(relay: &Relay) -> serde_json::Value {

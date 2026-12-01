@@ -17,14 +17,11 @@
 //! where each request came from in X-Forwarded-For. Nothing here may panic: the
 //! relay is built to abort on one, and the players' matches would go with it.
 
-use crate::limits::{Bucket, Rate};
+use crate::limits::{Addresses, Bucket, Rate};
 use crate::log::log;
 use rusqlite::Connection;
 use serde_json::{Map, Value};
-use siphasher::sip::SipHasher13;
-use std::collections::HashMap;
 use std::fmt::Write as _;
-use std::hash::Hasher;
 use std::io::{Read, Write};
 use std::net::{IpAddr, Shutdown, TcpListener, TcpStream};
 use std::time::{Duration, Instant};
@@ -34,7 +31,7 @@ pub const LARGEST_REPORT: usize = 2048;
 /// The most bytes of a request's line and headers.
 const LARGEST_HEAD: usize = 8192;
 /// How long a client has to send its request and to take the answer.
-const PATIENCE: Duration = Duration::from_secs(3);
+pub const PATIENCE: Duration = Duration::from_secs(3);
 /// Reports from one address: four at once, then six an hour. A session is a
 /// report, and a household behind one router plays a few an evening.
 const FROM_ONE: Rate = Rate { a_second: 6.0 / 3600.0, at_once: 4.0 };
@@ -175,6 +172,17 @@ pub struct Request {
     pub body: Vec<u8>,
 }
 
+impl Request {
+    /// Who asked. The server in front is on this host; a request that comes
+    /// from anywhere else is counted under where it came from itself.
+    pub fn sender(&self, peer: IpAddr) -> String {
+        match &self.forwarded {
+            Some(forwarded) if peer.is_loopback() => forwarded.clone(),
+            _ => peer.to_string(),
+        }
+    }
+}
+
 pub struct Answer {
     pub status: u16,
     pub kind: &'static str,
@@ -182,11 +190,11 @@ pub struct Answer {
 }
 
 impl Answer {
-    fn json(status: u16, body: impl Into<String>) -> Answer {
+    pub fn json(status: u16, body: impl Into<String>) -> Answer {
         Answer { status, kind: "application/json", body: body.into() }
     }
 
-    fn refusal(status: u16, why: &str) -> Answer {
+    pub fn refusal(status: u16, why: &str) -> Answer {
         Answer::json(status, serde_json::json!({ "error": why }).to_string())
     }
 }
@@ -195,9 +203,8 @@ pub struct Perf {
     file: Connection,
     rows: i64,
     swept: i64,
-    key: (u64, u64),
     all: Bucket,
-    addresses: HashMap<u64, Bucket>,
+    addresses: Addresses,
     summary: Option<(Instant, String)>,
 }
 
@@ -207,17 +214,12 @@ impl Perf {
         let wrong = |error: rusqlite::Error| format!("cannot use {path}: {error}");
         let file = Connection::open(path).map_err(wrong)?;
         file.execute_batch(TABLE).map_err(wrong)?;
-        let mut key = [0u8; 16];
-        getrandom::fill(&mut key).map_err(|error| format!("no random numbers: {error}"))?;
-        let (first, second) = key.split_at(8);
-        let number = |half: &[u8]| half.iter().fold(0u64, |held, byte| held << 8 | u64::from(*byte));
         let mut perf = Perf {
             file,
             rows: 0,
             swept: i64::MIN,
-            key: (number(first), number(second)),
             all: Bucket::full(FROM_ALL, now),
-            addresses: HashMap::new(),
+            addresses: Addresses::new(FROM_ONE, MOST_ADDRESSES)?,
             summary: None,
         };
         perf.sweep(day).map_err(wrong)?;
@@ -239,32 +241,13 @@ impl Perf {
         Ok(())
     }
 
-    /// True when a report from this address may be taken now. The address
-    /// itself is not kept, only a number made of it with this run's key.
+    /// True when a report from this address may be taken now.
     fn lets(&mut self, address: &str, now: Instant) -> bool {
-        let mut hasher = SipHasher13::new_with_keys(self.key.0, self.key.1);
-        hasher.write(address.as_bytes());
-        let number = hasher.finish();
-        if !self.addresses.contains_key(&number) && self.addresses.len() >= MOST_ADDRESSES {
-            // Those that have not sent for an hour hold a full bucket again,
-            // and are forgotten: they would start with one anyway.
-            let full_after = Duration::from_secs_f64(FROM_ONE.at_once / FROM_ONE.a_second);
-            self.addresses.retain(|_, bucket| !bucket.quiet_for(full_after, now));
-            if self.addresses.len() >= MOST_ADDRESSES {
-                return false;
-            }
-        }
-        let bucket = self.addresses.entry(number).or_insert_with(|| Bucket::full(FROM_ONE, now));
-        bucket.take(FROM_ONE, 1.0, now) && self.all.take(FROM_ALL, 1.0, now)
+        self.addresses.lets(address, now) && self.all.take(FROM_ALL, 1.0, now)
     }
 
     fn take(&mut self, request: &Request, peer: IpAddr, now: Instant, day: i64) -> Answer {
-        // The server in front is on this host; a request that comes from
-        // anywhere else is counted under where it came from itself.
-        let address = match &request.forwarded {
-            Some(forwarded) if peer.is_loopback() => forwarded.clone(),
-            _ => peer.to_string(),
-        };
+        let address = request.sender(peer);
         if !self.lets(&address, now) {
             return Answer::refusal(429, "too many reports from this address; try again in an hour");
         }
@@ -418,7 +401,7 @@ fn page(summary: &str) -> String {
 }
 
 /// A request off the socket, or the answer to one that cannot be read.
-fn heard(client: &mut TcpStream) -> Result<Request, Answer> {
+pub fn heard(client: &mut TcpStream) -> Result<Request, Answer> {
     let unreadable = || Answer::refusal(400, "not a request");
     let mut held = Vec::with_capacity(1024);
     let mut block = [0u8; 1024];
@@ -464,7 +447,11 @@ fn heard(client: &mut TcpStream) -> Result<Request, Answer> {
     Ok(Request { method, path, forwarded, body })
 }
 
-fn said(client: &mut TcpStream, answer: &Answer) {
+/// What every answer about the reports says besides its type and length.
+const HEADERS: &str = "Cache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\n";
+
+/// Says `answer` with `headers` (lines ending in CRLF) and closes the connection.
+pub fn said(client: &mut TcpStream, answer: &Answer, headers: &str) {
     let reason = match answer.status {
         200 => "OK",
         400 => "Bad Request",
@@ -476,8 +463,7 @@ fn said(client: &mut TcpStream, answer: &Answer) {
         _ => "Service Unavailable",
     };
     let head = format!(
-        "HTTP/1.1 {} {reason}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\n\
-         X-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\n\
+        "HTTP/1.1 {} {reason}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{headers}X-Content-Type-Options: nosniff\r\n\
          Connection: close\r\n\r\n",
         answer.status,
         answer.kind,
@@ -504,7 +490,7 @@ pub fn serve(listening: TcpListener, mut perf: Perf) {
             Ok(request) => perf.answer(&request, peer.ip(), Instant::now(), today()),
             Err(answer) => answer,
         };
-        said(&mut client, &answer);
+        said(&mut client, &answer, HEADERS);
     }
 }
 
@@ -600,17 +586,6 @@ mod tests {
             assert_eq!(perf.answer(&post(&report(install, 60.0), &from), direct, now, 20000).status, 200);
         }
         assert_eq!(perf.answer(&post(&report(14, 60.0), "203.0.113.99"), direct, now, 20000).status, 429);
-    }
-
-    #[test]
-    fn a_full_table_of_addresses_refuses_new_ones_and_forgets_the_quiet() {
-        let (mut perf, now) = perf();
-        for address in 0..MOST_ADDRESSES as u64 {
-            perf.addresses.insert(address, Bucket::full(FROM_ONE, now));
-        }
-        assert!(!perf.lets("one more", now));
-        assert!(perf.lets("one more", now + Duration::from_secs(3600)));
-        assert_eq!(perf.addresses.len(), 1);
     }
 
     #[test]

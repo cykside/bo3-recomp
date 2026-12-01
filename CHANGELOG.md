@@ -4,6 +4,14 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **The relay's live counts and Discord messages.** `--stats-port` answers
+  `GET /stats` with, for each released game, the players connected, the
+  sessions listed and the most at once today and yesterday, sampled every
+  30 s and nothing else: no id, address or name (`relay/src/stats.rs`; the
+  per-address limit the reports used is shared, `limits.rs`). For
+  yassin.app/ports' Live players. `relay/notify/relay_notify.py` posts the
+  daily peaks and first-time milestones to a Discord webhook
+  ([docs/relay.md](docs/relay.md)).
 - **A game without one of its files no longer starts itself for ever.** A
   title that ends on an error, is started again and ends on the same error
   within three minutes is said to have a dirty disc, with the last fastfile
