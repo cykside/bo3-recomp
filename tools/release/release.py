@@ -176,17 +176,23 @@ BOT_SECONDS = 300  # for one game's cases
 DISCORD_NAMES = {"mw3": "MW3", "mw2": "MW2", "cod4": "CoD4", "aw": "AW"}
 # The game folders and generated code of the games unreleased.json names, which no mirror has, its own included.
 TITLE_DATA = ([], [])
+# The mirrors whose history is one commit for each sync (a mirror's "squashed" in unreleased.json): their game's
+# bring-up history is not public, only the trees synced (squash).
+SQUASHED = set()
 
 
 def mirror_titles(spec):
     """The games unreleased.json gives a mirror of their own (its "titles" with a "mirror"): added to GAMES,
-    DISCORD_NAMES and TITLE_DATA. The mirrors have no unreleased.json, so their copy knows the released games only."""
+    DISCORD_NAMES, TITLE_DATA and SQUASHED. The mirrors have no unreleased.json, so their copy knows the released
+    games only."""
     for title, entry in spec.get("titles", {}).items():
         mirror = entry.get("mirror")
         if mirror:
             GAMES[title] = (mirror["clone"], mirror["readme"], mirror["workflow"], mirror["package"],
                             tuple(mirror["libraries"]))
             DISCORD_NAMES[title] = mirror["discord"]
+            if mirror.get("squashed"):
+                SQUASHED.add(title)
         TITLE_DATA[0].extend(entry.get("data", {}).get("paths", []))
         TITLE_DATA[1].extend(entry.get("data", {}).get("globs", []))
 
@@ -529,6 +535,24 @@ def on_published(clone, public):
     return tip, reworded
 
 
+def squash(clone, public):
+    """refilter as one commit (a mirror in SQUASHED): its tree on the public main `public`, with refilter's last
+    message, author and committer; with no main (a first push, or a private mirror replaced) a commit of its own,
+    "Initial commit". Returns that commit, or `public` itself when its tree is refilter's: nothing to push."""
+    tree = run("git", "rev-parse", "refilter^{tree}", cwd=clone)
+    if public and run("git", "rev-parse", f"{public}^{{tree}}", cwd=clone) == tree:
+        return public
+    fields = subprocess.run(["git", "log", "-1", "--date=raw", "--format=%an%x00%ae%x00%ad%x00%cn%x00%ce%x00%cd%x00%B",
+                             "refilter"], cwd=clone, capture_output=True, check=True).stdout.split(b"\0", 6)
+    names = ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_AUTHOR_DATE", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL",
+             "GIT_COMMITTER_DATE")
+    environment = {**os.environ, **{name: value.decode("utf-8") for name, value in zip(names, fields)}}
+    message = fields[6].rstrip(b"\n") + b"\n" if public else b"Initial commit\n"
+    parents = ["-p", public] if public else []
+    return subprocess.run(["git", "commit-tree", tree, *parents], cwd=clone, input=message, env=environment,
+                          capture_output=True, check=True).stdout.decode().strip()
+
+
 class Release:
     def __init__(self, args):
         work = args.work or os.environ.get("RELEASE_WORK")
@@ -683,7 +707,12 @@ class Release:
                 self.own_files(clone, game, readme=False)
                 extra = tuple(RECOMPS.values())
             since = public
-            if public and subprocess.run(["git", "merge-base", "--is-ancestor", public, "refilter"], cwd=clone).returncode:
+            if game in SQUASHED:
+                # One commit for each sync: what the filter made is checked whole, and only its tree is pushed.
+                since = None
+                if public and replace:
+                    replaced.append(game)
+            elif public and subprocess.run(["git", "merge-base", "--is-ancestor", public, "refilter"], cwd=clone).returncode:
                 kept = on_published(clone, public)
                 if kept:
                     run("git", "checkout", "-q", "-B", "refilter", kept[0], cwd=clone)
@@ -695,7 +724,6 @@ class Release:
                 else:
                     replaced.append(game)
                     since = None
-            new = run("git", "rev-parse", "refilter", cwd=clone)
             run(sys.executable, "tools/check_no_game_files.py", cwd=clone)
             bad, largest = self.history_problems(clone, extra)
             if bad:
@@ -703,9 +731,18 @@ class Release:
             bad = unreleased_problems(clone, mirror_hidden, since)
             if bad:
                 raise Refused(f"{game}: of a game that is not released, in the filtered history: {bad[:20]}")
-            added = run("git", "rev-list", "--count", f"{since}..refilter" if since else "refilter", cwd=clone)
+            if game in SQUASHED:
+                run("git", "checkout", "-q", "-B", "refilter",
+                    squash(clone, "" if game in replaced else public), cwd=clone)
+                added = run("git", "rev-list", "--count", "refilter" if game in replaced or not public
+                            else f"{public}..refilter", cwd=clone)
+            else:
+                added = run("git", "rev-list", "--count", f"{since}..refilter" if since else "refilter", cwd=clone)
+            new = run("git", "rev-parse", "refilter", cwd=clone)
             how = ("replaces it (a private repository)" if game in replaced else "fast-forward") if public else \
                 "first push"
+            if game in SQUASHED:
+                how += ", squashed"
             print(f"{game}: {public[:9] or 'no main'} -> {new[:9]}, {added} commits, {how}, no game files, "
                   f"largest blob {largest >> 10} KB")
             mirrors[game] = new

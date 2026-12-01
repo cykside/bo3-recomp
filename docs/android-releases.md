@@ -90,12 +90,18 @@ released only when named, as in `--games bo3`. `sync` filters its mirror on
 its own, checks it as the others and pushes its first main; `sync --replace`
 rewrites the main of a private mirror that the filtered branch does not
 descend from (a repository pushed by hand before, or a rebased branch) and
-is refused for a public one. Its first tag is v0.1.0 when it has published
-nothing; gate 4 has no published statements to compare with, and gate 6 (the
-update) is not run, since no player has an older version. When the owner
+is refused for a public one. A mirror marked `"squashed": true` (a game
+whose bring-up history named this PC's folders or the owner's discs) has no
+history of the private branch: the filtered branch is checked whole as
+any other, and only its tree is pushed, as one commit on main with the
+private tip's message (`squash` in `release.py`); `--replace` makes that
+commit the first, `Initial commit`, with nothing before it. Its first tag is
+v0.1.0 when it has published nothing; gate 4 has no published statements to
+compare with, and gate 6 (the update) is not run, since no player has an
+older version. When the owner
 releases it, the repository is made public, its entry moves from
-`unreleased.json` to `GAMES` in `release.py`, and the marks that name it are
-then in every mirror.
+`unreleased.json` to `GAMES` in `release.py` (a squashed one's name into
+`SQUASHED`), and the marks that name it are then in every mirror.
 
 The gates. All of them pass or nothing is published:
 

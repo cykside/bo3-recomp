@@ -363,8 +363,8 @@ class FilteredHistoryTest(unittest.TestCase):
         self.assertEqual(release.unreleased_problems(folder, {}), [])
 
 
-class OnPublishedTest(unittest.TestCase):
-    """on_published: a filter that gives a pushed commit another message goes on from main as it was pushed."""
+class SmallHistory(unittest.TestCase):
+    """A repository of its own with a branch refilter, its commits all made at one time."""
 
     def setUp(self):
         self.folder = temporary("published-")
@@ -382,6 +382,10 @@ class OnPublishedTest(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-q", "-m", message)
         return self.git("rev-parse", "HEAD")
+
+
+class OnPublishedTest(SmallHistory):
+    """on_published: a filter that gives a pushed commit another message goes on from main as it was pushed."""
 
     def test_main_is_kept_and_what_follows_is_laid_on_it(self):
         first = self.commit("a", "first")
@@ -406,6 +410,35 @@ class OnPublishedTest(unittest.TestCase):
         main = self.commit("other", "second")
         self.git("checkout", "-q", "refilter")
         self.assertIsNone(release.on_published(self.folder, main))
+
+
+class SquashTest(SmallHistory):
+    """squash: a mirror in SQUASHED gets refilter's tree as one commit, never refilter's history."""
+
+    def test_a_first_push_is_one_commit_of_its_own(self):
+        self.commit("a", "names a private path")
+        self.commit("b", "the tip")
+        root = release.squash(self.folder, "")
+        self.assertEqual(self.git("rev-list", "--count", root), "1")
+        self.assertEqual(self.git("log", "-1", "--format=%B", root), "Initial commit")
+        who = "--format=%an %ae %ad %cn %ce %cd"
+        self.assertEqual(self.git("log", "-1", who, root), self.git("log", "-1", who, "refilter"))
+        self.assertEqual(self.git("rev-parse", f"{root}^{{tree}}"), self.git("rev-parse", "refilter^{tree}"))
+
+    def test_a_sync_is_one_commit_on_main_with_the_tips_message(self):
+        self.commit("a", "first")
+        main = release.squash(self.folder, "")
+        self.commit("b", "second")
+        self.commit("c", "third")
+        tip = release.squash(self.folder, main)
+        self.assertEqual(self.git("rev-list", "--parents", "-n", "1", tip).split(), [tip, main])
+        self.assertEqual(self.git("log", "-1", "--format=%B", tip), "third")
+        self.assertEqual(self.git("rev-parse", f"{tip}^{{tree}}"), self.git("rev-parse", "refilter^{tree}"))
+
+    def test_the_same_tree_is_nothing_to_push(self):
+        self.commit("a", "first")
+        main = release.squash(self.folder, "")
+        self.assertEqual(release.squash(self.folder, main), main)
 
 
 if __name__ == "__main__":
