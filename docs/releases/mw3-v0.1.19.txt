@@ -1,0 +1,17 @@
+Modern Warfare 3 for Android v0.1.19
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Setup no longer stops after "Allow from this source": when you allow the app in Settings, it asks to install the build tools again by itself.
+- Bots no longer get stuck inside walls after a jump.
+- Small Mali graphics chips (like the Mali-G57): a new Small graphics chip mode (Auto by default) and 20/25 FPS limits; Black Tuesday went from about 8 to 24 FPS on a Mali-G57 phone.
+- The performance readout no longer shows stray quotation marks in 11 languages.
+
+Known issues
+- Adreno 8xx and gyro aiming haven't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- Map packs are experimental; on Parish, buildings can be missing just after a respawn.
+- Multiplayer over the internet needs a relay server; see the README.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.

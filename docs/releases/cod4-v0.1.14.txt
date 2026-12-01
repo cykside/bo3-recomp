@@ -1,0 +1,18 @@
+Call of Duty 4: Modern Warfare for Android v0.1.14
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Setup no longer stops after "Allow from this source": when you allow the app in Settings, it asks to install the build tools again by itself.
+- Bots no longer get stuck inside walls after a jump.
+- Small Mali graphics chips (like the Mali-G57): a new Small graphics chip mode (Auto by default) and 20/25 FPS limits; The Bog went from about 13 to 29 FPS on a Mali-G57 phone, and its first visit no longer freezes there.
+- The performance readout no longer shows stray quotation marks in 11 languages.
+
+Known issues
+- Adreno 8xx and gyro aiming haven't been tried on a device yet.
+- Some Snapdragon 8 Gen 2 phones were reported showing a garbled picture; not reproduced yet.
+- On small Mali chips, black specks can show along The Bog's horizon.
+- Map packs are experimental.
+- Multiplayer over the internet needs a relay server; see the README.
+
+Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
