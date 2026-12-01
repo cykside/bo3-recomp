@@ -120,6 +120,14 @@ add_executable(surface-transform-test
 target_include_directories(surface-transform-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME surface-transform COMMAND surface-transform-test)
 
+# ---- which record of the display the presenter follows ----------------------
+# runtime/gpu/vulkan/present_clock.h: never VK_KHR_present_wait under Android's
+# loader, whose swapchain the driver does not know (Mali SIGBUS, C0099).
+add_executable(present-clock-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/present_clock_test.cpp")
+target_include_directories(present-clock-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME present-clock COMMAND present-clock-test)
+
 # ---- what the driver self-test asks of a driver -----------------------------
 # Its pixel shaders (runtime/gpu/vulkan/selftest.cpp): each the texture
 # indexing of one form the renderer's own take, nothing more.
