@@ -227,6 +227,11 @@ namespace
         std::atomic<int64_t> guestPeriodAt{ 0 };
         // The blank the last frame was handed over at (PresentsAtBlank).
         uint64_t lastBlank = 0;
+        // Where a frame's later blanks are waited out (HoldsByWaiting): how
+        // many the frame on screen still has, and the blank it was handed
+        // over at.
+        uint32_t waitBlanks = 0;
+        uint64_t shownAtBlank = 0;
     };
 
     Presenter g;
@@ -1250,6 +1255,33 @@ namespace
                  " (MW2_PRESENT_AT_BLANK)");
         return on && frame_rate::Mode() == frame_rate::kByDisplay && g.periodNs > 0;
     }
+
+    // MW2_HOLD_COPIES=0|1: under the console's pacing at half rate and
+    // slower, a frame stays on screen for two blanks and more. 1: it is
+    // copied into a swapchain image and presented again at each of them, and
+    // the swapchain's queue counts the blanks. 0: it is presented once, and
+    // the next frame is not handed over before as many blanks have been
+    // announced as the frame is due (android::blank): the copy is a pass
+    // over every pixel of the window's image. Unset, it is 1. On a K56
+    // (Mali-G57, one shader core) 0 ran 6-16% more frames and showed them
+    // up to 22 ms later after they were finished: the renderer ran a frame
+    // further ahead of the screen, and the chip, never idle, took less time
+    // a frame. Holding the renderer back to where the full queue had held
+    // it (counting the frame taken only once its blanks and its copy were
+    // done) gave the frames back as well, so the faster answer to the
+    // player is the default.
+    bool HoldsByWaiting()
+    {
+        static const bool on = [] {
+            const bool waits = env::Text("MW2_HOLD_COPIES") && !env::Flag("MW2_HOLD_COPIES") &&
+                               android::blank::Start();
+            if (waits)
+                LOGI("vulkan: a frame shown for two blanks and more is presented once and the blanks counted"
+                     " (MW2_HOLD_COPIES=0)");
+            return waits;
+        }();
+        return on && g.periodNs > 0;
+    }
 #endif
 
     void DrawOneFrame(bool idle)
@@ -1274,6 +1306,26 @@ namespace
         // fills. Two periods at most: an app out of sight is announced none.
         if (PresentsAtBlank())
             g.lastBlank = android::blank::WaitPast(g.lastBlank, int64_t(2.0 * g.periodNs));
+#endif
+#ifdef MW2_ANDROID
+        // The frame on screen has its blanks (HoldsByWaiting): this one
+        // waits for them, an app out of sight for no longer than they take,
+        // and for the chip to have finished that frame's copy. The
+        // swapchain's queue, full of a frame's second copy, was what kept
+        // the renderer from running frames ahead of the screen; without it
+        // a chip that is behind had three frames waiting and a frame
+        // reached the screen 150 ms after it was finished instead of 87
+        // (Advanced Warfare on a K56).
+        if (!idle && g.waitBlanks)
+        {
+            Stage("waiting out the blanks of the frame on screen");
+            g.lastBlank = android::blank::WaitPast(g.shownAtBlank + g.waitBlanks,
+                                                   int64_t((g.waitBlanks + 1.0) * g.periodNs));
+            g.waitBlanks = 0;
+            Stage("waiting for the copy of the frame on screen");
+            vkWaitForFences(g.device, 1, &g.frames[(g.frameIndex + kFramesInFlight - 1) % kFramesInFlight].inFlight,
+                            VK_TRUE, 250'000'000ull);
+        }
 #endif
 
         // FIFO: this is where the window waits for the display, with the
@@ -1322,8 +1374,18 @@ namespace
                     g.frameQueue.pop_front();
                     if (frame_rate::ConsoleBlanks() >= 2)
                     {
-                        g.held = shown;
-                        g.holdsLeft = frame_rate::BlanksAFrame() - 1;
+#ifdef MW2_ANDROID
+                        if (HoldsByWaiting())
+                        {
+                            g.waitBlanks = frame_rate::BlanksAFrame() - 1;
+                            g.shownAtBlank = android::blank::WaitPast(0, 0);
+                        }
+                        else
+#endif
+                        {
+                            g.held = shown;
+                            g.holdsLeft = frame_rate::BlanksAFrame() - 1;
+                        }
                     }
                 }
             }

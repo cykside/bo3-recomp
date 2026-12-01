@@ -918,6 +918,11 @@ namespace
         info.minLod = float((key >> 17) & 15);
         info.maxLod = gpu::TextureFilter((key >> 4) & 3) == gpu::TextureFilter::BaseMap
                         ? info.minLod + 0.25f : VK_LOD_CLAMP_NONE;
+        // MW2_MIP_BIAS=<levels>: every texture is sampled that many levels
+        // coarser than its derivatives ask (a measurement: what a frame's
+        // time owes to the texels fetched).
+        static const float bias = float(env::Real("MW2_MIP_BIAS"));
+        info.mipLodBias = bias;
         // 1:1 is no anisotropy; 2:1 and up double each step. Only a sample
         // whose LOD comes from derivatives filters along them, which is the
         // hardware's rule too.
