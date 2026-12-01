@@ -121,10 +121,10 @@ with what they were measured against.
 | `flicker` | the whole frame's brightness steps 5 levels or more away from both neighbours for one frame, every region with it (the tenth that stepped least by 0.4 of the middle one's step) | Advanced Warfare's gamma fault: 13.4 levels on each of 33 flashes, the least region 0.56 to 0.79 of the middle; with Brightness four steps down 0.4 levels; the largest clean step 2.4; a weapon's flash, sparks and explosions step 6 to 40 levels with the least region at 0.00 to 0.25 |
 | `local-flicker` | where the scenario is calm, a patch at least 20 screen pixels thick and 0.4% of the frame (more in a turn: +12% of the share of the picture that is moving, measured between the two neighbours and against the frame before, whichever is larger) differs from both neighbours for one frame and is in neither of them at another place, and is not an upright band (at most 0.25 of the width, from the top of what is seen down 0.7 of the height or more, with 0.2 of the picture moving: a post passed too close to be in a neighbouring frame); once in a run | the sun shadow's wedge 3 to 29% of the frame; lit patches through a doorway 0.8 to 0.9%; Dome's shadow lost for a frame in a turn 8.0% with 43% moving; Rust with half its draws missing for a frame 7.5%; clean play standing still at most 0.14%; a beam crossing a dark shed in a jump at 120 Hz 2.6% with 20% moving |
 | `blocks` | eight or more squares of one size (26 to 38 px a side, as wide as high to within 3 px, the middle one filling 0.86 of the box round it) stand in rows and columns on one lattice, in three frames | the lattices of Call of Duty 4's Bog, Modern Warfare 3's Dome and Modern Warfare 2's S.S.D.D. on the phone's own driver: 9 to 59 blocks 30 to 36 px a side, regularity 0.94 to 1.00, filling 0.87 to 1.00 of their boxes (Dome's 0.86 or more in 436 of 477 frames); clean play at most 5 alike and not in rows; Solar's honeycomb wall and a grille's slots stand in rows and are 46 by 42 and 26 by 18, and the honeycomb from further off and a rack of pipes are a block's size and round, filling 0.81 to 0.85; a perforated screen on Riot, Rust's wire fence and Dome's window grilles are square and in rows, 16 to 22 px |
-| `black`, `white`, `uniform` | in play, 97% of the frame is black, or 60% white or nothing in it darker than level 150, or its spread is under 3 levels, for five seconds | a level's own fades are under five seconds (Black Tuesday's: four) |
+| `black`, `white`, `uniform` | in play, 97% of the frame is black, or 60% white or nothing in it darker than level 150, or its spread is under 3 levels, for five seconds; black that lies wholly between 2 s before and 15 s after a level came into play (each `in play at` of the log) is that level's opening fade and only a `note` | a level's own fades are under five seconds (Black Tuesday's: four); Black Ops III's Shadows of Evil opens on 5.4 s of black from 1.0 s before its `in play at` |
 | `missing` | where the scenario is calm, four or more neighbouring regions (of 16 by 9) go from textured to one flat colour between two frames while no more than a fifth of the rest of the picture changes and no region beside them was that colour without texture the frame before, twice in a run; a single column of them all one colour (to 8 levels) does not count | the wedge does, with a tenth of the rest changing; a walk up to a dark wall goes flat with 0.45 to 0.58 of the rest changing; a bare wall sliding in as an edge slides out in a turn is the colour of the region beside it to 1 to 4 levels; a pillar strafed past close by fills one column of five or six regions with its one colour, 0 to 4 levels apart |
-| `frozen` | in play, the picture does not change for two seconds while the log says frames were made | |
-| `stall` | the log has a `STALL` (a second or more without a world frame) in play | Call of Duty 4's first visit to The Bog: 9.9 s |
+| `frozen` | in play, the picture does not change for two seconds while the log says frames were made; a `note` when the still picture is black in a level's opening fade (above), or comes after a Black Ops III zombies game ended (below) | |
+| `stall` | the log has a `STALL` (a second or more without a world frame) in play; a `note` after a Black Ops III zombies game ended | Call of Duty 4's first visit to The Bog: 9.9 s |
 | `unfinished` | the log has no closing report: the game stopped or was killed | |
 | `pacing` | after the first 30 seconds of play, more than 5% of the seconds have under half the frames the run is held to or a frame of 250 ms | |
 | `pop-in` | after the first 30 seconds of play, the renderer still stops to read new textures in more than half the seconds | a fresh install reads them in about a tenth |
@@ -133,6 +133,16 @@ with what they were measured against.
 `first-visit` (slow seconds in the first 30 of play) and `pop-in` below its
 limit are said and do not fail: a fresh install compiles and reads what it
 has never seen.
+
+**Black Ops III's zombies end by design.** A scripted player who only walks
+goes down, and alone that ends the game: the Game Over screen stands over a
+still picture, then come the After Action Report and the lobby, which draw no
+world. The log says when: the first `dw: kept stats_zm` line in play (after an
+`in play at`, outside a stall) is the title keeping the player's zombies stats
+as the game ends (`GameLog.game_over_at`; in four runs on the Thor it came 0.6
+to 3.4 s after the picture turned red, before the Game Over screen). From then a
+`frozen` picture and a `stall` are notes; everything before, and every other
+check after, is judged as before.
 
 What is left out, and why:
 

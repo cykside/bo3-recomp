@@ -89,6 +89,14 @@ class Thresholds:
     # fades for four) is before the scenario's play; in play five seconds
     # of nothing is a fault.
     blank_seconds: float = 5.0
+    # ...but for a level's opening fade from black, counted from the log's
+    # "in play at" of that level: Shadows of Evil opens on 5.4 s of black that
+    # begins 1.0 s before the log's line (the recording's clock and the
+    # loading screen's last frames) and is over 4.4 s after it (Thor, 1 Dec
+    # 2026). Black wholly inside this stretch is said, not failed; black that
+    # starts later, or is still there at its end, is a fault.
+    fade_in_lead: float = 2.0
+    fade_in_seconds: float = 15.0
     # Missing geometry: regions that had texture (a spread of 6 levels or
     # more inside the region) and from one frame to the next are one flat
     # colour (under 0.8: the encoder leaves 0.2 to 0.5 on a flat field),
@@ -270,6 +278,17 @@ def blocks(m, context, t):
     return findings
 
 
+def _opening_fade(context, t, start, end):
+    """The second a level came into play at, when the stretch from `start` to `end` (seconds of the run) lies in
+    its opening fade from black (Thresholds.fade_in_seconds); else None."""
+    if context.log is None:
+        return None
+    for began in context.log.plays_from:
+        if began - t.fade_in_lead <= start and end <= began + t.fade_in_seconds:
+            return began
+    return None
+
+
 def blank(m, context, t):
     """Black, white-washed and one-colour pictures that stay, in play."""
     findings = []
@@ -282,10 +301,19 @@ def blank(m, context, t):
     for check, flags, text in kinds:
         for first, last in _runs(flags & play):
             length = m.seconds[last] - m.seconds[first]
-            if length >= t.blank_seconds:
-                findings.append(Finding(check, FAIL, context.run_seconds(m.seconds[first]),
-                                        f"{text} for {length:.1f} s in play", frame=(first + last) // 2,
-                                        until=context.run_seconds(m.seconds[last]), count=last - first + 1))
+            if length < t.blank_seconds:
+                continue
+            start, end = context.run_seconds(m.seconds[first]), context.run_seconds(m.seconds[last])
+            began = _opening_fade(context, t, start, end) if check == "black" else None
+            if began is None:
+                findings.append(Finding(check, FAIL, start, f"{text} for {length:.1f} s in play",
+                                        frame=(first + last) // 2, until=end, count=last - first + 1))
+            else:
+                when = f"{abs(start - began):.1f} s {'before' if start < began else 'after'}"
+                findings.append(Finding(check, NOTE, start,
+                                        f"{text} for {length:.1f} s from {when} the level came into play at "
+                                        f"{began:.1f} s: its opening fade from black, not judged",
+                                        frame=(first + last) // 2, until=end, count=last - first + 1))
     return findings
 
 
@@ -361,11 +389,27 @@ def frozen(m, context, t):
         seconds = range(int(start) + 1, int(start + length))
         judged = context.in_play(times[index]) and context.in_play(times[index + 1])
         if judged and seconds and all(made.get(second, 0) > 0 for second in seconds):
-            findings.append(Finding("frozen", FAIL, start,
-                                    f"the picture did not change for {length:.1f} s while the game made "
-                                    f"{sum(made[second] for second in seconds)} frames",
-                                    frame=int(row), until=start + length))
+            text = (f"the picture did not change for {length:.1f} s while the game made "
+                    f"{sum(made[second] for second in seconds)} frames")
+            # The black of a level's opening fade stands still too.
+            black = m.black[row] >= t.black_share and m.dark_spread[row] < t.black_flat
+            if black and _opening_fade(context, t, start, start + length) is not None:
+                findings.append(Finding("frozen", NOTE, start, f"{text}, black, in the level's opening fade: "
+                                        "not judged", frame=int(row), until=start + length))
+            elif _game_over(context.log, start):
+                findings.append(Finding("frozen", NOTE, start, f"{text}, {_game_over(context.log, start)}",
+                                        frame=int(row), until=start + length))
+            else:
+                findings.append(Finding("frozen", FAIL, start, text, frame=int(row), until=start + length))
     return findings
+
+
+def _game_over(log, seconds):
+    """What is said of a fault at this second of the run when it is after the zombies' game ended; else ''."""
+    if log is None or log.game_over_at is None or seconds < log.game_over_at:
+        return ""
+    return (f"after the zombies game ended at {log.game_over_at:.1f} s (the player went down): "
+            "the Game Over screen and what follows it, not judged")
 
 
 def from_log(log, t, expect_driver=None, exempt=(), by_hand=False):
@@ -394,7 +438,9 @@ def from_log(log, t, expect_driver=None, exempt=(), by_hand=False):
         if stall.over and stall.length < t.stall_seconds:
             continue
         length = f"{stall.length:.1f} s" if stall.over else "to the end of the log"
-        findings.append(Finding("stall", FAIL, stall.start, f"no world frame for {length}",
+        over = _game_over(log, stall.start)
+        findings.append(Finding("stall", NOTE if over else FAIL, stall.start,
+                                f"no world frame for {length}{', ' + over if over else ''}",
                                 until=stall.start + (stall.length or 0.0)))
     if not log.seconds:
         # A build older than MW2_REPORT_SECONDS says when play began and has no line a second.

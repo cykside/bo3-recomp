@@ -24,6 +24,11 @@ _DRIVER = re.compile(r"\] driver: (the system's (?:Vulkan|libvulkan\.so)|\S+ fro
 _GRAPHICS = re.compile(r"report: graphics (.*)")
 _DUMP = re.compile(r"renderer: wrote \S*frame_(\d+)\.pnm")
 _LINE_TIME = re.compile(r"\s*(\d+\.\d+) \[")
+# The lines that name the second of the run they were written in; report: second N is written after it.
+_SAID_AT = re.compile(r"(?:STUTTER \d+: .* lost|DISPLAY|STALL: over|in play) at ([\d.]+) s\b")
+# Black Ops III's zombies keep the player's stats with the lobby (runtime/online/demonware.cpp) when a
+# game ends: GameLog.game_over_at.
+_ZOMBIES_STATS = "dw: kept stats_zm for"
 
 
 @dataclass
@@ -55,6 +60,9 @@ class GameLog:
     stutters: list = field(default_factory=list)
     stalls: list = field(default_factory=list)
     in_play_at: float = None
+    # Every second of the run at which play began: the first level, and each one loaded after a stall
+    # (Black Ops III's zombies come into play twice, at the title's own lobby and at the level).
+    plays_from: list = field(default_factory=list)
     finished: bool = False
     run_seconds: float = None
     frames: int = 0
@@ -72,6 +80,13 @@ class GameLog:
     # (frame number, second of the run) of the pictures the game wrote itself that the log has a
     # line for. It has one for the first of a row of them and counts the rest ("(×64)").
     dumps: list = field(default_factory=list)
+    # Black Ops III's zombies: the second of the run at which the game in play ended, by the first line
+    # in play (after an "in play at" and outside a stall) that the title kept the player's zombies stats.
+    # A player who only walks goes down, and alone that ends the game: the Game Over screen stands over
+    # a still picture, then the After Action Report and the lobby. In four runs on the Thor (1 Dec 2026:
+    # Shadows of Evil, The Giant three times) the line came 0.6 to 3.4 s after the picture turned red (the
+    # player went down), before the Game Over screen; nothing in play wrote it earlier. None for the other titles.
+    game_over_at: float = None
 
     def dump_seconds(self, number):
         """The second of the run a picture with this frame number was written in, between the lines the log has."""
@@ -107,12 +122,20 @@ def parse(text):
         text = text[start:]
     log = GameLog()
     open_stall = None
+    heard = 0.0       # the latest second of the run a line has named
     for line in text.splitlines():
         log.lines += 1
+        found = _SAID_AT.search(line)
+        if found:
+            heard = max(heard, float(found.group(1)))
+        if _ZOMBIES_STATS in line and log.game_over_at is None and log.plays_from and open_stall is None:
+            log.game_over_at = heard
+            continue
         if "report: second" in line:
             found = _SECOND.search(line)
             if found:
                 log.seconds.append(Second(*(int(value) for value in found.groups())))
+                heard = max(heard, float(log.seconds[-1].second + 1))
             continue
         if "STUTTER" in line:
             found = _STUTTER.search(line)
@@ -136,6 +159,8 @@ def parse(text):
         for pattern, name, cast in ((_IN_PLAY, "in_play_at", float), (_PERIOD, "period_ms", float),
                                     (_DISPLAY, "display_hz", float), (_LIMIT, "fps_limit", int)):
             found = pattern.search(line)
+            if found and name == "in_play_at":
+                log.plays_from.append(float(found.group(1)))
             if found and (name != "in_play_at" or log.in_play_at is None):
                 setattr(log, name, cast(found.group(1)))
         found = _TOTAL.search(line)

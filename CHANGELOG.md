@@ -4,6 +4,15 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **Visual QA: a level's fade-in and the zombies' Game Over are notes.**
+  Black that lies between 2 s before and 15 s after a level came into play
+  (each `in play at` of the log) is the level's opening fade, said and not
+  failed (Shadows of Evil opens on 5.4 s of it); black later in play, or
+  still there after those 15 s, fails as before. In Black Ops III's zombies
+  the first `dw: kept stats_zm` line in play marks the game's end (the idle
+  scripted player went down); a frozen picture or a stall after it is the
+  Game Over screen, the After Action Report and the lobby, and a note
+  (`tools/visualqa`, `tests/visualqa_test.py`, docs/visualqa.md).
 - **The relay's live counts and Discord messages.** `--stats-port` answers
   `GET /stats` with, for each released game, the players connected, the
   sessions listed and the most at once today and yesterday, sampled every
