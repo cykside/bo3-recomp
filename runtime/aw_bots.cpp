@@ -32,7 +32,7 @@
 #include <cstring>
 #include <strings.h>
 
-#ifdef T_MatchRules_BotDefaults
+#if defined(T_MatchRules_BotDefaults) || defined(GHOSTS_TITLE_MP)
 
 namespace
 {
@@ -80,6 +80,22 @@ namespace
     }
 }
 
+#ifdef GHOSTS_TITLE_MP
+#include "install/install.h"
+namespace
+{
+    // Extinction and Squads are this executable started with a byte of the
+    // launch data (981 and 982, docs/GHOSTS-BRINGUP.md). Their lobbies have
+    // no bots of Game Setup's, and Extinction started with the rules' bots
+    // written stays on a black screen (seen on a Flip 2 with MW2_BOTS=6):
+    // the rules are left as the title has them there.
+    bool OtherMode()
+    {
+        const std::vector<uint8_t>& data = install::LaunchData();
+        return data.size() > 982 && (data[981] || data[982]);
+    }
+}
+#endif
 
 bool bots::ConsoleLine(const char* text)
 {
@@ -106,10 +122,39 @@ bool bots::ConsoleLine(const char* text)
     uint8_t* rules = guest::Base() + T_DATA_MatchRules;
     uint32_t valid;
     std::memcpy(&valid, rules, 4);
+#ifdef GHOSTS_TITLE_MP
+    if (OtherMode()) return true;
+#endif
     if (valid) Store(rules);
     return true;
 }
 
+#ifdef GHOSTS_TITLE_MP
+// Ghosts: the defaults are written by the function that returns a block of
+// rules itself, (which, reset), when the block is new, is another lobby's or
+// is asked afresh. It then clears the byte at T_MATCHRULES_DEFAULTED, which
+// is how a call that wrote the defaults is told from one that did not: the
+// byte is marked before the call and put back after one that left it.
+GUEST_HOOK(T_MatchRules_Get)
+{
+    constexpr uint8_t kMark = 0xA5;
+    uint8_t* const first = base + T_DATA_MatchRules;
+    uint8_t kept[2];
+    for (int i = 0; i < 2; i++)
+    {
+        uint8_t* flag = first + i * T_MATCHRULES_SIZE + T_MATCHRULES_DEFAULTED;
+        kept[i] = *flag;
+        *flag = kMark;
+    }
+    GUEST_ORIG(T_MatchRules_Get)(ctx, base);
+    for (int i = 0; i < 2; i++)
+    {
+        uint8_t* rules = first + i * T_MATCHRULES_SIZE;
+        if (rules[T_MATCHRULES_DEFAULTED] == kMark) rules[T_MATCHRULES_DEFAULTED] = kept[i];
+        else if (Wanted().count.load() > 0 && !OtherMode()) Store(rules);
+    }
+}
+#else
 // (rules): the title's own defaults, from the dvars bot_AutoConnectDefault and
 // bot_DifficultyDefault, which are "off" and "regular" unless a console set
 // them. Left alone when no bot was asked for.
@@ -119,5 +164,6 @@ GUEST_HOOK(T_MatchRules_BotDefaults)
     GUEST_ORIG(T_MatchRules_BotDefaults)(ctx, base);
     if (Wanted().count.load() > 0) Store(base + rules);
 }
+#endif
 
 #endif

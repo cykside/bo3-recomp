@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img"><title>Ghosts Recompiled: Call of Duty: Ghosts on Android, from your own discs</title>
+<!-- An original drawing: the app's own emblem (a reticle ring, four ticks and two chevrons, android/app/src/ghosts/res/drawable) on a dark field. No artwork, logo or picture of the game is in it. -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B1C1F"/><stop offset="1" stop-color="#0B0B0D"/></linearGradient>
+<radialGradient id="glow" cx="0.22" cy="0.5" r="0.5"><stop offset="0" stop-color="#9FB2C4" stop-opacity="0.45"/><stop offset="0.5" stop-color="#9FB2C4" stop-opacity="0.12"/><stop offset="1" stop-color="#9FB2C4" stop-opacity="0"/></radialGradient>
+<radialGradient id="vig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.6"/></radialGradient>
+<pattern id="scan" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="1" fill="#FFFFFF" opacity="0.035"/></pattern>
+</defs>
+<rect width="1280" height="440" fill="url(#bg)"/>
+<rect width="1280" height="440" fill="url(#glow)"/>
+<rect width="1280" height="440" fill="url(#scan)"/>
+<g transform="translate(282 220)">
+<circle r="118" fill="none" stroke="#9FB2C4" stroke-width="14"/>
+<circle r="150" fill="none" stroke="#9FB2C4" stroke-width="2" opacity="0.45" stroke-dasharray="4 14"/>
+<g fill="#9FB2C4"><rect x="-7" y="-140" width="14" height="40"/><rect x="-7" y="100" width="14" height="40"/><rect x="-140" y="-7" width="40" height="14"/><rect x="100" y="-7" width="40" height="14"/></g>
+<path d="M0,-58 L48,6 H24 L0,-26 L-24,6 H-48 Z" fill="#ECEFF2"/>
+<path d="M0,-6 L48,58 H24 L0,26 L-24,58 H-48 Z" fill="#ECEFF2"/>
+</g>
+<g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" fill="#ECEFF2">
+<text x="500" y="196" font-size="76" font-weight="800" letter-spacing="4">GHOSTS RECOMPILED</text>
+<rect x="502" y="222" width="180" height="6" fill="#9FB2C4"/>
+<text x="502" y="280" font-size="32" font-weight="600" fill="#C9CDD2">Call of Duty: Ghosts on Android</text>
+<text x="502" y="326" font-size="22" fill="#9BA1A8">Campaign · Multiplayer with bots · Extinction · Squads · from your own two discs</text>
+<text x="502" y="388" font-size="17" fill="#6F757C" letter-spacing="2">UNOFFICIAL FAN PROJECT · NOT AFFILIATED WITH ACTIVISION, INFINITY WARD OR MICROSOFT</text>
+</g>
+<rect width="1280" height="440" fill="url(#vig)"/>
+</svg>

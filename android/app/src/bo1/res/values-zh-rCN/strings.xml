@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese, translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
+<resources>
+    <string name="title_campaign">战役</string>
+    <string name="game_code_refused">此设备上的游戏代码与当前版本的应用不匹配：%1$s。\n\n请重新构建：在电脑上更新项目文件夹（git pull），用 USB 连接此设备后运行 setup\\setup.cmd -Game bo1 -GameOnly。你的游戏文件和存档会保留。</string>
+    <string name="entry_zombies">ZOMBIES</string>
+    <string name="zombies_detail">光盘中的僵尸模式：Kino der Toten、“Five”和 Dead Ops Arcade。在主机上它们位于主菜单的“僵尸”入口，后两个需解锁后才出现；在这里可从此入口任选其一。你的战役进度不会改变。</string>
+    <string name="disclaimer">非官方应用。与 ACTIVISION、TREYARCH 或 MICROSOFT 无关。</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the ghosts flavour says in place of the MW2 app's wording: the
+         game's name, which game setup is told to build, the campaign's
+         entry without Special Ops, which this game does not have, and what
+         is different about a game of two discs that takes longer to build. -->
+    <string name="wordmark" translatable="false">GHOSTS</string>
+    <string name="wordmark_recompiled" translatable="false">GHOSTS RECOMPILED</string>
+    <string name="title_campaign">CAMPAIGN</string>
+    <string name="setup_command" translatable="false">setup\\setup.cmd -Game ghosts</string>
+    <string name="game_code_refused">The game code on this device does not match this version of the app: %1$s.\n\nBuild it again: on your PC, update the project folder (git pull) and run setup\\setup.cmd -Game ghosts -GameOnly with this device connected over USB. Your game files and saves are kept.</string>
+    <string name="install_hint">This game has two discs, the game disc and the install disc, and needs both. Point this at their images (.iso), on this device or its memory card: tap one and the other is found beside it, choose the folder both are in, or select both in the Files app. The game plays from the images where they are, with nothing copied; or both can be copied into the app, about 10 GB.</string>
+    <string name="install_mode_link_hint">Nothing is copied and it is ready in a second. Both images have to stay where they are: the game reads its files out of them. Saves, settings and mods are kept in the app as always.</string>
+    <string name="install_mode_copy_hint">About 7 GB from the game disc and 2 GB from the install disc, on the device\'s own storage; a minute or two each. The images are not needed afterwards.</string>
+    <string name="install_done_link">The game is set up to play from the two disc images. Keep both where they are.</string>
+    <string name="entry_zombies">EXTINCTION, SQUADS</string>
+    <string name="zombies_detail">Extinction and Squads, from your disc. On a console they are in the campaign\'s main menu, Extinction once it is unlocked; here you pick one from this entry, and it starts the multiplayer in that mode. Your campaign progress is not changed.</string>
+    <string name="change_source_hint">Opens the install screen: play from the two disc images instead of the copied files (and free their 10 GB), copy the files in instead, or point at an image that has moved.</string>
+    <string name="disclaimer">UNOFFICIAL. NOT AFFILIATED WITH ACTIVISION, INFINITY WARD OR MICROSOFT.</string>
+    <string name="build_hint">The game code is made from your own copy of the game, here on this device. It needs your game disc\'s image (.iso), which is only read, the toolchain package (the compiler, installed once, a download of about 45 MB) and about 1 GB of free space while it works. The build took about 13 minutes on a Retroid Pocket Flip 2 (Snapdragon 865), the one device it was measured on, and takes longer on a slower or hot one; it carries on while you use other apps, and from where it was if it is interrupted.</string>
+</resources>

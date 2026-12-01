@@ -91,6 +91,32 @@ int main()
         assert(bare.size() == 16 && bare[12] == 1 && DecodeClassSets(bare, 0x1D5, 2560, read) && read.lastOn && read.on.empty());
     }
 
+    // ---- Ghosts: what squad points buy --------------------------------------
+    // The questions are a running game's (a new profile under Xbox LIVE).
+    assert(kSquadBought == 2);      // what the starting loadout's rifle reads
+    assert(SquadPurchase("0 0 \"squadMembers\" 0 \"challengeState\" \"ch_ak12_purchase\""));
+    assert(SquadPurchase("0 0 \"squadMembers\" 9 \"challengeState\" \"ch_honeybadger_purchase\""));
+    // The player's own challenges, a member's other data and the points.
+    assert(!SquadPurchase("0 0 \"challengeState\" \"ch_grip\""));
+    assert(!SquadPurchase("0 0 \"challengeState\" \"ch_ak12_purchase\""));
+    assert(!SquadPurchase("0 0 \"squadMembers\" 0 \"challengeState\" \"ch_mvp_tdm\""));
+    assert(!SquadPurchase("0 0 \"squadMembers\" 0 \"challengeProgress\" \"ch_ak12_purchase\""));
+    assert(!SquadPurchase("0 0 \"squadMembers\" 0 \"challengeState\" \"ch_ak12_purchase\" \"x\""));
+    assert(!SquadPurchase("0 0 \"squadMembers\" 0 \"inUse\""));
+    assert(!SquadPurchase("0 0 \"unlockPoints\""));
+    assert(!SquadPurchase("") && !SquadPurchase("_purchase\""));
+    // ---- Ghosts: the squad members ------------------------------------------
+    assert(kSquadMembers == 10);
+    assert(SquadMemberInUse("0 0 \"squadMembers\" 0 \"inUse\"") == 0);
+    assert(SquadMemberInUse("0 0 \"squadMembers\" 9 \"inUse\"") == 9);
+    // No such member, a member's other data, a longer path, no number.
+    assert(SquadMemberInUse("0 0 \"squadMembers\" 10 \"inUse\"") == -1);
+    assert(SquadMemberInUse("0 0 \"squadMembers\" 1 \"squadMemXP\"") == -1);
+    assert(SquadMemberInUse("0 0 \"squadMembers\" 1 \"inUse\" 0") == -1);
+    assert(SquadMemberInUse("0 0 \"squadMembers\" \"inUse\"") == -1);
+    assert(SquadMemberInUse("0 0 \"squadMembers\" 1") == -1);
+    assert(SquadMemberInUse("0 0 \"inUse\"") == -1 && SquadMemberInUse("") == -1);
+    assert(SquadMemberInUse("0 0 \"squadMembers\" 1 \"challengeState\" \"ch_ak12_purchase\"") == -1);
 
     std::puts("aw_unlock_items: ok");
     return 0;

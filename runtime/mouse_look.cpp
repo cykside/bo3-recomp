@@ -196,7 +196,12 @@ GUEST_HOOK(T_AimAssist_UpdateInput)
     const bool turned = right != 0.0f || down != 0.0f || exactRight != 0.0f || exactDown != 0.0f;
     if (!turned && !trace) return;
 
+#ifdef T_DATA_AimAssistStatePtr    // the states are allocated: Ghosts' campaign
+    const uint32_t state = PPC_LOAD_U32(T_DATA_AimAssistStatePtr);
+    float scale = state ? Real(base, state + T_AIMASSIST_FOV_SCALE) : 1.0f;
+#else
     float scale = Real(base, T_DATA_AimAssistState + T_AIMASSIST_FOV_SCALE);
+#endif
     if (!(scale > 0.0f && scale <= 4.0f)) scale = 1.0f;
     float yaw = Real(base, output + kOutputYaw), pitch = Real(base, output + kOutputPitch);
     float addedRight = 0.0f, addedDown = 0.0f;

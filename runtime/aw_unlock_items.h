@@ -111,4 +111,40 @@ namespace awunlock
         return true;
     }
 
+    // Ghosts: what a squad member has bought with squad points. A purchase is
+    // a challenge of the member's, "ch_<item>_purchase", whose state the
+    // menus read from the player's data (squadMembers, the member,
+    // challengeState, the challenge): 0 not bought, kSquadBought bought.
+    // `asked` is the question as aw_unlock_all.cpp writes it, the path's
+    // words in quotes.
+    inline constexpr int kSquadBought = 2;
+    inline bool SquadPurchase(const std::string& asked)
+    {
+        static constexpr char kEnd[] = "_purchase\"";
+        const size_t end = sizeof kEnd - 1;
+        if (asked.size() < end || asked.compare(asked.size() - end, end, kEnd) != 0) return false;
+        const size_t members = asked.find("\"squadMembers\" ");
+        const size_t state = asked.find(" \"challengeState\" \"ch_");
+        return members != std::string::npos && state != std::string::npos && members < state
+            && asked.find('"', state + 22) == asked.size() - 1;
+    }
+
+    // The ten squad members: the first is the player's from his first run,
+    // each of the others costs squad points, and the menus read whether one
+    // is his from the player's data (squadMembers, the member, inUse). The
+    // member asked about, or -1 for any other question.
+    inline constexpr int kSquadMembers = 10;
+    inline int SquadMemberInUse(const std::string& asked)
+    {
+        static constexpr char kStart[] = "\"squadMembers\" ";
+        static constexpr char kEnd[] = " \"inUse\"";
+        const size_t start = asked.find(kStart);
+        if (start == std::string::npos) return -1;
+        size_t at = start + sizeof kStart - 1;
+        int member = 0, digits = 0;
+        for (; at < asked.size() && asked[at] >= '0' && asked[at] <= '9' && digits < 3; at++, digits++)
+            member = member * 10 + (asked[at] - '0');
+        if (!digits || member >= kSquadMembers || asked.compare(at, std::string::npos, kEnd) != 0) return -1;
+        return member;
+    }
 }

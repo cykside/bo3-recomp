@@ -1113,6 +1113,27 @@ game and the match above followed.
 
 The phone's log had one `Com_Error(3)` `EXE_DISCONNECTED` near the end.
 
+| Game | New app, new PC | Old app, new PC |
+|---|---|---|
+| Black Ops | pass: both scoreboards, bot kills in Combat Training (the bots are started from it), "Draw, time limit reached" and the After Action Report on both | not run |
+
+The phone's log had one `Com_Error(3)` `EXE_DISCONNECTED` near the end.
+
+| Game | New app, new PC | Old app, new PC |
+|---|---|---|
+| Ghosts | pass: Find Match, Team Deathmatch on Whiteout with 4 bots (`MW2_BOTS=4` on the PC); both scoreboards list both players and the bots at the same clock, and the match's final scoreboard (Federation and Ghosts, six a side) is on both; the two players scored no kill, the bots' kills are in the table | not run |
+
+The Flip 2 had 8.6 GB free, so its app had the trimmed disc (the game's 5.8
+GB and the install package's 2.0 GB, which have Prison Break and the
+Extinction map only) and the zones of Whiteout and Strikezone pushed by hand;
+a match on a map the phone does not have stops at "Content package is no
+longer available" (`MENU_CONTENT_NOT_AVAILABLE`). Find Match chooses the map
+from a vote on the host, so the PC was given `set ui_mapname mp_snow` in the
+lobby and the phone loaded that. The console's `bots` only stores a number
+here: the first match, two players with none of the title's bots, never had
+the two meet in a quarter of an hour, with their scoreboards the same. The
+phone's log had one `Com_Error(3)` `EXE_DISCONNECTED` at the end.
+
 ## The notice when a run cannot go online
 
 A mode that needs Xbox LIVE in a run that is not on it has the title ask the
@@ -1164,6 +1185,43 @@ Not done or not right:
   started; the level went on for both.
 - The co-op playlists' picture in Find Match is the missing-image checker.
 - Two phones and private matches were not tried.
+
+## Black Ops online (29 November 2026)
+
+The disc's builds go online through a relay (`MW2_NETWORK=server`; the
+launcher's NETWORK, the Android app's Settings, Network, Online), and the
+relay itself is unchanged: a relay with no playlists of its own is offered
+the build's (`relay/playlists_bo1.info`).
+
+- **The multiplayer** (`bo1mp`) logs on to the publisher's DemonWare lobby
+  and fetches one archive, `online_mp_<language>.wad`, before its Xbox LIVE
+  menu; `online/demonware.cpp` answers both, the archive made of the
+  playlists and `contracts.info` (`T_DW_LOBBY`, `T_DW_WAD`). Before a join it
+  probes the host and reads what the host offers its probes (`T_QOS_DATA`).
+- **Zombies** is the campaign executable's (`bo1`): the same logon,
+  `online_sp_<language>.wad` with `playlists_sp.info`, and Find Match from
+  Zombies, Xbox LIVE.
+- **What a search compares.** The title passes numbers in a search that it
+  has not set on its own listing, and a listing without a number that is
+  asked for is refused; only the ones a listing carries are compared
+  (`T_SEARCH_COMPARES`: `0xC` and `0x10000014` in the multiplayer,
+  `0x10000014` in the campaign executable). The playlist is not among them:
+  **a search finds a lobby of any playlist** and plays what its host chose.
+  The multiplayer and Zombies do not find each other's lobbies.
+- **With no network chosen**, Zombies' Xbox LIVE shows the notice above
+  ("This run has no network, so it cannot go online. ..."): seen on Windows
+  (`proof_notice_pc.png`) and on the AYN Thor (`proof_notice_phone.png`).
+
+Seen through the public relay, two copies on one Windows PC and again a PC
+and the AYN Thor; a pass is both players in the match. Nobody scored.
+
+| Mode | Seen | Evidence |
+|---|---|---|
+| Find Match, Team Deathmatch | both in one match; with the Thor, both scoreboards list both | `proof_bo1_pcpc_match.png`, `proof_bo1_mp_pc_phone.png` |
+| Zombies, Xbox LIVE, Find Match, Kino der Toten | both in one match | `proof_bo1_zombies_pcpc.png`, `proof_bo1_zombies_pc_phone.png` |
+
+Not done: a match to its end, System Link between two machines, private
+matches, two phones.
 
 
 ## Switches

@@ -393,6 +393,29 @@ add_executable(unlock-raised-test
 target_include_directories(unlock-raised-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME unlock-raised COMMAND unlock-raised-test)
 
+# ---- the field of view where the aim assist keeps the turn rate's scale ----
+# Black Ops' two executables (runtime/field_of_view.cpp with their entries of
+# runtime/title.h) against stand-ins for the title's three functions: the
+# view widens by MW2_FOV / 65 and stops at 170, the hip's turn rate and
+# sensitivity scales stay 1, a state not in use is not written, 65 changes
+# nothing.
+function(field_of_view_title name)
+    add_executable(field-of-view-${name}-test
+        "${CMAKE_CURRENT_SOURCE_DIR}/field_of_view_test.cpp"
+        "${MW2_RUNTIME}/field_of_view.cpp")
+    target_include_directories(field-of-view-${name}-test PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stubs/fov" "${MW2_RUNTIME}")
+    target_compile_definitions(field-of-view-${name}-test PRIVATE ${ARGN})
+    if(WIN32)
+        target_link_options(field-of-view-${name}-test PRIVATE -static)
+    endif()
+endfunction()
+field_of_view_title(bo1 MW3_TITLE=1 BO1_TITLE=1)
+field_of_view_title(bo1mp MW3_TITLE=1 BO1_TITLE=1 BO1_TITLE_MP=1)
+# Registered here, not in the function: the workflow's count of add_test lines
+# is of lines, and a function's one line would register two checks.
+add_test(NAME field-of-view-bo1 COMMAND field-of-view-bo1-test)
+add_test(NAME field-of-view-bo1mp COMMAND field-of-view-bo1mp-test)
 
 if(WIN32)
     # The same rule the game is linked with: no C++ runtime beside the

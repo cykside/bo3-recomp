@@ -44,6 +44,18 @@
 // some 530 by 300 in the middle of 1280 by 720, whether the view was the
 // runtime's or the title's own cg_fov. T_FX_PlayOnTag's hook makes such a
 // sprite as much larger as the view is wider, each time its effect is played.
+//
+// Black Ops has neither a cull zoom of its own nor an aim assist function for
+// the view's scale. Its level of detail takes the view's tangent as it is
+// drawn (a wider view brings the coarser meshes nearer by as much as it
+// makes a model smaller on the screen, the title's own rule for a sight's
+// zoom), which is left to it. The turn rate's scale is written in the middle
+// of the aim assist's update of a client's targets, (local client, origin,
+// angles, tan(half the width), tan(half the height)): that is
+// T_AimAssist_FovScale there, the state found from the client
+// (T_DATA_AimStates) and written only while the state is in use
+// (T_AIM_STATE_ACTIVE). T_CG_SetViewFov is its CG_CalcFov, (local client,
+// an angle or 0 for T_CG_ViewFov's).
 #include <ppc_recomp_shared.h>
 #include "title.h"
 #include "env.h"
@@ -137,6 +149,8 @@ namespace
     {
 #ifdef T_DATA_Cg
         return T_DATA_Cg;
+#elif defined(T_DATA_CgPtr)    // Ghosts' campaign has the one its pointer names
+        return PPC_LOAD_U32(T_DATA_CgPtr);
 #else
         return PPC_LOAD_U32(T_DATA_CgArray) + client * T_CG_STRIDE;
 #endif

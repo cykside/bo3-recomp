@@ -242,6 +242,10 @@ namespace
     // title's. Said like the shadows: once the title presents, and again
     // when the app's menu gives the switch another value
     // (live::SetDepthOfField).
+    // Measured in Black Ops on a Retroid Pocket Flip 2 (docs/BO1-BRINGUP.md):
+    // 1.5 ms of the chip's 23.6 a frame in the menu room, nothing that can
+    // be told from the noise in Operation 40's street, where nothing is
+    // blurred.
     std::atomic<int> g_dofAsked{ kUnread };
 
     void DepthOfField()

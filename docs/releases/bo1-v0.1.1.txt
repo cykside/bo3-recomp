@@ -1,0 +1,19 @@
+Call of Duty: Black Ops for Android v0.1.1
+
+Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+
+New
+- Everything unlocked: Mission Select lists all 15 missions, Zombies lists "Five" and Dead Ops Arcade, and online every weapon, attachment, camouflage (Gold too), Pro perk and emblem is open from rank 1, nothing to buy. Your profile keeps what you earned; turn it off in Settings, last tab, "Unlock everything".
+- Field of view: the app's Field of view setting now works in the campaign, Zombies and multiplayer.
+- A Lowest graphics preset (no sun shadows or depth of field, a smaller 3D scene), and a Depth of field switch in Advanced and in the game's menu.
+- Fewer frame drops on fast phones like the AYN Thor.
+- Disc: a cut-short or damaged .iso gets a "could not read the disc" message instead of a silent close or restart loop; setup checks a picked .iso; your .iso is no longer lost.
+- Arabic, Persian or Hindi phones: building the game code works again.
+- Dead soldiers lie down, and the first hit no longer flashes black.
+
+Known issues
+- Zombies from the app's entry start with the opening movie; Start on a controller skips it.
+- Operation 40 is slower the first time, while its shaders compile.
+- No title update, no map packs. Only two devices were tested.
+
+Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.

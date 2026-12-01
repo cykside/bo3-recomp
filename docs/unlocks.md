@@ -336,3 +336,75 @@ Record, Leaderboards, Prestige) is left as earned; in the Zombies matches
 the copies, driven by a script, were down within the first round, so
 neither a GobbleGum was taken from a machine nor a kitted weapon bought off
 a wall; Android.
+
+## Call of Duty: Black Ops
+
+`runtime/bo1_unlock_all.cpp` (branch `unlock-treyarch`). Overlay only:
+nothing is written to the stats, so there is no backup file; rank, COD
+Points and purchases stay the player's, and `0` shows the padlocks again.
+
+Multiplayer: under Xbox LIVE (Play Online through the relay) the title's own
+four dvars `allItemsUnlocked`, `allItemsPurchased`, `allEmblemsUnlocked` and
+`allEmblemsPurchased` are set as the title registers them (it sets the same
+by itself in Split Screen and System Link, where everything was already
+open). Nothing has to be bought: COD Points stay at 0 and no item shows a
+price. Seen on Windows at rank 1 with 0 COD Points:
+
+- Create a Class, Contracts and Killstreaks open, ten custom classes, every
+  assault rifle to the G11, its attachments and all 16 camouflages with Gold
+  applied, the Pro perks;
+- the playercard: all twelve emblem layers, every emblem image (28 pages)
+  and every background (17 pages) selectable;
+- two copies through the relay in one Team Deathmatch on Radiation, both
+  spawned with a G11, one of them Gold;
+- `0` afterwards with the same profile: Create a Class, Contracts and
+  Killstreaks padlocked again ("Unlocked at level 4"), rank 1.
+
+Campaign and Zombies: Mission Select lists all 15 missions, Zombies lists
+"Five" and Dead Ops Arcade. The three profile dvars (`mis_01`,
+`zombiefive_discovered`, `zombietron_discovered`) are raised in memory only
+(`runtime/unlock_raised.h`, `tests/unlock_raised_test.cpp`): the profile is
+written with what the player really has, and a level's script that asks how
+far the player is gets the truth, so a mission finished with the switch on
+is recorded as it would be without. Seen: a new profile, U.S.D.D. (the third
+mission) started from the unlocked list and played to its end: the log says
+`unlock: mis_01 is now 4 in the profile`, and a run with `0` afterwards lists
+exactly four missions, Operation 40 to Executive Order, and offers Resume Game.
+
+**Not seen**: wager matches and contract purchases (COD Points are not
+given), a Zombies map started from the unlocked list, Android.
+
+## Call of Duty: Ghosts
+
+Multiplayer (`runtime/aw_unlock_all.cpp`, the rule in
+`runtime/aw_unlock_items.h`, checked by `tests/aw_unlock_items_test.cpp`).
+Overlay only: nothing is written to the stats, so there is no backup file,
+and `0` shows the prices and padlocks again.
+
+- Rank locks: every row of `mp/unlocktable.csv` reads as unlocked (the
+  perks' padlocks).
+- Squad points: a weapon or attachment a squad member has not bought reads
+  as bought (the member's `ch_<item>_purchase` challenge, which the menus
+  read from the player's data). The points stay what they are, and nothing
+  is spent.
+- A loadout made with the switch on keeps its items when it is turned off.
+- The other nine squad members (3 squad points each): one who is not the
+  player's reads as his (`inUse`), once the title says he has a member at
+  all, so a new profile's first run is the title's own. A member chosen
+  this way gets his starting loadout from the title's screen; with `0` he
+  costs 3 points again and the loadout stays in the data.
+- Local Play and a private match list everything by themselves.
+
+Seen on Windows through the relay, new profiles at rank 1 with 0 squad
+points: with `0` the rifles cost 5 to 9 points and the perks are padlocked;
+on, no price and no padlock, an ARX-160 (9 points) with a Red Dot Sight put
+in Loadout 1; `0` again with the same profile: the loadout keeps the
+ARX-160, the other rifles have their prices, the stats still say it was not
+bought and the stats file is unchanged. Offline: the ARX-160 chosen in Local
+Play and spawned with. The members: on, all ten listed without a price at
+0 points and the second chosen and given loadouts; `0` again: he costs 3
+Squad Points, "Insufficient Squad Points", the stats file unchanged by
+that run.
+
+**Not seen**: a public match with such a loadout or member, a profile with
+purchases of its own, Android.

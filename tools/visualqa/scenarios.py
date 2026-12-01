@@ -22,6 +22,8 @@ DISC_IMAGES = {
     "cod4": ["Call of Duty 4 - Modern Warfare (USA, Europe).iso", "cod4.iso"],
     "aw": ["Call of Duty - Advanced Warfare (USA, Europe) (En,Fr,De,Es,It,Pl,Ru) (Game Disc).iso", "aw.iso"],
     "waw": ["Call of Duty - World at War (USA, Europe).iso", "waw.iso"],
+    "bo1": ["Call of Duty - Black Ops (USA, Europe).iso", "bo1.iso"],
+    "ghosts": ["Call of Duty - Ghosts (USA, Europe) (Disc 1) (Game Disc).iso", "ghosts.iso"],
 }
 
 # The games the owner's app is not read for, and the folder in a phone's
@@ -35,6 +37,13 @@ TEST_FILES = {
     # World at War has no owner's app to read: its two executables (`waw/tu0/default.xex`,
     # `default_mp.xex` of a set-up checkout) are pushed here once.
     "waw": "/sdcard/Download/visualqa-waw",
+    # Black Ops has no owner's app to read: the folder has its two executables
+    # (`bo1/tu0/default.xex`, `default_mp.xex` of a set-up checkout) and no packages.
+    "bo1": "/sdcard/Download/visualqa-bo1",
+    # Ghosts has no owner's app to read: the folder has its two executables (`ghosts/tu0/default.xex`,
+    # `default_mp.xex` of a set-up checkout) and the install disc's package
+    # (`ghosts/install/content/.../00000002/*`), lent to the test app as Advanced Warfare's are.
+    "ghosts": "/sdcard/Download/visualqa-ghosts",
 }
 
 # The devices the suite runs on: the name of each one's lock, and its serial.
@@ -173,6 +182,41 @@ SUITE = [
              "World at War, Nazi Zombies, Nacht der Untoten: the first rounds", combat_from=86),
     Scenario("waw-bots", "waw", "MULTIPLAYER", 170, _LOCAL_MATCH + "mp_dome" + _BOTS_JOIN, _INTO_MATCH, _MATCH_PLAY,
              "World at War, Dome: empty, then six bots", combat_from=_MATCH_FIGHT),
+    # Black Ops. The Start presses skip the game's opening movie, a minute long with sound, as a player
+    # would: the times after them are counted from a start without it. Operation 40 opens on its
+    # briefing and the bar, and the fight in the street follows: the A presses are the first run's
+    # screens and the notice that saves overwrite.
+    Scenario("bo1-campaign", "bo1", "CAMPAIGN", 190, "30:devmap cuba;100:god",
+             "8:start,11:start,14:start,22:a,26:a,75:a,80:a", 110,
+             "Black Ops, Operation 40: the bar and the street", combat_from=110),
+    # Zombies start by the launcher's level, as the app's Zombies entry starts them; the title loads
+    # the map by itself about twenty seconds in.
+    Scenario("bo1-zombies", "bo1", "CAMPAIGN", 160, "68:god", "8:start,11:start,14:start", 72,
+             "Black Ops, Kino der Toten: the lobby and the first rounds", combat_from=72,
+             options={"MW2_CONTENT_LEVEL": "zombie_theater"}),
+    # The title's own bots (Combat Training's) are in the match from its start: there is no calm part.
+    # The multiplayer loads the match at once, with no movie before it.
+    Scenario("bo1-bots", "bo1", "MULTIPLAYER", 200, "", "60:a,66:a,72:a,78:a,84:a,90:a,96:a,102:a,108:a,114:a", 125,
+             "Black Ops, Nuketown: Team Deathmatch with six of the title's bots", combat_from=125,
+             options={"MW2_BOTS": "6"}),
+    # Call of Duty: Ghosts, as a player starts each part on a first run: Start on the title screen, then A
+    # on Campaign, New Game, the save notice and Regular. Ghost Stories opens on its loading movie and
+    # its story, and the player walks the hill with his brother and father from where the pad is given back.
+    Scenario("ghosts-campaign", "ghosts", "CAMPAIGN", 300, "", "20:start,24:a,27:a,30:a,33:a", 180,
+             "Ghosts, Ghost Stories: the hill after the story"),
+    # The multiplayer opens on its menu: Local Play (the second entry), Join Game, Continue, Start Match
+    # (the lobby's Friendly and Enemy Bots are 3 each, from MW2_BOTS as from the app's Bots entry), then
+    # A on Auto-Assign and the class while the match loads. The bots are in the match from its start.
+    Scenario("ghosts-bots", "ghosts", "MULTIPLAYER", 220, "",
+             "20:down,22:a,26:a,30:a,34:a,64:a,68:a,72:a,76:a,80:a,84:a,88:a,92:a", 110,
+             "Ghosts, Prison Break: Team Deathmatch with six of the title's bots", combat_from=110,
+             options={"MW2_BOTS": "6"}),
+    # Extinction is the multiplayer in another mode, named in the launch data the app's Extinction entry
+    # gives (MainActivity.pickMode): the same menu and Local Play, Start Match on Point of Contact.
+    Scenario("ghosts-extinction", "ghosts", "MULTIPLAYER", 220, "",
+             "20:down,22:a,26:a,30:a,34:a,64:a,68:a,72:a,76:a,80:a,84:a,88:a,92:a", 110,
+             "Ghosts, Extinction, Point of Contact: the town before the first drill", combat_from=110,
+             options={"MW2_LAUNCH_DATA": "".join("%02x" % {3: 10, 905: 4, 981: 1}.get(at, 0) for at in range(1000))}),
 ]
 
 

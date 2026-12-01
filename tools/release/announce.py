@@ -29,7 +29,7 @@ import urllib.request
 from pathlib import Path
 
 OWNER = "yassinsolim"
-GAMES = ("mw3", "mw2", "cod4", "aw", "bo3", "waw")
+GAMES = ("mw3", "mw2", "cod4", "aw", "bo3", "waw", "bo1", "ghosts")
 DISCORD = "https://yassin.app/discord"  # forwards to the server's invite
 SECRET = "DISCORD_RELEASES_WEBHOOK"
 HEADLINES = 5

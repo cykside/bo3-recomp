@@ -207,7 +207,7 @@ object PerfReports {
     /** The game as the server names it; null for a game that is not published, whose sessions are nobody's to tune. */
     val game: String? = when {
         Title.isBo3 -> "bo3"
-        Title.isBo3 || Title.isWaw -> null
+        Title.isWaw || Title.isBo1 || Title.isGhosts -> null
         Title.isMw3 -> "mw3"
         Title.isCod4 -> "cod4"
         Title.isAw -> "aw"

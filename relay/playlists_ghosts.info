@@ -1,0 +1,68 @@
+// What Find Match offers Call of Duty: Ghosts on a relay, in the title's
+// playlist format (docs/relay.md, "Playlists"). Written for this project: the
+// maps and the script game types are the disc's own names, nothing else is
+// the publisher's. Raise `version` when the file changes.
+//
+// As Advanced Warfare's (playlists_aw.info): playlists are numbered from 1,
+// none is `ranked`, and the category TOP says what Find Match lists.
+version 1
+
+gametype tdm
+name english "Team Deathmatch"
+abbrv english "TDM"
+script war
+teambased
+
+gametype ffa
+name english "Free-for-all"
+abbrv english "FFA"
+script dm
+
+playlist 1
+name english "Team Deathmatch"
+description english "Two teams. The first to the score limit wins."
+minparty 1
+maxparty 6
+rule party_minplayers 2
+mp_prisonbreak,tdm,1
+mp_dart,tdm,1
+mp_lonestar,tdm,1
+mp_frag,tdm,1
+mp_snow,tdm,1
+mp_fahrenheit,tdm,1
+mp_hashima,tdm,1
+mp_warhawk,tdm,1
+mp_sovereign,tdm,1
+mp_zebra,tdm,1
+mp_skeleton,tdm,1
+mp_chasm,tdm,1
+mp_flooded,tdm,1
+mp_strikezone,tdm,1
+
+playlist 2
+name english "Free-for-all"
+description english "Every player for themselves."
+minparty 1
+maxparty 8
+rule party_minplayers 2
+mp_prisonbreak,ffa,1
+mp_dart,ffa,1
+mp_lonestar,ffa,1
+mp_frag,ffa,1
+mp_snow,ffa,1
+mp_fahrenheit,ffa,1
+mp_hashima,ffa,1
+mp_warhawk,ffa,1
+mp_sovereign,ffa,1
+mp_zebra,ffa,1
+mp_skeleton,ffa,1
+mp_chasm,ffa,1
+mp_flooded,ffa,1
+mp_strikezone,ffa,1
+
+category TOP
+include A
+
+category A
+name english "Standard"
+include 1,2

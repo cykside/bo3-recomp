@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic (Modern Standard), translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
+<resources>
+    <string name="title_campaign">الحملة</string>
+    <string name="game_code_refused">شيفرة اللعبة على هذا الجهاز لا تتوافق مع هذا الإصدار من التطبيق: %1$s.\n\nأعِد بناءها: على حاسوبك، حدّث مجلد المشروع (git pull) وشغّل setup\\setup.cmd -Game ghosts -GameOnly وهذا الجهاز موصول عبر USB. ستبقى ملفات اللعبة والحفظ كما هي.</string>
+    <string name="install_hint">لهذه اللعبة قرصان، قرص اللعبة وقرص التثبيت، وتحتاج إلى كليهما. حدّد صورتيهما (.iso) على هذا الجهاز أو على بطاقة الذاكرة: انقر إحداهما ليُعثر على الأخرى بجانبها، أو اختر المجلد الذي يضمهما، أو حدّدهما معًا في تطبيق الملفات. تعمل اللعبة من الصورتين في مكانهما دون نسخ أي شيء، أو يمكن نسخهما إلى التطبيق، نحو 10 GB.</string>
+    <string name="install_mode_link_hint">لا يُنسخ شيء وتصبح جاهزة خلال ثانية. يجب أن تبقى الصورتان في مكانهما، فاللعبة تقرأ ملفاتها منهما. يبقى الحفظ والإعدادات والتعديلات في التطبيق كالمعتاد.</string>
+    <string name="install_mode_copy_hint">نحو 7 GB من قرص اللعبة و2 GB من قرص التثبيت، على مساحة تخزين الجهاز نفسه؛ دقيقة أو دقيقتان لكل منهما. لن تحتاج إلى الصورتين بعد ذلك.</string>
+    <string name="install_done_link">اللعبة مُعدّة للتشغيل من صورتي القرصين. أبقِهما في مكانهما.</string>
+    <string name="entry_zombies">EXTINCTION, SQUADS</string>
+    <string name="zombies_detail">Extinction و Squads من قرصك. على جهاز الألعاب تجدهما في القائمة الرئيسية للحملة، و Extinction بعد فتحه؛ هنا تختار أحدهما من هذا الخيار، فيبدأ اللعب الجماعي في ذلك الوضع. لن يتغير تقدمك في الحملة.</string>
+    <string name="change_source_hint">يفتح شاشة التثبيت: شغّل اللعبة من صورتي القرصين بدل الملفات المنسوخة (وحرّر مساحتها البالغة 10 GB)، أو انسخ الملفات بدلًا من ذلك، أو حدّد صورة نُقلت من مكانها.</string>
+    <string name="disclaimer">غير رسمي. لا صلة له بـ ACTIVISION أو INFINITY WARD أو MICROSOFT.</string>
+    <string name="build_hint">تُصنع شيفرة اللعبة من نسختك الخاصة من اللعبة، هنا على هذا الجهاز. تحتاج إلى صورة قرص اللعبة (.iso)، التي تُقرأ فقط، وحزمة أدوات البناء (المترجم البرمجي، تُثبَّت مرة واحدة، تنزيل بحجم نحو 45 MB) ونحو 1 GB من المساحة الفارغة أثناء العمل. استغرق البناء نحو 13 دقيقة على Retroid Pocket Flip 2 (Snapdragon 865)، وهو الجهاز الوحيد الذي قيس عليه، ويستغرق وقتًا أطول على جهاز أبطأ أو ساخن؛ ويستمر أثناء استخدامك تطبيقات أخرى، ويُستأنف من حيث توقف إذا انقطع.</string>
+</resources>

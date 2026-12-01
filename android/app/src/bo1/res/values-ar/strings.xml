@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic (Modern Standard), translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
+<resources>
+    <string name="title_campaign">الحملة</string>
+    <string name="game_code_refused">شيفرة اللعبة على هذا الجهاز لا تتوافق مع هذا الإصدار من التطبيق: %1$s.\n\nأعِد بناءها: على حاسوبك، حدّث مجلد المشروع (git pull) وشغّل setup\\setup.cmd -Game bo1 -GameOnly وهذا الجهاز موصول عبر USB. ستبقى ملفات اللعبة والحفظ كما هي.</string>
+    <string name="entry_zombies">ZOMBIES</string>
+    <string name="zombies_detail">وضع الزومبي من قرصك: Kino der Toten و«Five» و Dead Ops Arcade. على جهاز الألعاب تجدها في خيار الزومبي بالقائمة الرئيسية، والأخيران بعد فتحهما؛ هنا تختار واحدًا من هذا الخيار. لن يتغير تقدمك في الحملة.</string>
+    <string name="disclaimer">غير رسمي. لا علاقة له بـ ACTIVISION أو TREYARCH أو MICROSOFT.</string>
+</resources>

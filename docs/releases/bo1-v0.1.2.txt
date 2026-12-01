@@ -1,0 +1,18 @@
+Call of Duty: Black Ops for Android v0.1.2
+
+The first public release. The app builds the game on your device from your own Xbox 360 disc image (the USA/Europe disc of 2010, no title update): the campaign, Zombies (Kino der Toten, "Five", Dead Ops Arcade) and multiplayer with the game's own bots.
+
+New
+- The app finds its updates: the update check looked for a file named after Modern Warfare 2 and never offered one.
+- A game left in the background pauses, unless other players are in it.
+- Setup: allowing the app to install its build tools in Settings no longer ends at "not installed" or "Waiting for your answer".
+- Some Mali phones (MediaTek's) no longer crash as soon as the game's picture appears.
+- An About screen: tap the version line.
+- Field of view: checked at the app's widest, 110, in Operation 40, Kino der Toten, Nuketown and the helicopter scenes.
+
+Known issues
+- Zombies from the app's entry start with the opening movie; Start on a controller skips it.
+- Operation 40 is slower the first time, while its shaders compile.
+- No title update, no map packs. Tested on the AYN Thor and the Retroid Pocket Flip 2; for Mali phones read the README's device table first.
+
+Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.

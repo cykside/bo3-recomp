@@ -52,8 +52,14 @@ namespace kernel::content
     {
         // The longer stem first where one begins another ("dlc", "dlcinstall").
         static constexpr struct { const char* stem; Kind kind; } kMarkers[] = {
+#if defined(GHOSTS_TITLE)
+            // Ghosts' executables know "dlc<n>.id" and "key<n>.id" alone, and
+            // its install disc's one package is marked dlc1.id.
+            { "dlc", Kind::InstallDisc },
+#else
             { "dlcinstall", Kind::InstallDisc }, { "dlccompat", Kind::CompatibilityPack },
             { "mdlc", Kind::Bonus }, { "dlc", Kind::MapPack },
+#endif
         };
         for (const std::string& file : rootFiles)
         {

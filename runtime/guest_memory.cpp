@@ -253,6 +253,9 @@ uint8_t* guest::Initialise()
     LOGI("  image      %08X..%08X  (%.1f MB)", uint32_t(PPC_IMAGE_BASE), funcTableBase, PPC_IMAGE_SIZE / 1048576.0);
     LOGI("  func table %08X..%08X  (%.1f MB)", funcTableBase, funcTableBase + funcTableSize, funcTableSize / 1048576.0);
     LOGI("  heap       %08X..%08X  (%.1f MB)", kHeapBase, kHeapEnd, (kHeapEnd - kHeapBase) / 1048576.0);
+#if defined(BO1_TITLE)
+    LOGI("  virtual    %08X..%08X  (NtAllocateVirtualMemory, committed as it is handed out)", kVirtualBase, kVirtualEnd);
+#endif
     LOGI("  physical   %08X..%08X  (%.1f MB)", kPhysicalBase, kPhysicalEnd, (kPhysicalEnd - kPhysicalBase) / 1048576.0);
     LOGI("  aperture   %08X..%08X  (the same memory, second window)",
          kApertureBase, uint32_t(kApertureBase + (kPhysicalEnd - kPhysicalBase)));

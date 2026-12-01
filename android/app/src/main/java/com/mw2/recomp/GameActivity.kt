@@ -108,7 +108,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
      * it passes with cg_fov (tools/visualqa, aw-campaign).
      */
     private val fovIsRuntimes: Boolean
-        get() = isMw3Multiplayer || (Title.isAw && isMultiplayer)
+        get() = isMw3Multiplayer || (Title.isAw && isMultiplayer) || Title.isBo1
 
     /** What the other title left for this run (RunRequest), as hexadecimal. */
     private var launchData = ""
@@ -1583,7 +1583,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
         // Modern Warfare 2's stat cheats write that game's stats file
         // (MpCheatsData's offsets): Call of Duty 4's and Advanced Warfare's
         // are laid out differently, so their multiplayer is not offered them.
-        if (isMw2Multiplayer && !Title.isCod4 && !Title.isAw && !Title.isWaw) {
+        if (isMw2Multiplayer && !Title.isCod4 && !Title.isAw && !Title.isWaw && !Title.isBo1) {
             rows.add(GameMenu.Entry(getString(R.string.max_rank)) { menu.close(); runCheat(R.string.max_rank, Cheats::maxRank) })
             rows.add(GameMenu.Entry(getString(R.string.unlock_all)) { menu.close(); runCheat(R.string.unlock_all, Cheats::unlockEverything) })
             rows.add(GameMenu.Entry(getString(R.string.prestige_up)) { menu.close(); runCheat(R.string.prestige_up, Cheats::prestigeUp) })

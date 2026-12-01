@@ -31,6 +31,11 @@ namespace kernel
 
     uint32_t AllocateGuest(uint32_t size, uint32_t alignment = 16);
     uint32_t AllocatePhysical(uint32_t size, uint32_t alignment = 4096);
+#if defined(BO1_TITLE)
+    // What Black Ops' NtAllocateVirtualMemory hands out (guest::kVirtualBase).
+    uint32_t AllocateVirtual(uint32_t size, uint32_t alignment);
+    bool     FreeVirtual(uint32_t address);
+#endif
     // False when `address` is not the start of a live allocation.
     bool     FreeGuest(uint32_t address);
     bool     FreePhysical(uint32_t address);

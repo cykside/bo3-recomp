@@ -31,7 +31,13 @@ namespace
     // The game this build is, by the define CMakeLists.txt sets for it, and where its issues go:
     // each game's public repository, the form .github/ISSUE_TEMPLATE/bug-report.yml. kOption is that
     // form's Game option as written there, which a link can fill in only word for word.
-#if defined(AW_TITLE)
+// Ghosts is built as Advanced Warfare is, with its own define beside that one.
+#if defined(GHOSTS_TITLE)
+    constexpr const char* kName = "Ghosts";
+    constexpr const char* kFile = "ghosts";
+    constexpr const char* kRepository = "yassinsolim/ghosts-recomp";
+    constexpr const char* kOption = "Ghosts";
+#elif defined(AW_TITLE)
     constexpr const char* kName = "Advanced Warfare";
     constexpr const char* kFile = "aw";
     constexpr const char* kRepository = "yassinsolim/aw-recomp";
