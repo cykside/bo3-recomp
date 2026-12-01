@@ -170,10 +170,10 @@ PPC_FUNC(__imp__XamQueryLiveHiveA)
 #if defined(BO3_TITLE)
 // Black Ops III starts it for each logon to its publisher's servers and shuts
 // it down after: the title lends it 512,000 bytes at the start (the third
-// word of the settings, 82A27FB0), and frees them when the shutdown says
-// nobody else has it started and the system hands the bytes back
-// (82A28088). The title has room for one such block, so a second start
-// with the first never handed back is "Out of memory: filename 'XR'".
+// word of the settings), and frees them when the shutdown says
+// nobody else has it started and the system hands the bytes back.
+// The title has room for one such block, so a second start
+// with the first never handed back runs it out of memory.
 namespace
 {
     std::atomic<uint32_t> g_authStarts{ 0 }, g_authBuffer{ 0 };
@@ -210,7 +210,7 @@ PPC_FUNC(__imp__XampXAuthGetTitleBuffer) { kernel::Unimplemented("XampXAuthGetTi
 // a web service, which the title would send with its HTTPS request. No
 // request leaves this process, so the answer is Live's own for an address
 // that wants no token: the title reads the extended error 0x80070428 as
-// "XSTS token not required" (821BA674) and sends its request without one.
+// "XSTS token not required" and sends its request without one.
 PPC_FUNC(__imp__XamGetToken)
 {
     constexpr uint32_t kFunctionFailed = 1627, kNoTokenNeeded = 0x80070428, kPending = 997;

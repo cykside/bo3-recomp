@@ -432,9 +432,8 @@ namespace
 
     // XSESSION_INFO, the block XSessionCreate fills in for the caller. The
     // console's, so the same in MW3's multiplayer: its XSessionCreate
-    // (sub_82511270) sends the same 28 bytes as 000B0010, and its session
-    // keeps the 60 bytes at +0x14 (copied with a length of 0x3C at 823B0874)
-    // and the nonce at +0x58.
+    // sends the same 28 bytes as 000B0010, and its session
+    // keeps the 60 bytes at +0x14 and the nonce at +0x58.
     struct XSessionInfo
     {
         uint8_t sessionId[8];      // 0,  XNKID
@@ -1187,10 +1186,10 @@ namespace
 
 #if defined(BO3_TITLE)
     // XStorageEnumerate, which Black Ops III asks for the one title file it
-    // wants before its online menus (content_ids_1_<region>.csv, the
-    // marketplace numbers of its compatibility packs, 826D9A00): the file
+    // wants before its online menus (the marketplace numbers of its
+    // compatibility packs, in a file named by region): the file
     // named is listed as there, with the size the download will give, and the
-    // title then downloads it by the path listed (826D9B48). The results are
+    // title then downloads it by the path listed. The results are
     // XSTORAGE_ENUMERATE_RESULTS { total, returned, items } and one packed
     // XSTORAGE_FILE_INFO, whose path follows it in the same buffer.
     Reply StorageEnumerate(uint32_t message)
@@ -1287,8 +1286,10 @@ namespace
     // XOnlineGetServiceInfo(service, XONLINE_SERVICE_INFO* out): whether the
     // player's logon to Live includes a service, and where it is:
     // { dwServiceID, serviceIP, wServicePort, wReserved }. MW3's multiplayer
-    // asks for the one its DemonWare servers are behind before it looks for
-    // them, with no block to fill.
+    // asks for the one its publisher's servers are behind before it looks for
+    // them, with no block to fill. Each title asks about that one service
+    // and no other, so the service asked about is the lobby's
+    // (online/demonware.h, which XamMessage tells).
     Reply ServiceInfo(uint32_t service, uint32_t out)
     {
         constexpr uint32_t XONLINE_E_LOGON_SERVICE_NOT_AUTHORIZED = 0x80151802;
@@ -1634,12 +1635,12 @@ PPC_FUNC(__imp__XMsgCancelIORequest)
 // pages through. Nothing here has content or friends to list, so those
 // enumerations end at once, which is what the console answers for a player
 // with no downloaded content. Live's title servers are the one list with an
-// entry: where MW3's multiplayer finds its DemonWare lobby
+// entry: where MW3's multiplayer finds its publisher's lobby
 // (online/demonware.h). The marketplace has no offers here, and says so as a
 // catalog that answered with none: Black Ops III's Store takes the end of the
-// list a first page reports for the catalog not answering (826DB208, which
-// fails on any extended error) and showed "There was an error retrieving
-// Store items"; with an empty page it opens on no items.
+// list a first page reports for the catalog not answering (it fails on any
+// extended error) and showed an error in place of its items; with an empty
+// page it opens on no items.
 namespace
 {
     // The title reaches its private block through the enumerator object, whose
@@ -1695,7 +1696,7 @@ namespace
         return InsertHandle(enumerator);
     }
 
-    // The DemonWare lobby as Live's one title server for this title, under the
+    // The lobby stand-in as Live's one title server for this title, under the
     // name the title asked for. False when the buffer has no room for it.
     bool WriteTitleServer(const Enumerator& enumerator, uint32_t buffer, uint32_t size)
     {

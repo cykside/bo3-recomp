@@ -4,9 +4,9 @@
 // The title takes its playlists (and the message of the day and the featured
 // cards) only with the publisher's signature on them: the file is one line
 // of six characters and an ECDSA signature in base64, then the text, and
-// sub_8256B550 checks the signature over the text's Tiger hash against a key
-// in the executable before it hands the text to the playlists' parser
-// (sub_826A4D70). Nobody but the publisher can sign for that key, so the
+// the title checks the signature over the text's hash against a key
+// in the executable before it hands the text to the playlists' parser.
+// Nobody but the publisher can sign for that key, so the
 // stand-in's playlists (relay/playlists_bo3.info) cannot carry a signature
 // the title would take.
 //
