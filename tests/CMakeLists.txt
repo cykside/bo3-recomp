@@ -120,6 +120,28 @@ add_executable(surface-transform-test
 target_include_directories(surface-transform-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME surface-transform COMMAND surface-transform-test)
 
+# ---- which record of the display the presenter follows ----------------------
+# runtime/gpu/vulkan/present_clock.h: never VK_KHR_present_wait under Android's
+# loader, whose swapchain the driver does not know (Mali SIGBUS, C0099).
+add_executable(present-clock-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/present_clock_test.cpp")
+target_include_directories(present-clock-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME present-clock COMMAND present-clock-test)
+
+# ---- what the processor reads of a transfer's buffer ------------------------
+# runtime/gpu/vulkan/host_read.h: the transfer-to-host barrier Advanced
+# Warfare's luminance read-back needs on a command stream Mali (aw #9/#19,
+# C0081). The headers only, as for bc-test.
+add_executable(host-read-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/host_read_test.cpp")
+target_include_directories(host-read-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+if(TARGET Vulkan::Vulkan)
+    target_link_libraries(host-read-test PRIVATE Vulkan::Vulkan)
+elseif(Vulkan_INCLUDE_DIR)
+    target_include_directories(host-read-test PRIVATE "${Vulkan_INCLUDE_DIR}")
+endif()
+add_test(NAME host-read COMMAND host-read-test)
+
 # ---- what the driver self-test asks of a driver -----------------------------
 # Its pixel shaders (runtime/gpu/vulkan/selftest.cpp): each the texture
 # indexing of one form the renderer's own take, nothing more.

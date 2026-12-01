@@ -14,6 +14,7 @@
 #include "backdrop.h"
 #include "sharpen.h"
 #include "picture_probe.h"
+#include "present_clock.h"
 #include "surface_transform.h"
 
 #if !defined(MW2_HAVE_VULKAN) || (!defined(MW2_USE_SDL) && !defined(MW2_ANDROID))
@@ -188,7 +189,8 @@ namespace
         std::atomic<int64_t> stageSince{ 0 };
 
         // When each present reaches the screen (VK_KHR_present_wait), from a
-        // thread of its own, which is what the guest's blank follows.
+        // thread of its own, which is what the guest's blank follows. Never
+        // on Android, whose swapchain is the loader's (present_clock.h).
         bool presentWait = false;
         PFN_vkWaitForPresentKHR waitForPresent = nullptr;
         // The same from the swapchain's record of its presents
@@ -520,12 +522,13 @@ namespace
     {
         std::vector<const char*> extensions{ VK_KHR_SWAPCHAIN_EXTENSION_NAME };
         // Present ids and waiting on them say when a frame reached the
-        // screen, which is the display's clock.
+        // screen, which is the display's clock; Android's swapchain says it
+        // with VK_GOOGLE_display_timing (present_clock.h).
         VkPhysicalDevicePresentIdFeaturesKHR presentId{
             VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR };
         VkPhysicalDevicePresentWaitFeaturesKHR presentWait{
             VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR };
-        void* features = nullptr;
+        bool waitOffered = false;
         if (vk::pipeline::DeviceHasExtension(g.physical, VK_KHR_PRESENT_ID_EXTENSION_NAME) &&
             vk::pipeline::DeviceHasExtension(g.physical, VK_KHR_PRESENT_WAIT_EXTENSION_NAME))
         {
@@ -533,25 +536,36 @@ namespace
             VkPhysicalDeviceFeatures2 query{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
             query.pNext = &presentId;
             vkGetPhysicalDeviceFeatures2(g.physical, &query);
-            if (presentId.presentId && presentWait.presentWait)
-            {
-                extensions.push_back(VK_KHR_PRESENT_ID_EXTENSION_NAME);
-                extensions.push_back(VK_KHR_PRESENT_WAIT_EXTENSION_NAME);
-                presentWait.pNext = nullptr;
-                features = &presentId;
-                g.presentWait = true;
-            }
+            waitOffered = presentId.presentId && presentWait.presentWait;
         }
 #ifdef MW2_ANDROID
+        constexpr bool kAndroidLoader = true;
         // Its times are on the clock Nanoseconds reads, which is what makes
         // them comparable with ours.
-        if (!g.presentWait &&
-            vk::pipeline::DeviceHasExtension(g.physical, VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME))
+        const bool timingOffered =
+            vk::pipeline::DeviceHasExtension(g.physical, VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
+#else
+        constexpr bool kAndroidLoader = false;
+        const bool timingOffered = false;
+#endif
+        const auto clock = vk::present_clock::Choose(kAndroidLoader, waitOffered, timingOffered);
+        void* features = nullptr;
+        if (clock == vk::present_clock::Clock::PresentWait)
+        {
+            extensions.push_back(VK_KHR_PRESENT_ID_EXTENSION_NAME);
+            extensions.push_back(VK_KHR_PRESENT_WAIT_EXTENSION_NAME);
+            presentWait.pNext = nullptr;
+            features = &presentId;
+            g.presentWait = true;
+        }
+        else if (clock == vk::present_clock::Clock::DisplayTiming)
         {
             extensions.push_back(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
             g.presentTimes = true;
         }
-#endif
+        if (kAndroidLoader && waitOffered)
+            LOGI("vulkan: the driver lists VK_KHR_present_wait, which Android's swapchain does"
+                 " not carry; it is not used");
         void* device = nullptr;
         void* queue = nullptr;
         if (!vk::pipeline::CreateDevice(g.physical, g.queueFamily, extensions.data(),
