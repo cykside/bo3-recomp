@@ -344,6 +344,26 @@ round 1. The Flip 2 was not run again. The Thor was left as found.
   pass): Operation 40 at 102.6 and 104.5 frames a second, Kino der Toten
   at 115.7 and 115.8, Nuketown with six bots at 110.3 and 111.9
   (`thor-fov-operation40-85-over-100.png`, `-zombies-`, `-bots-`).
+  **Seen on the AYN Thor at the app's widest, 110** (1 Dec 2026, android
+  2297e60f, a debug app of its own, the recorded checks at 85 and with
+  `MW2_FOV=110`, all pass): Operation 40 at 108.3 and 103.6 frames a
+  second, Kino der Toten at 115.5 and 116.0, Nuketown with six bots at
+  115.4 and 115.0; and two vehicle openings by `devmap` (Crash Site, its
+  camp by the helicopters, 103.8 and 103.4; Redemption, the player flying
+  the helicopter, 108.9 and 108.2). The main menu's room (the
+  interrogation chair's view) is wider at 110 and whole; Operation 40's
+  bar scene, the pistol and the rifle after it, the helicopter's cockpit
+  with the pilot's hands and Crash Site's rifle show no arm ending in the
+  picture and no part of a weapon missing; the briefing film is the same
+  at both (`thor-fov-operation40-85-vs-110.png`,
+  `thor-fov-menu-room-crash-site-85-vs-110.png`,
+  `thor-fov-redemption-huey-85-over-110.png`, `thor-fov-kino-85-over-110.png`,
+  `thor-fov-nuketown-85-over-110.png`). Nothing needed the console's view
+  forced back. In both Nuketown runs the player had no weapon in hand and
+  no ammunition on the screen, at 85 as at 110, as in the Flip 2's run of
+  30 November and unlike the Thor's at 85 and 100 that day: the scenario's
+  timed presses choose a class, and which one they reach was not
+  established, so this is not the field of view's.
   **The campaign's scripted scenes at a wider view** (Windows, `devmap`,
   each level's opening at 100, some beside 65 or at the app's widest,
   110; `pc-fov-*-opening-100.png`, `pc-fov-vorkuta-start-65-vs-100.png`,
