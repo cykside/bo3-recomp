@@ -285,7 +285,10 @@ class FilteredHistoryTest(unittest.TestCase):
 
     def test_the_released_games_mirrors_are_what_the_tool_before_made(self):
         """The commit the four mirrors were synced from, filtered by the release.py of that commit and by this one:
-        the same commit, so the same history byte for byte; and a commit that only names marks is not in them."""
+        the same commit, so the same history byte for byte, but for the files of the games released since, which
+        the filter now keeps in all of history (World at War's go back before it); and a commit that only names
+        marks is not in them, unless a mark of it names a game released since (its marks are then in every mirror,
+        docs/android-releases.md)."""
         self.wanted()
         if subprocess.run(["git", "cat-file", "-e", self.BASELINE], cwd=ROOT).returncode:
             self.skipTest(f"{self.BASELINE[:9]} is not in this repository")
@@ -302,11 +305,28 @@ class FilteredHistoryTest(unittest.TestCase):
         folder, _ = self.public_mirrors()
         commit_map = dict(line.split() for line in (Path(folder) / ".git/filter-repo/commit-map").read_text()
                           .splitlines()[1:])
-        self.assertEqual(commit_map[self.BASELINE], made_before)
-        self.assertEqual(release.run("git", "merge-base", "--is-ancestor", made_before, "refilter", cwd=folder,
-                                     check=False), "")
+        released_since = set(release.RELEASED) - set(old.GAMES)
+        if not released_since:
+            self.assertEqual(commit_map[self.BASELINE], made_before)
+            self.assertEqual(release.run("git", "merge-base", "--is-ancestor", made_before, "refilter", cwd=folder,
+                                         check=False), "")
+        # What the baseline's unreleased.json held back for a game released since is all that may differ (its list
+        # is one for all its games: each path or glob is the game's whose key it names, as waw/ and ppc_waw*); a file
+        # of a game that is still not released fails.
+        release.run("git", "fetch", "-q", "--no-tags", old_folder, f"{made_before}:refs/heads/before", cwd=folder)
+        changed = release.run("git", "diff", "--name-only", made_before, commit_map[self.BASELINE],
+                              cwd=folder).splitlines()
+        held = json.loads(release.run("git", "show", f"{self.BASELINE}:{release.UNRELEASED}", cwd=ROOT))
+        of_released = [[rule for rule in held[kind] if any(game in rule.lower() for game in released_since)]
+                       for kind in ("paths", "globs")]
+        self.assertEqual([name for name in changed if not matches(name, *of_released)], [])
         names = release.run("git", "log", "--format=%H", "--grep=^Marks name the game", f"{self.BASELINE}..HEAD",
                             cwd=ROOT).split()
+        marks = release.re.compile(r"@(?:private-begin|private-line|public)((?: +[a-z][a-z0-9]*)*)")
+        released = set(release.RELEASED)
+        names = [commit for commit in names
+                 if not any(set(found.split()) & released
+                            for found in marks.findall(release.run("git", "show", "--format=", commit, cwd=ROOT)))]
         for commit in names:
             self.assertEqual(commit_map[commit], "0" * 40, f"{commit[:9]} changes the released games' mirrors")
         print(f"{self.BASELINE[:9]} -> {made_before[:9]} by both tools; {len(names)} commit(s) of marks not in "
