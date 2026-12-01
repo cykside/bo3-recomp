@@ -339,6 +339,19 @@ add_executable(copy-lock-test
 target_include_directories(copy-lock-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME copy-lock COMMAND copy-lock-test)
 
+# ---- a game left in the background ------------------------------------------
+# The gate the frame loop and the mixer stop at while the app is not in front
+# (runtime/pause_gate.h): Modern Warfare 3's multiplayer went on at 240% of
+# the processor on an AYN Thor behind another app. A closed gate holds every thread that reaches
+# it until it opens or the run ends, and an opening is never missed.
+add_executable(pause-gate-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/pause_gate_test.cpp")
+target_include_directories(pause-gate-test PRIVATE "${MW2_RUNTIME}")
+find_package(Threads REQUIRED)
+target_link_libraries(pause-gate-test PRIVATE Threads::Threads)
+add_test(NAME pause-gate COMMAND pause-gate-test)
+set_tests_properties(pause-gate PROPERTIES TIMEOUT 60)
+
 # ---- progress read as unlocked, saved as earned -----------------------------
 # The rule of a value the menus read where it lives (runtime/unlock_raised.h):
 # raised between the title's reads and writes, the player's own to a script
@@ -371,5 +384,6 @@ if(WIN32)
     target_link_options(pipeline-cache-test PRIVATE -static)
     target_link_options(exit-guard-test PRIVATE -static)
     target_link_options(copy-lock-test PRIVATE -static)
+    target_link_options(pause-gate-test PRIVATE -static)
     target_link_options(unlock-raised-test PRIVATE -static)
 endif()

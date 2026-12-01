@@ -58,8 +58,24 @@ namespace android
     // What the display runs at, from the app (Display.getRefreshRate): at the
     // surface's making, and whenever the display's mode changes after it.
     double RefreshHz();
-    // The activity is not in front: nothing is presented, and audio is muted.
+    // The activity is not in front: nothing is presented, the sound stream
+    // is paused, and the title is held (WaitWhilePaused).
     bool Paused();
+    // Other players are in this game (kernel::OthersHeard): a pause does
+    // not hold it, so their match goes on.
+    bool OnlineWithOthers();
+    // Blocks while the activity is not in front, until it is again or the
+    // run ends; true when it waited. The title's frame loop is held here once
+    // a frame (VdSwap), the mixer once a mixer frame, and every thread of the
+    // title's that runs out a wait's time, sleeps or yields
+    // (kernel::HoldWhileAway), so the run then uses no processor
+    // (runtime/pause_gate.h). With other players in the game it returns at
+    // once, unless `evenOnline` (the mixer: nobody hears it): the frame loop
+    // is then only slowed (PaceWhileAway).
+    bool WaitWhilePaused(bool evenOnline = false);
+    // Not in front and not held (OnlineWithOthers): the frame loop's frames
+    // are kept ten a second apart, as nobody sees them.
+    void PaceWhileAway();
 
     // The presenter acknowledges that it has let go of the window, which is
     // what surfaceDestroyed waits for before it returns to Android.
@@ -203,6 +219,9 @@ namespace android::audio
     void MixedLate(int64_t nanoseconds);
     bool IsOpen();
     void SetMuted(bool muted);
+    // The app went to the background (true) or came back: the stream is
+    // paused, not closed, and what it held from before is not played after.
+    void SetPaused(bool paused);
     // How long a sample written now waits before the speaker has it, from
     // the stream's own account of what it has played: the ring's share and
     // the device's, in milliseconds. False while the stream has no account

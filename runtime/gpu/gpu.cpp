@@ -187,6 +187,12 @@ namespace
             // would wait for good: the count's draws go out with the frame.
             if (g_queryAwaited.load(std::memory_order_relaxed)) vk::renderer::SubmitAwaitedQueries();
             if (++idleLaps == 10) vk::renderer::Idle();
+#ifdef MW2_ANDROID
+            // The app is not in front and the ring is read to its end: no
+            // lap until it is back, rather than ten thousand a second of
+            // nothing (android::WaitWhilePaused).
+            if (idleLaps > 10 && android::WaitWhilePaused()) idleLaps = 0;
+#endif
             std::this_thread::sleep_for(std::chrono::microseconds(100));
         }
         g.consumerStopped = std::chrono::steady_clock::now();
@@ -212,6 +218,12 @@ namespace
         auto next = std::chrono::steady_clock::now() + kPeriod;
         while (g.running.load(std::memory_order_relaxed))
         {
+#ifdef MW2_ANDROID
+            // No blank while the app is not in front: the title's handler
+            // is guest code, and the threads it wakes would wake for nothing.
+            // Back, the blanks go on from then (android::WaitWhilePaused).
+            if (android::WaitWhilePaused()) next = std::chrono::steady_clock::now() + period();
+#endif
             // The console's clock interrupt moves the time stamp bundle on every
             // millisecond (Xenia's timer does the same), and the title's
             // millisecond clock is its tick count. Moved on only at a blank,

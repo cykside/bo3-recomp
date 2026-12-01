@@ -266,7 +266,19 @@ namespace
         for (;;)
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
+#ifdef MW2_ANDROID
+            // The app is not in front: nothing is captured or sent until it
+            // is back, and the time away is owed nobody.
+            const bool wasAway = android::WaitWhilePaused(/*evenOnline=*/true);
+#endif
             std::unique_lock<std::mutex> guard(g_lock);
+#ifdef MW2_ANDROID
+            if (wasAway)
+            {
+                last = Clock::now();
+                owed = 0.0;
+            }
+#endif
             if (!g_open)
             {
                 g_wake.wait(guard, [] { return g_open; });
