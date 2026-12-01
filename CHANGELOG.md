@@ -4,6 +4,15 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **The performance readout shows no stray quotation marks.** In German,
+  Spanish, Indonesian, Italian, Japanese, Korean, Polish, Portuguese
+  (Brazil), Russian, Turkish and Chinese (simplified) the battery's charging
+  text and the "held to" line's "(auto)" showed a quotation mark on each side
+  (`" (charging, 80%)"` read `"(charging, 80%)"`), because the translations
+  escaped the quotes inside text Android already takes literally. English,
+  French and Arabic were right and are unchanged. `LocaleResourcesTest` now
+  fails a translation with a `\"` just inside the `"..."` wrapping.
+
 - **Everything unlocked, in every game** (`MW2_UNLOCK_ALL`, now on unless it
   is `0`; [docs/unlocks.md](docs/unlocks.md)). The app's Settings has one
   "Unlock everything" switch for every game, on by default, on its last tab

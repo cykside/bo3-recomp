@@ -718,7 +718,7 @@
     <string name="hud_close">[▲ 닫기]</string>
     <string name="hud_console">[⚡ CMD]</string>
     <string name="hud_not_known">없음</string>
-    <string name="hud_battery_charging">"\" (충전 중, %1$d%%)\""</string>
+    <string name="hud_battery_charging">" (충전 중, %1$d%%)"</string>
     <string name="hud_ram_value">%1$d MB (앱) / %2$d MB (전체)</string>
     <string name="hud_section_fps">FPS / 프레임 시간</string>
     <string name="hud_presented">표시됨: %1$s 프레임  ·  %2$s</string>
@@ -734,7 +734,7 @@
     <string name="hud_ram">앱 / 기기 RAM: %1$s</string>
     <string name="hud_render">렌더링 해상도: %1$d×%2$d  •  화면: %3$d Hz</string>
     <string name="hud_held">제한: %1$d FPS</string>
-    <string name="hud_held_auto">"\" (자동)\""</string>
+    <string name="hud_held_auto">" (자동)"</string>
     <string name="hud_gpu">GPU: %1$s ms</string>
     <string name="hud_scene">장면: %1$d%%</string>
     <string name="hud_limit">제한: %1$s</string>
