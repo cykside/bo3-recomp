@@ -150,7 +150,15 @@ The gates. All of them pass or nothing is published:
    with bots are played for two to three minutes, the visual suite passes
    ([visualqa.md](visualqa.md)), `game.log` names Turnip, and the frame rate
    is the device's (about 115 to 120 on the Thor, 60 on the Flip 2) and no
-   lower than the published release's beyond noise.
+   lower than the published release's beyond noise. **Every game's release
+   gate includes a K56 (Mali) check** as well (Unisoc T620, Mali-G57 MC1;
+   the owner's rule since 1 December 2026, released games first): a fresh
+   install of the release-signed app under a suffix, set up from the disc and
+   title update through the app, the driver self-test and the game build
+   (timed), then the menu, a match with bots and a level, under Best looking
+   and under the preset the app picks there, with the frame rate (average and
+   1% low from `game.log`), screenshots and any picture problems written into
+   the game's README (the device table and Known limits).
 6. **The update**, on a device as well, **as a player has it**: the
    previous *published* APK (downloaded from GitHub Releases) builds the game
    code on the device, then the release-signed new APK is installed over it
