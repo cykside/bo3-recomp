@@ -4,6 +4,7 @@
 #include "../../diagnostics.h"
 #include "capture.h"
 #include "display_table.h"
+#include "host_read.h"
 #include "texture_cache.h"
 #include "../../player.h"
 #include "../../log.h"
@@ -751,17 +752,12 @@ namespace vk::renderer::detail
         VkBufferImageCopy region{};
         region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
         region.imageExtent = { g.presentWidth, g.presentHeight, 1 };
-        VkBufferMemoryBarrier toHost{ VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER };
-        toHost.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        toHost.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
-        toHost.srcQueueFamilyIndex = toHost.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        toHost.buffer = g.readBack;
-        toHost.size = VK_WHOLE_SIZE;
+        const VkBufferMemoryBarrier toHost = vk::host_read::AfterTransfer(g.readBack, 0, VK_WHOLE_SIZE);
         Record([=](VkCommandBuffer command) {
             vkCmdCopyImageToBuffer(command, present, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                                    toHost.buffer, 1, &region);
-            vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                 VK_PIPELINE_STAGE_HOST_BIT, 0, 0, nullptr, 1, &toHost, 0, nullptr);
+            vkCmdPipelineBarrier(command, vk::host_read::kFrom, vk::host_read::kTo, 0, 0, nullptr, 1, &toHost,
+                                 0, nullptr);
         });
     }
 

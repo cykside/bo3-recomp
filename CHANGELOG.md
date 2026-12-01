@@ -56,6 +56,23 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   in three runs: 0.06 or 44,659 at the first write (the level still
   loading), then means 20.7 and 25.8 (0 to 212) in the canyon, its picture
   right; Terminus 216 at its first; no NaN.
+- **Advanced Warfare's luminance read-back has its barrier to the host.**
+  The copy of the scene's 16x16 luminance that the title's exposure reads
+  is followed by a transfer-to-host barrier, as the Vulkan specification
+  asks of a buffer the processor reads after the fence
+  (`runtime/gpu/vulkan/host_read.h`, `tests/host_read_test.cpp`; the frame
+  read-back of the diagnostics takes the same). On a Mali with a command
+  stream frontend (the MediaTek phones' G615, G720, G925) the GPU's caches
+  are cleaned by commands the Vulkan driver puts where it is asked, and
+  without the barrier the title may be given a stale or zero luminance: an
+  exposure opened all the way, like the grey wash of Throttle's canyon on a
+  Mali-G720 (C0081), or one kept from a bright scene in a dark one. A
+  candidate for aw-recomp #9/#19 and C0081/C0108, not seen fixed: the K56
+  (Mali-G57, a job manager Mali) draws Throttle's canyon and city and
+  Captured's mech section right with or without it, and gives the title
+  the luminance the Thor does (canyon means 11-30 against 3-27, the
+  cutscene before it 94-144 against 141-147, the mech 0.9-2.3 against
+  0.7-3.5); the Thor's canyon is the same picture with it.
 - **The performance readout shows no stray quotation marks.** In German,
   Spanish, Indonesian, Italian, Japanese, Korean, Polish, Portuguese
   (Brazil), Russian, Turkish and Chinese (simplified) the battery's charging

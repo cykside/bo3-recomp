@@ -2,6 +2,7 @@
 // finished frame copied out for the window.
 #include "renderer_state.h"
 #include "display_table.h"
+#include "host_read.h"
 #include "presenter.h"
 #include "texture_cache.h"
 #include "texture_formats.h"
@@ -518,8 +519,14 @@ namespace vk::renderer::detail
         region.imageOffset = Scaled(int32_t(x), int32_t(y), 0, scale);
         region.imageExtent = { width * scale, height * scale, 1 };
         const VkBuffer buffer = g.luminanceBack;
+        // The processor reads the copy once the fence has signalled, which
+        // makes it visible to the processor only with this barrier (host_read.h).
+        const VkBufferMemoryBarrier toHost =
+            vk::host_read::AfterTransfer(buffer, region.bufferOffset, LuminancePlaceBytes());
         Record([=](VkCommandBuffer command) {
             vkCmdCopyImageToBuffer(command, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buffer, 1, &region);
+            vkCmdPipelineBarrier(command, vk::host_read::kFrom, vk::host_read::kTo, 0, 0, nullptr, 1, &toHost,
+                                 0, nullptr);
         });
         g_luminanceCopies.push_back({ r[gpu::RB_COPY_DEST_BASE] & ~0xFFFu, pitch.Pitch(), x, y, width, height,
                                       info.Endian(), scale, place, g.slot, g.submissionSerial + 1, g.frames });
