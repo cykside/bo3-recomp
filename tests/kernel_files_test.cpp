@@ -752,6 +752,14 @@ int main()
             assert(dirtydisc::OnSameErrorAgain("eMENU_CONTENT_NOT_AVAILABLE", "eMENU_CONTENT_NOT_AVAILABLE", 5));
             assert(!dirtydisc::OnSameErrorAgain("eMENU_CONTENT_NOT_AVAILABLE", "eMENU_CONTENT_NOT_AVAILABLE", 5));   // said once
             dirtydisc::Reset();
+            // The mark before the text comes and goes from one start to the next.
+            assert(dirtydisc::OnSameErrorAgain("eMENU_CONTENT_NOT_AVAILABLE", "MENU_CONTENT_NOT_AVAILABLE", 5));
+            dirtydisc::Reset();
+            assert(dirtydisc::OnSameErrorAgain("MENU_CONTENT_NOT_AVAILABLE", "eMENU_CONTENT_NOT_AVAILABLE", 5));
+            dirtydisc::Reset();
+            assert(!dirtydisc::OnSameErrorAgain("MENU_CONTENT_NOT_AVAILABLE", "eeMENU_CONTENT_NOT_AVAILABLE", 5));
+            assert(!dirtydisc::OnSameErrorAgain("e", "", 5));
+            dirtydisc::Reset();
         }
     }
 
