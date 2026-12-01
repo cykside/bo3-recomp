@@ -178,6 +178,7 @@ class DriverCatalog(val version: Int, val drivers: List<Entry>, val system: List
             Title.isMw3 -> "mw3"
             Title.isCod4 -> "cod4"
             Title.isWaw -> "waw"
+            Title.isBo1 -> "bo1"
             Title.isAw -> "aw"
             else -> "mw2"
         }

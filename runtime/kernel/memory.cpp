@@ -127,9 +127,20 @@ PPC_FUNC(__imp__NtAllocateVirtualMemory)
     // end + 2). It does so in Shadows of Evil, The Giant and a match on
     // Combine; at 64 KB the guard sees nothing written past any reservation
     // in any of them (docs/BO3-BRINGUP.md).
+    // And Black Ops counts on it: with its 8 MB "TL_MemAlloc support" heap at
+    // a multiple of 4 KB only, the first word of the heap's header (the kind
+    // of heap, 0) was 3 half a second into the start, every later allocation
+    // from it came back empty
+    // and the job queue span in its allocation the first time its list of
+    // free nodes ran out, minutes into a level (docs/BO1-BRINGUP.md). What
+    // wrote there, by a write watch on the word: the console library's own
+    // heap (sub_824D2E68 and sub_824D2530, under the title's allocator
+    // sub_8239D790), whose 512 KB reservation at 86224000 ended at 862A4000,
+    // where the job heap's began: it writes its blocks' headers past the end
+    // of a reservation that does not end on 64 KB.
     // So this is the kernel's answer made the console's, not a way round the
     // title. The other titles keep the 4 KB they were tested with.
-#ifdef BO3_TITLE
+#if defined(BO3_TITLE) || defined(BO1_TITLE)
     constexpr uint32_t kGranularity = 0x10000;
 #else
     constexpr uint32_t kGranularity = 0x1000;
@@ -137,7 +148,12 @@ PPC_FUNC(__imp__NtAllocateVirtualMemory)
     // MW2_RESERVE_GUARD=4096 guards and reserves at 4 KB whatever the title.
     const bool guarded = Guarding();
     const uint32_t granularity = guarded && diag::Number("MW2_RESERVE_GUARD") == 0x1000 ? 0x1000 : kGranularity;
+#if defined(BO1_TITLE)
+    // Below 0x80000000, as the console's is (guest_memory.h).
+    uint32_t addr = kernel::AllocateVirtual(guarded ? size + kGuardBytes : size, granularity);
+#else
     uint32_t addr = kernel::AllocateGuest(guarded ? size + kGuardBytes : size, granularity);
+#endif
     if (!addr) { LOGW("NtAllocateVirtualMemory: out of guest heap (%u bytes)", size); ctx.r3.u64 = X_STATUS_NO_MEMORY; return; }
     if (guarded) { CheckGuards(); GuardReservation(addr, size, type, uint32_t(ctx.lr)); }
 
@@ -155,7 +171,11 @@ PPC_FUNC(__imp__NtFreeVirtualMemory)
     auto* sizePtr = GuestPtr<be32>(ctx.r4.u32);
     if (!(ctx.r5.u32 & X_MEM_RELEASE)) { ctx.r3.u64 = X_STATUS_SUCCESS; return; }
     if (Guarding()) { CheckGuards(); GuardRelease(*basePtr); }
+#if defined(BO1_TITLE)
+    ctx.r3.u64 = kernel::FreeVirtual(*basePtr) ? X_STATUS_SUCCESS : X_STATUS_INVALID_PARAMETER;
+#else
     ctx.r3.u64 = kernel::FreeGuest(*basePtr) ? X_STATUS_SUCCESS : X_STATUS_INVALID_PARAMETER;
+#endif
 }
 
 PPC_FUNC(__imp__NtQueryVirtualMemory)
@@ -164,10 +184,17 @@ PPC_FUNC(__imp__NtQueryVirtualMemory)
     auto* info = GuestPtr<be32>(ctx.r4.u32);
     if (info)
     {
+#if defined(BO1_TITLE)
+        info[0] = guest::kVirtualBase;                    // BaseAddress
+        info[1] = guest::kVirtualBase;                    // AllocationBase
+        info[2] = 0x04;                                   // AllocationProtect = PAGE_READWRITE
+        info[3] = guest::kVirtualEnd - guest::kVirtualBase; // RegionSize
+#else
         info[0] = guest::kHeapBase;                       // BaseAddress
         info[1] = guest::kHeapBase;                       // AllocationBase
         info[2] = 0x04;                                   // AllocationProtect = PAGE_READWRITE
         info[3] = guest::kHeapEnd - guest::kHeapBase;      // RegionSize
+#endif
         info[4] = 0x1000;                                 // State = MEM_COMMIT
         info[5] = 0x04;                                   // Protect
         info[6] = 0x20000;                                // Type = MEM_PRIVATE
@@ -205,8 +232,10 @@ PPC_FUNC(__imp__MmFreePhysicalMemory)
 }
 
 // MmGetPhysicalAddress is in video.cpp, next to the Vd* calls that consume it.
-#if defined(COD4_TITLE) || defined(WAW_TITLE)
-// (World at War's pool is Call of Duty 4's and is answered the same way.)
+#if defined(COD4_TITLE) || defined(WAW_TITLE) || defined(BO1_TITLE)
+// (World at War's pool is Call of Duty 4's and is answered the same way, and
+// so is Black Ops', sub_823EAEE8 in its multiplayer: with the constant answer
+// its 422 MB pool ran out loading Nuketown, "Out of memory" and a restart.)
 // Call of Duty 4's physical memory pool (PMem_Alloc, sub_82188600) asks what
 // the page it is about to hand out is protected as, and where the answer is
 // not the kind it was asked for (read-write, or write-combined for what the

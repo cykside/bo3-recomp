@@ -58,6 +58,11 @@ namespace kernel
     uint32_t AllocatePhysical(uint32_t size, uint32_t alignment) { return g_fakePhysical.Alloc(size, alignment); }
     bool FreeGuest(uint32_t address) { return g_fakeHeap.Free(address); }
     bool FreePhysical(uint32_t address) { return g_fakePhysical.Free(address); }
+#if defined(BO1_TITLE)
+    // Black Ops' virtual memory, out of the same fake heap.
+    uint32_t AllocateVirtual(uint32_t size, uint32_t alignment) { return g_fakeHeap.Alloc(size, alignment); }
+    bool FreeVirtual(uint32_t address) { return g_fakeHeap.Free(address); }
+#endif
     uint32_t PhysicalHighWater() { return g_fakePhysical.HighWater(); }
 
     uint64_t SystemTime100ns()

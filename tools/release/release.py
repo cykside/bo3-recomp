@@ -90,7 +90,7 @@ say it would, the game-code line after it).
            bot is stopped after BOT_SECONDS and a failure is one warning.
 
 Where things are: RELEASE_WORK (or --work) is the folder holding the mirrors'
-clones (public-hist, mw2-public, cod4-public, aw-public, bo3-public, waw-public and those of the games
+clones (public-hist, mw2-public, cod4-public, aw-public, bo3-public, waw-public, bo1-public and those of the games
 unreleased.json names; made when missing), the Android SDK
 (toolchain/android-sdk) and out/release, where the drafts' files and the
 reports go. Needs git, git-filter-repo and gh, logged in.
@@ -131,6 +131,7 @@ GAMES = {
     "aw": ("aw-public", "README-AW.md", "android-release-aw.yml", "com.aw.recomp", ("aw", "awmp", "awmp17")),
     "bo3": ("bo3-public", "README-BO3.md", "android-release-bo3.yml", "com.bo3.recomp", ("bo3", "bo3zm")),
     "waw": ("waw-public", "README-WAW.md", "android-release-waw.yml", "com.waw.recomp", ("waw", "wawmp")),
+    "bo1": ("bo1-public", "README-BO1.md", "android-release-bo1.yml", "com.bo1.recomp", ("bo1", "bo1mp")),
 }
 # What `--games` means when it is not given: the games that are released. A game that is not has its mirror
 # named in tools/release/unreleased.json (below) and is released only when named.
@@ -138,7 +139,7 @@ RELEASED = tuple(GAMES)
 
 # What the private history has and the public ones must not (docs/android-releases.md).
 DROPPED_FOLDERS = ["ppc/", "iw4L-cpp/", "build-tests/", "pgo/", "android/toolchain/build/",
-                   "android/toolchain-probe/build/", "aw/", "bo3/", "waw/"]
+                   "android/toolchain-probe/build/", "aw/", "bo3/", "waw/", "bo1/"]
 DROPPED_FILES = [
     "android/app/src/main/assets/shader_cache.bin",
     "android/app/src/main/res/drawable/banner_mw2.png",
@@ -148,7 +149,8 @@ DROPPED_FILES = [
     "docs/HOMELAB-RELAY-REQUEST.md", "docs/images/multiplayer-menu.png",
     "docs/images/readme/multiplayer-menu.jpg", "docs/images/readme/split-screen.jpg",
 ]
-DROPPED_GLOBS = ["ppc_aw*", "ppc_bo3*", "ppc_waw*", "config/waw*_switch_tables.toml"]
+DROPPED_GLOBS = ["ppc_aw*", "ppc_bo3*", "ppc_waw*", "config/waw*_switch_tables.toml", "ppc_bo1*",
+                 "config/bo1*_switch_tables.toml"]
 # Two earlier launcher icons, wherever they were in the tree, docs/relay.md of 49b20754 (it named games that are not
 # released; the next commit has the line without them) and runtime/waw_zombies.cpp of 4bb664b9 (Black Ops' zombies
 # map by name, before 23e1f9de marked those lines).
@@ -156,7 +158,7 @@ DROPPED_BLOBS = ["1f2bbd4247228de79269766ed3f5850630b3955d", "acdce15999039b8a20
                  "e615db7e2aa97e0c3e5f21e0bd650a669c33bcee", "fba439081cdeffc35bec2aa5d06ef3595fb87958"]
 # The public copy of this private commit has one more newline at its message's end.
 MESSAGE_WITH_NEWLINE = "be9b1af"
-GAME_PATH = re.compile(r"(?i)\.(xex|xexp|ff|ffm|iwd|iwi|bik|iso|god|pak|apk|aab|so|pe)$|^(aw|bo3|cod4|mw2|mw3|waw|ppc[^/]*)/")
+GAME_PATH = re.compile(r"(?i)\.(xex|xexp|ff|ffm|iwd|iwi|bik|iso|god|pak|apk|aab|so|pe)$|^(aw|bo1|bo3|cod4|mw2|mw3|waw|ppc[^/]*)/")
 # A game that is not released is kept out of the mirrors whole (docs/android-releases.md, Games that are not
 # released): tools/release/unreleased.json, which the filter drops with the rest, names its files, the words
 # that give it away and the files that had such a word in public before. In a file the mirrors keep, its
@@ -178,7 +180,7 @@ DEVICE_CHECKS = ("campaign", "multiplayer", "visual", "turnip", "fps")
 # The Discord bot's command on this PC (yassinsolim/projects-bot, its docs/discord-bot.md); PROJECTS_BOT moves it.
 BOTCTL = Path(os.environ.get("PROJECTS_BOT", Path.home() / "projects-bot")) / "botctl.cmd"
 BOT_SECONDS = 300  # for one game's cases
-DISCORD_NAMES = {"mw3": "MW3", "mw2": "MW2", "cod4": "CoD4", "aw": "AW", "bo3": "BO3", "waw": "WaW"}
+DISCORD_NAMES = {"mw3": "MW3", "mw2": "MW2", "cod4": "CoD4", "aw": "AW", "bo3": "BO3", "waw": "WaW", "bo1": "BO1"}
 # The game folders and generated code of the games unreleased.json names, which no mirror has, its own included.
 TITLE_DATA = ([], [])
 # The mirrors whose history is one commit for each sync (a mirror's "squashed" in unreleased.json): their game's

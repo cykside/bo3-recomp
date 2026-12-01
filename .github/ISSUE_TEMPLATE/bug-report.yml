@@ -26,6 +26,7 @@ body:
         - AW (Advanced Warfare)
         - WaW (World at War)
         - BO3 (Black Ops III)
+        - BO1 (Black Ops)
     validations:
       required: true
   - type: input

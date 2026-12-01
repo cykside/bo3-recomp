@@ -2,8 +2,9 @@
 # Builds a game's code for Android from your own disc image, on Linux: what
 # setup\setup.ps1 does on Windows for the Android app, for Modern Warfare 3
 # (the default), Modern Warfare 2 (--game mw2), Call of Duty 4 (--game cod4),
-# Call of Duty: Advanced Warfare (--game aw, docs/AW-BRINGUP.md) and Call of
-# Duty: World at War (--game waw, docs/WAW-BRINGUP.md).
+# Call of Duty: Advanced Warfare (--game aw, docs/AW-BRINGUP.md), Call of
+# Duty: World at War (--game waw, docs/WAW-BRINGUP.md) and Call of Duty:
+# Black Ops (--game bo1, docs/BO1-BRINGUP.md).
 #
 #   bash setup/setup.sh --game mw2 --iso ~/Downloads/MW2.iso
 #   bash setup/setup.sh --game aw --iso game.iso --install-iso install.iso --dlc ~/41560914
@@ -155,7 +156,7 @@ sha256_of() { sha256sum "$1" | cut -d' ' -f1; }
 # returns, so a checkout with Windows line endings says the same.
 abi_hash() { tr -d '\r' < "$1" | sha256sum | cut -d' ' -f1; }
 
-case "$GAME" in mw3|mw2|cod4|aw|waw) ;; *) die "--game must be mw3, mw2, cod4, aw or waw, not '$GAME'" ;; esac
+case "$GAME" in mw3|mw2|cod4|aw|waw|bo1) ;; *) die "--game must be mw3, mw2, cod4, aw, waw or bo1, not '$GAME'" ;; esac
 [ "$NO_INSTALL" = 1 ] && { [ "$INSTALL" = 1 ] || [ "$PUSH_ISO" = 1 ]; } && die '--no-install installs and copies nothing; --install and --push-iso do. Choose one.'
 # The games that come on two discs, the second an install disc whose content
 # packages go beside the game (Advanced Warfare's way).
@@ -213,6 +214,9 @@ case "$GAME" in
     waw) GAME_NAME='Call of Duty: World at War'; GUIDE=docs/WAW-BRINGUP.md
          T_sp=(waw waw 'campaign and Nazi Zombies' default ppc_waw WAW.toml waw_switch_tables.toml 90 265 0)
          T_mp=(wawmp wawmp 'multiplayer' default_mp ppc_waw_mp WAWMP.toml wawmp_switch_tables.toml 86 244 0) ;;
+    bo1) GAME_NAME='Call of Duty: Black Ops'; GUIDE=docs/BO1-BRINGUP.md
+         T_sp=(bo1 bo1 'campaign and Zombies' default ppc_bo1 BO1.toml bo1_switch_tables.toml 116 190 8)
+         T_mp=(bo1mp bo1mp 'multiplayer' default_mp ppc_bo1_mp BO1MP.toml bo1mp_switch_tables.toml 125 207 8) ;;
     # The last number: 415 instructions of twelve kinds in each executable,
     # which the configuration steps over (config/AW.toml, tools/extra_instructions.py).
     aw)  GAME_NAME='Call of Duty: Advanced Warfare'; GUIDE=README-AW.md
@@ -267,6 +271,7 @@ check_xex() {
     case "$GAME" in
         cod4) (cd "$REPO" && python3 tools/check_cod4_xex.py "$rel") ;;
         waw)  (cd "$REPO" && python3 tools/check_waw_xex.py "$rel") ;;
+        bo1)  (cd "$REPO" && python3 tools/check_bo1_xex.py "$rel") ;;
         aw)   (cd "$REPO" && python3 tools/check_aw_xex.py "$rel") ;;
         mw3)  (cd "$REPO" && python3 tools/check_mw3_xex.py "$rel") ;;
         mw2)  sha=$(sha256_of "$REPO/$rel"); want=MW2_SHA_$T_XEX
@@ -468,7 +473,7 @@ mkdir -p "$TC" "$DL" "$OUT" "$LOGS"
 # the phone: the packs (Advanced Warfare's install disc's two among them are
 # left out, aw/install has them) and Advanced Warfare's title update's package.
 DLC_ROOT=; DLC_UPDATE=; DLC_FILES=()
-case "$GAME" in aw) DLC_TITLE=41560914 ;; cod4) DLC_TITLE=415607E6 ;; waw) DLC_TITLE=4156081C ;; mw2) DLC_TITLE=41560817 ;; *) DLC_TITLE=415608CB ;; esac
+case "$GAME" in aw) DLC_TITLE=41560914 ;; cod4) DLC_TITLE=415607E6 ;; waw) DLC_TITLE=4156081C ;; bo1) DLC_TITLE=41560855 ;; mw2) DLC_TITLE=41560817 ;; *) DLC_TITLE=415608CB ;; esac
 if [ -n "$DLC" ]; then
     step 'look at the downloadable content (read-only)'
     listing=$(cd "$REPO" && PYTHONUTF8=1 python3 tools/aw_dlc.py "$DLC" --title "$DLC_TITLE") || die "could not read $DLC"
@@ -682,7 +687,7 @@ for key in "${KEYS[@]}"; do
         # analyser does not recognise. Theirs alone: the other games' tables
         # are part of what their game code is checked against, and stay as
         # the analyser writes them.
-        case "$GAME" in cod4|aw|waw) logged "${T_NAME}_intext_tables.log" python3 tools/intext_switch_tables.py ;; esac
+        case "$GAME" in cod4|aw|waw|bo1) logged "${T_NAME}_intext_tables.log" python3 tools/intext_switch_tables.py ;; esac
         # XenonRecomp crashes, rather than complaining, when its output directory is missing.
         # The tree of the run before is kept beside it until this one is
         # whole, to tell which files come out as they were; a tree without
@@ -799,7 +804,7 @@ if [ -n "$abi_url" ] && wanted=$(curl -fsSL --retry 3 "$abi_url" | tr -d '\r' | 
 fi
 
 BUILD_APP=$DEV
-case "$GAME" in waw) BUILD_APP=1 ;; esac   # World at War has no published app
+case "$GAME" in waw|bo1) BUILD_APP=1 ;; esac   # World at War and Black Ops have no published app
 if [ "$GAME_ONLY" = 0 ] && [ "$BUILD_APP" = 0 ]; then
     step "the published app (github.com/$RELEASE_REPO, latest release)"
     read -r app_name app_size app_url < <(awk -v name="$GAME-recomp-$RELEASE_TAG.apk" '$1 == name' <<< "$RELEASE") || true
@@ -819,7 +824,7 @@ fi
 if [ "$BUILD_APP" = 1 ]; then
     step 'libadrenotools, the bundled Turnip driver and the camouflage pack (android/fetch_deps.sh)'
     logged fetch_deps.log bash android/fetch_deps.sh
-    case "$GAME" in mw2) variant=mw2Tu0 ;; cod4) variant=cod4Tu0 ;; aw) variant=awTu0 ;; waw) variant=wawTu0 ;; *) variant=mw3Tu0 ;; esac
+    case "$GAME" in mw2) variant=mw2Tu0 ;; cod4) variant=cod4Tu0 ;; aw) variant=awTu0 ;; waw) variant=wawTu0 ;; bo1) variant=bo1Tu0 ;; *) variant=mw3Tu0 ;; esac
     step "build the app, without the game code (gradle assemble${variant^}Debug; log: out/logs/gradle_$variant.log)"
     (cd android && logged "gradle_$variant.log" "${GRADLE[@]}" ":app:assemble${variant^}Debug")
     made=$(ls -t "android/app/build/outputs/apk/$variant/debug/"*.apk 2> /dev/null | head -n 1)

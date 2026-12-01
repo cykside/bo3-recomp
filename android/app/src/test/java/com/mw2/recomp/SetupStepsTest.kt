@@ -47,6 +47,10 @@ class SetupStepsTest {
         assertEquals(Setup.STEPS, Setup.number(Setup.Step.DONE))
     }
 
+    @Test
+    fun blackOpsTakesNoPacks() {
+        if (BuildConfig.APPLICATION_ID.startsWith("com.bo1.")) assertEquals(false, Dlc.offered)
+    }
 
     // World at War's packs need its title update, which the port does not run (docs/WAW-BRINGUP.md).
     @Test

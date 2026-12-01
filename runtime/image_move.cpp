@@ -201,6 +201,58 @@ GUEST_HOOK(T_Image_FlushMove)
 
 #endif
 
+#ifdef T_Image_FlushMoveQueue
+// Black Ops queues its moves, {source, destination, size} of twelve bytes in
+// a ring of 2048 with the index written at +24592 and the one read at
+// +24596, and one function draws every move waiting: a plain copy each, 64
+// bytes a vertex, with the stream constant of the earlier titles. The streamer
+// loads an image from the image pack into a block of its own and has it moved
+// to where the image lies: without this the frontend's walls and a level's
+// models were drawn as coloured noise.
+GUEST_HOOK(T_Image_FlushMoveQueue)
+{
+    constexpr uint32_t kQueue = T_DATA_ImageMoveQueue, kEntries = kQueue + 16, kCount = 2048;
+    constexpr uint32_t kWritten = kQueue + 24592, kRead = kQueue + 24596;
+    const auto each = [base](uint32_t from, uint32_t to, auto&& with)
+    {
+        for (uint32_t i = from % kCount; i != to % kCount; i = (i + 1) % kCount)
+        {
+            const uint32_t entry = kEntries + i * 12;
+            const uint32_t source = PPC_LOAD_U32(entry), destination = PPC_LOAD_U32(entry + 4);
+            const uint32_t size = PPC_LOAD_U32(entry + 8);
+            if (destination && source && size) with(destination, source, size);
+        }
+    };
+    const uint32_t first = PPC_LOAD_U32(kRead), written = PPC_LOAD_U32(kWritten);
+    const bool atTheirDraws = gpu::Consuming();
+    if (atTheirDraws)
+    {
+        std::lock_guard held(g_pendingLock);
+        each(first, written, [](uint32_t destination, uint32_t source, uint32_t size)
+        {
+            const uint32_t physical = kernel::ToPhysical(destination);
+            if (physical && !(physical & 3))
+                Asked(destination, source, size, 0, [](const PendingCopy& copy) { g_pending.push_back(copy); });
+        });
+        g_pendingCount.store(uint32_t(g_pending.size()), std::memory_order_relaxed);
+    }
+    GUEST_ORIG(T_Image_FlushMoveQueue)(ctx, base);
+    const auto now = [](uint32_t destination, uint32_t source, uint32_t size)
+    {
+        g_immediate++;
+        Asked(destination, source, size, 0, [](const PendingCopy& copy) { Copy(copy, false); });
+    };
+    each(first, written, [&](uint32_t destination, uint32_t source, uint32_t size)
+    {
+        g_asked.fetch_add(1, std::memory_order_relaxed);
+        g_bytes.fetch_add(size, std::memory_order_relaxed);
+        const uint32_t physical = kernel::ToPhysical(destination);
+        if (!atTheirDraws || !physical || (physical & 3)) now(destination, source, size);
+    });
+    // The moves queued while these were drawn, which the title's loop drew too.
+    each(written, PPC_LOAD_U32(kRead), now);
+}
+#endif
 
 bool imagepool::CopiesWaiting() { return g_pendingCount.load(std::memory_order_relaxed) != 0; }
 

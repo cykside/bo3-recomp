@@ -1,0 +1,19 @@
+Call of Duty: Black Ops for Android v0.1.0
+
+The first release. The app builds the game on your device from your own Xbox 360 disc image (the USA/Europe disc of 2010, no title update).
+
+New
+- Setup in two steps: pick your disc's .iso, build the game (232 s on an AYN Thor, 399 s on a Retroid Pocket Flip 2). The game plays from the .iso where it is.
+- The campaign: levels load, save, and lead into the next.
+- Zombies from the disc: Kino der Toten, "Five" and Dead Ops Arcade.
+- Multiplayer with the game's own bots, Split Screen and System Link.
+- Measured: Kino der Toten, Operation 40 and Team Deathmatch on Nuketown with six bots at 115.9, 106.9 and 114.2 FPS on the Thor (120 Hz), 59.8, 56.7 and 59.3 on the Flip 2 (60 Hz); "Five" 116.3 and Dead Ops Arcade 118.1 on the Thor, Dead Ops Arcade 59.6 on the Flip 2.
+- Sound, graphics presets, touch controls, Report a problem, updates from this repository.
+
+Known issues
+- Zombies from the app's entry start with the game's opening movie, a minute long; Start on a controller skips it.
+- Operation 40 is slower the first time it is played, while its shaders compile; a second visit ran at 114.6 FPS on the Thor and 60.2 on the Flip 2.
+- No Xbox LIVE, no title update, no map packs.
+- Only two devices were tested.
+
+Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.

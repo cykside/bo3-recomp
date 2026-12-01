@@ -220,7 +220,7 @@ namespace
     {
 #if defined(BO3_TITLE_ZM)
         return "default_zm.xex";
-#elif defined(MW2_TITLE_MP) || defined(MW3_TITLE_MP) || defined(COD4_TITLE_MP) || defined(AW_TITLE_MP) || defined(WAW_TITLE_MP)
+#elif defined(MW2_TITLE_MP) || defined(MW3_TITLE_MP) || defined(COD4_TITLE_MP) || defined(AW_TITLE_MP) || defined(WAW_TITLE_MP) || defined(BO1_TITLE_MP)
         return "default_mp.xex";
 #else
         return "default.xex";

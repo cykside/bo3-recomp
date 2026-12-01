@@ -344,6 +344,17 @@ The turn rate's scale is 1.0 from the hip at 65 and at 110, and the
 sensitivity scale 1.0 from the hip at both and, down the ASM1's red dot
 sight, 0.57 at 65 and 0.47 at 110.
 
+**Black Ops** reads `MW2_FOV` in both executables
+([BO1-BRINGUP.md](BO1-BRINGUP.md)). It has no cull zoom and no function of
+its own for the turn rate's scale:
+
+| | campaign and Zombies | multiplayer |
+|---|---|---|
+| `T_CG_ViewFov` | `82170B38` | `821AD760` |
+| `T_CG_SetViewFov`: the sensitivity scale | `82170F78`, cg `+0xA9584` | `821ADB00`, cg `+0x5CF2C` |
+| `T_AimAssist_FovScale`: the aim assist's update of a client's targets | `82137608`, states at `8275C260`, `+172` | `82166400`, states at `827CF260`, `+172` |
+| `cg_fov`'s pointer | `836E1748` | `82911970` |
+
 **The blur of a slide covers a wider view.** The effects the title plays on
 the view for a slide and the other exo moves (`vfx/code/slide_view`,
 `missile_boost_view`) have a sprite whose material blurs the picture towards

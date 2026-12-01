@@ -89,7 +89,7 @@ namespace
         Result b = Allocate(0, 0x2001, MEM_COMMIT | MEM_RESERVE);
         assert(b.status == X_STATUS_SUCCESS && b.size == 0x3000);
         assert(b.base >= a.base + a.size || b.base + b.size <= a.base);   // never overlap
-#ifdef BO3_TITLE
+#if defined(BO3_TITLE) || defined(BO1_TITLE)
         // Black Ops III's are at multiples of 64 KB, as the console makes them:
         // its console library's heap writes past a reservation's end otherwise.
         assert(a.base % 0x10000 == 0 && b.base % 0x10000 == 0);
@@ -135,8 +135,13 @@ namespace
         __imp__NtQueryVirtualMemory(ctx, guest::Base());
         assert(uint32_t(ctx.r3.u64) == X_STATUS_SUCCESS);
         auto* info = GuestPtr<be32>(kInfo);
+#if defined(BO1_TITLE)
+        assert(uint32_t(info[0]) == guest::kVirtualBase && uint32_t(info[1]) == guest::kVirtualBase);
+        assert(uint32_t(info[3]) == guest::kVirtualEnd - guest::kVirtualBase);
+#else
         assert(uint32_t(info[0]) == guest::kHeapBase && uint32_t(info[1]) == guest::kHeapBase);
         assert(uint32_t(info[3]) == guest::kHeapEnd - guest::kHeapBase);
+#endif
         assert(uint32_t(info[4]) == 0x1000);   // MEM_COMMIT
         assert(uint32_t(info[2]) == 0x04 && uint32_t(info[5]) == 0x04);   // PAGE_READWRITE
 

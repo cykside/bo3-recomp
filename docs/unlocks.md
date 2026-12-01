@@ -336,3 +336,40 @@ Record, Leaderboards, Prestige) is left as earned; in the Zombies matches
 the copies, driven by a script, were down within the first round, so
 neither a GobbleGum was taken from a machine nor a kitted weapon bought off
 a wall; Android.
+
+## Call of Duty: Black Ops
+
+`runtime/bo1_unlock_all.cpp` (branch `unlock-treyarch`). Overlay only:
+nothing is written to the stats, so there is no backup file; rank, COD
+Points and purchases stay the player's, and `0` shows the padlocks again.
+
+Multiplayer: under Xbox LIVE (Play Online through the relay) the title's own
+four dvars `allItemsUnlocked`, `allItemsPurchased`, `allEmblemsUnlocked` and
+`allEmblemsPurchased` are set as the title registers them (it sets the same
+by itself in Split Screen and System Link, where everything was already
+open). Nothing has to be bought: COD Points stay at 0 and no item shows a
+price. Seen on Windows at rank 1 with 0 COD Points:
+
+- Create a Class, Contracts and Killstreaks open, ten custom classes, every
+  assault rifle to the G11, its attachments and all 16 camouflages with Gold
+  applied, the Pro perks;
+- the playercard: all twelve emblem layers, every emblem image (28 pages)
+  and every background (17 pages) selectable;
+- two copies through the relay in one Team Deathmatch on Radiation, both
+  spawned with a G11, one of them Gold;
+- `0` afterwards with the same profile: Create a Class, Contracts and
+  Killstreaks padlocked again ("Unlocked at level 4"), rank 1.
+
+Campaign and Zombies: Mission Select lists all 15 missions, Zombies lists
+"Five" and Dead Ops Arcade. The three profile dvars (`mis_01`,
+`zombiefive_discovered`, `zombietron_discovered`) are raised in memory only
+(`runtime/unlock_raised.h`, `tests/unlock_raised_test.cpp`): the profile is
+written with what the player really has, and a level's script that asks how
+far the player is gets the truth, so a mission finished with the switch on
+is recorded as it would be without. Seen: a new profile, U.S.D.D. (the third
+mission) started from the unlocked list and played to its end: the log says
+`unlock: mis_01 is now 4 in the profile`, and a run with `0` afterwards lists
+exactly four missions, Operation 40 to Executive Order, and offers Resume Game.
+
+**Not seen**: wager matches and contract purchases (COD Points are not
+given), a Zombies map started from the unlocked list, Android.

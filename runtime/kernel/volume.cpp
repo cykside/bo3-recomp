@@ -221,10 +221,12 @@ std::shared_ptr<ReadVolume> ReadVolume::OpenDisc(const std::string& source, std:
     // A folder's name ends in a slash: all it holds is cut off.
     for (const std::string& name : listing->CutOff())
         volume->cutOff_.insert(Key(name) + (name.back() == '/' ? "\\" : ""));
-#if defined(BO3_TITLE) || defined(WAW_TITLE)
-// (World at War reads its spoken lines and streamed music three and more
-// folders down, voiceovers\makin\mast and stream\music\mission\...: from
-// the disc image they were not found and a level's dialogue was silent.)
+#if defined(BO3_TITLE) || defined(WAW_TITLE) || defined(BO1_TITLE)
+    // (World at War reads its spoken lines and streamed music three and more
+    // folders down, voiceovers\makin\mast and stream\music\mission\...: from
+    // the disc image they were not found and a level's dialogue was silent.
+    // Black Ops, of the same engine, is given the same: its disc has no file
+    // further down than a folder, so the index adds none there.)
     // Black Ops III's disc keeps its sound banks two folders down
     // (snd\en\<bank>): the files further down are here too.
     for (const auto& file : listing->DeepFiles()) volume->entries_[Key(file.name)] = Entry{ file.size, file.offset };

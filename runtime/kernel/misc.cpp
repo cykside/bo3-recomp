@@ -201,6 +201,24 @@ PPC_FUNC(__imp__KeDelayExecutionThread)
 PPC_FUNC(__imp__XamLoaderGetLaunchData)
 {
     const auto& data = install::LaunchData();
+#ifdef BO1_TITLE_MP
+    // The console never starts this executable first: the campaign's menu
+    // does (startMultiplayer), leaving 992 bytes that open with a 9 and end
+    // with a 1. Started without them it draws its menu and takes no
+    // controller for its player: Xbox LIVE and Local cannot be chosen and a
+    // match ends in XBOXLIVE_MUSTLOGIN. A start from the launcher is given
+    // what the campaign leaves.
+    if (data.empty())
+    {
+        constexpr uint32_t kSize = 992;
+        auto* out = GuestPtr<uint8_t>(ctx.r3.u32);
+        const uint32_t size = std::min(kSize, ctx.r4.u32);
+        std::memset(out, 0, size);
+        if (size == kSize) { out[3] = 9; out[991] = 1; }
+        ctx.r3.u64 = X_ERROR_SUCCESS;
+        return;
+    }
+#endif
     if (data.empty()) { ctx.r3.u64 = X_ERROR_NOT_FOUND; return; }
     std::memcpy(GuestPtr<uint8_t>(ctx.r3.u32), data.data(), std::min<size_t>(data.size(), ctx.r4.u32));
     ctx.r3.u64 = X_ERROR_SUCCESS;

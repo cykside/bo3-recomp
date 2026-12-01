@@ -122,7 +122,7 @@ setup\setup.cmd -Game mw2 -Iso "D:\Games\MW2.iso" -Install
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('mw3', 'mw2', 'cod4', 'aw', 'waw')][string]$Game = 'mw3',
+    [ValidateSet('mw3', 'mw2', 'cod4', 'aw', 'waw', 'bo1')][string]$Game = 'mw3',
     [string]$Iso,
     [string]$InstallIso,
     [string]$Dlc,
@@ -211,7 +211,8 @@ $Mw2 = $Game -eq 'mw2'
 $Cod4 = $Game -eq 'cod4'
 $Aw = $Game -eq 'aw'
 $Waw = $Game -eq 'waw'
-$GameName = if ($Mw2) { 'Modern Warfare 2' } elseif ($Cod4) { 'Call of Duty 4: Modern Warfare' } elseif ($Aw) { 'Call of Duty: Advanced Warfare' } elseif ($Waw) { 'Call of Duty: World at War' } else { 'Modern Warfare 3' }
+$Bo1 = $Game -eq 'bo1'
+$GameName = if ($Mw2) { 'Modern Warfare 2' } elseif ($Cod4) { 'Call of Duty 4: Modern Warfare' } elseif ($Aw) { 'Call of Duty: Advanced Warfare' } elseif ($Waw) { 'Call of Duty: World at War' } elseif ($Bo1) { 'Call of Duty: Black Ops' } else { 'Modern Warfare 3' }
 $Disc = "$Game/tu0"
 # Name is what the build calls the title (MW2_TITLE), Lib its library's name
 # (CMakeLists.txt, MW2_LIBRARY_NAME).
@@ -235,6 +236,13 @@ $Titles = if ($Mw2) { @{
             Tables = 'waw_switch_tables.toml'; Files = 90; Jump = 265 }
     mp = @{ Name = 'wawmp'; Lib = 'wawmp'; Label = 'multiplayer'; Xex = 'default_mp'; Ppc = 'ppc_waw_mp'; Toml = 'WAWMP.toml'
             Tables = 'wawmp_switch_tables.toml'; Files = 86; Jump = 244 }
+} } elseif ($Bo1) { @{
+    # Stepped: eight instructions of three kinds in each executable, which the
+    # configuration steps over (config/BO1.toml, tools/extra_instructions.py).
+    sp = @{ Name = 'bo1'; Lib = 'bo1'; Label = 'campaign and Zombies'; Xex = 'default'; Ppc = 'ppc_bo1'; Toml = 'BO1.toml'
+            Tables = 'bo1_switch_tables.toml'; Files = 116; Jump = 190; Stepped = 8 }
+    mp = @{ Name = 'bo1mp'; Lib = 'bo1mp'; Label = 'multiplayer'; Xex = 'default_mp'; Ppc = 'ppc_bo1_mp'; Toml = 'BO1MP.toml'
+            Tables = 'bo1mp_switch_tables.toml'; Files = 125; Jump = 207; Stepped = 8 }
 } } elseif ($Aw) { @{
     # Stepped: 415 instructions of twelve kinds in each executable, which the
     # configuration steps over (config/AW.toml, tools/extra_instructions.py).
@@ -352,14 +360,15 @@ function XexOf($t) { "$(if ($t.Folder) { $t.Folder } else { $Disc })/$($t.Xex).x
 # Whether an extracted executable is a disc build this port supports, as one
 # line of text; throws when it is not. Modern Warfare 3's builds are listed by
 # tools/check_mw3_xex.py, Call of Duty 4's by tools/check_cod4_xex.py,
-# Advanced Warfare's by tools/check_aw_xex.py and World at War's by
-# tools/check_waw_xex.py;
+# Advanced Warfare's by tools/check_aw_xex.py, World at War's by
+# tools/check_waw_xex.py and Black Ops' by tools/check_bo1_xex.py;
 # Modern Warfare 2 has the one disc (CMakeLists.txt, MW2_XEX_SHA256_SP/MP).
 function Test-Xex($python, $t) {
     $xexRel = XexOf $t
     if ($Cod4) { return Exec $python @('tools/check_cod4_xex.py', $xexRel) -Cwd $Repo }
     if ($Aw) { return Exec $python @('tools/check_aw_xex.py', $xexRel) -Cwd $Repo }
     if ($Waw) { return Exec $python @('tools/check_waw_xex.py', $xexRel) -Cwd $Repo }
+    if ($Bo1) { return Exec $python @('tools/check_bo1_xex.py', $xexRel) -Cwd $Repo }
     if (-not $Mw2) { return Exec $python @('tools/check_mw3_xex.py', $xexRel) -Cwd $Repo }
     $sha = Sha256Of (Join-Path $Repo $xexRel)
     if ($sha -ne $t.Sha) { throw "${xexRel}: SHA-256 $sha is not the Modern Warfare 2 disc's ($($t.Sha))" }
@@ -716,7 +725,7 @@ if ($Dlc -and $Aw -and 'mp' -in $PcKeys) { $PcKeys = @($PcKeys) + 'mp17' }
 
 # Each game's Windows game has a folder of its own: the disc's files are copied
 # into its game\, and two games' discs there would mix.
-$PcFolder = Join-Path $Out $(if ($Cod4) { 'pc-cod4' } elseif ($Aw) { 'pc-aw' } elseif ($Waw) { 'pc-waw' } elseif ($Mw2) { 'pc-mw2' } else { 'pc' })
+$PcFolder = Join-Path $Out $(if ($Cod4) { 'pc-cod4' } elseif ($Aw) { 'pc-aw' } elseif ($Waw) { 'pc-waw' } elseif ($Bo1) { 'pc-bo1' } elseif ($Mw2) { 'pc-mw2' } else { 'pc' })
 $needIso = ($ForPc -and -not (Test-Path (Join-Path $PcFolder 'game\default.xex'))) -or
            @($Keys | Where-Object { -not $Titles[$_].Folder -and -not (Test-Path (Join-Path $Repo "$Disc\$($Titles[$_].Xex).xex")) }).Count -gt 0 -or $PushIso
 while ($needIso -and -not ($Iso -and (Test-Path -LiteralPath $Iso -PathType Leaf))) {
@@ -854,7 +863,7 @@ if ('mp' -notin $Keys) { $Keys = @($Keys | Where-Object { $_ -ne 'mp17' }) }
 $PcKeys = @($PcKeys | Where-Object { $_ -in $Keys })
 if ($Dlc) {
     Step 'look at the downloadable content (read-only)'
-    $dlcTitle = if ($Aw) { '41560914' } elseif ($Cod4) { '415607E6' } elseif ($Waw) { '4156081C' } elseif ($Mw2) { '41560817' } else { '415608CB' }
+    $dlcTitle = if ($Aw) { '41560914' } elseif ($Cod4) { '415607E6' } elseif ($Waw) { '4156081C' } elseif ($Bo1) { '41560855' } elseif ($Mw2) { '41560817' } else { '415608CB' }
     foreach ($line in @(Exec $Python @('tools/aw_dlc.py', $Dlc, '--title', $dlcTitle) -Cwd $Repo)) {
         if ("$line" -match '^root (.+)$') { $DlcRoot = $Matches[1] }
         elseif ("$line" -match '^update (.+)$') { if (-not $DlcUpdate) { $DlcUpdate = $Matches[1] } }
@@ -998,7 +1007,7 @@ foreach ($key in @($Keys)) {
         # Call of Duty 4 has a kind of jump table the analyser does not
         # recognise. Its own alone: the other games' tables are part of what
         # their game code is checked against, and stay as the analyser writes them.
-        if ($Cod4 -or $Aw -or $Waw) { Exec $Python @('tools/intext_switch_tables.py') -Cwd $Repo -Log "$($t.Name)_intext_tables.log" -Quiet }
+        if ($Cod4 -or $Aw -or $Waw -or $Bo1) { Exec $Python @('tools/intext_switch_tables.py') -Cwd $Repo -Log "$($t.Name)_intext_tables.log" -Quiet }
         # XenonRecomp crashes, rather than complaining, when its output directory is missing.
         # The tree of the run before is kept beside it until this one is
         # whole, to tell which files come out as they were; a tree without
@@ -1066,9 +1075,9 @@ if ($ForAndroid) {
     if ($Suffix) { $gradleArgs += "-PappSuffix=$Suffix" }
     $fwd = { param($p) $p -replace '\\', '/' }
     # Whether the app is built here: always, but for the app with the whole
-    # game, which is the published one unless -Dev asks. World at War has no
-    # published app.
-    $BuildApp = -not $Split -or $Dev -or $Waw
+    # game, which is the published one unless -Dev asks. World at War and
+    # Black Ops have no published app.
+    $BuildApp = -not $Split -or $Dev -or $Waw -or $Bo1
 
     if ($Split) {
         # ---- the game code: a library for each title, in a package ----------
@@ -1183,6 +1192,8 @@ if ($ForAndroid) {
             @(@{ Label = 'app, without the game code'; Task = 'assembleCod4Tu0Debug'; Variant = 'cod4Tu0'; Apk = "cod4$Suffix-debug.apk"; Package = $AppPackage })
         } elseif ($Waw) {
             @(@{ Label = 'app, without the game code'; Task = 'assembleWawTu0Debug'; Variant = 'wawTu0'; Apk = "waw$Suffix-debug.apk"; Package = $AppPackage })
+        } elseif ($Bo1) {
+            @(@{ Label = 'app, without the game code'; Task = 'assembleBo1Tu0Debug'; Variant = 'bo1Tu0'; Apk = "bo1$Suffix-debug.apk"; Package = $AppPackage })
         } elseif ($Mw2) {
             @(@{ Label = 'app, without the game code'; Task = 'assembleMw2Tu0Debug'; Variant = 'mw2Tu0'; Apk = "mw2$Suffix-debug.apk"; Package = $AppPackage })
         } else {
@@ -1277,6 +1288,7 @@ if ($ForPc) {
         # name.
         $settings = if ($Cod4) { $online + "MW2_LOG_FILE=cod4.log`n" }
                     elseif ($Waw) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=waw.log`n" }
+                    elseif ($Bo1) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=bo1.log`n" }
                     elseif ($Aw) { $online + "MW2_LOG_FILE=aw.log`nMW2_DLC_DIR=$InstallFolder`n" }
                     elseif ($Mw2) { $online + "MW2_LOG_FILE=mw2.log`n" }
                     else { $online + "MW2_LOG_FILE=mw3.log`n" }
@@ -1338,7 +1350,7 @@ if ($ForAndroid -and $Apks.Count -and $NoInstall) {
             # multiplayer (Title.home); an app cannot read another's folder on
             # a current Android, adb can. Never over saves already there, and
             # the old app and its files are left as they are.
-            if ($Split -and -not $Suffix -and -not $Cod4 -and -not $Aw -and -not $Waw) {
+            if ($Split -and -not $Suffix -and -not $Cod4 -and -not $Aw -and -not $Waw -and -not $Bo1) {
                 $files = "/sdcard/Android/data/$AppPackage/files"
                 $oldApps = if ($Mw2) {
                     @(@{ Package = 'cod.modern.warfare2.sp'; Home = $files; Label = 'campaign' },
@@ -1407,6 +1419,6 @@ if ($GameOnly) { Note 'The game code is built for this state of the folder. If t
 elseif ($ForAndroid) {
     # Advanced Warfare's README is the front page of its own repository, where
     # it is README.md; here it lies beside the other games'.
-    $guide = if ($Mw2) { 'docs\MW2-ANDROID.md' } elseif ($Cod4) { 'docs\COD4-BRINGUP.md' } elseif ($Waw) { 'docs\WAW-BRINGUP.md' } elseif ($Aw -and (Test-Path (Join-Path $Repo 'README-AW.md'))) { 'README-AW.md' } else { 'README.md' }
+    $guide = if ($Mw2) { 'docs\MW2-ANDROID.md' } elseif ($Cod4) { 'docs\COD4-BRINGUP.md' } elseif ($Waw) { 'docs\WAW-BRINGUP.md' } elseif ($Bo1) { 'docs\BO1-BRINGUP.md' } elseif ($Aw -and (Test-Path (Join-Path $Repo 'README-AW.md'))) { 'README-AW.md' } else { 'README.md' }
     Note "On the phone: open the app, `"Install the game files`", choose the disc image. See $guide."
 }

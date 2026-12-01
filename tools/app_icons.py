@@ -241,6 +241,7 @@ ICONS = [
     ("cod4", game("cod4", "CoD4", "#35C7C0", 1, "CoD4: teal, one stencil bar")),
     ("aw", game("aw", "AW", "#A98BFF", "chevron", "AW: violet, a chevron")),
     ("waw", game("waw", "WaW", "#A3BE4C", "chevrons", "WaW: olive, two chevrons")),
+    ("bo1", game("bo1", "BO1", "#E5463B", "chevron-down", "BO1: red, a chevron pointing down")),
     ("bo3", game("bo3", "BO3", "#FF4FB4", "diamond", "BO3: magenta, a diamond")),
 ]
 

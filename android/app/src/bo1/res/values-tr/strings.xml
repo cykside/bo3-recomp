@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Turkish, translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
+<resources>
+    <string name="title_campaign">HİKÂYE</string>
+    <string name="game_code_refused">Bu cihazdaki oyun kodu uygulamanın bu sürümüyle eşleşmiyor: %1$s.\n\nYeniden derle: bilgisayarında proje klasörünü güncelle (git pull) ve bu cihaz USB ile bağlıyken setup\\setup.cmd -Game bo1 -GameOnly komutunu çalıştır. Oyun dosyaların ve kayıtların korunur.</string>
+    <string name="entry_zombies">ZOMBIES</string>
+    <string name="zombies_detail">Diskindeki Zombiler: Kino der Toten, \"Five\" ve Dead Ops Arcade. Konsolda ana menünün Zombiler girişindedirler, son ikisi kilidi açıldıktan sonra; burada bu girişten birini seçersin. Kampanya ilerlemen değişmez.</string>
+    <string name="disclaimer">RESMİ DEĞİLDİR. ACTIVISION, TREYARCH VEYA MICROSOFT İLE BİR BAĞLANTISI YOKTUR.</string>
+</resources>

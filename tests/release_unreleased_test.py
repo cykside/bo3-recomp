@@ -141,14 +141,14 @@ class RealMentionTest(unittest.TestCase):
         self.mention = release.hidden_from(json.loads(path.read_text(encoding="utf-8")))["mention"].encode()
 
     def test_every_case_of_a_name_is_caught(self):
-        for text in joined(b"The B|O1 PC build links", b"MW3's and B|O1's shaders", b"(MW2, MW3, B|O1 by the language)",
-                           b"b|o1 bots", b"B|o1 menus", b"Black O|ps 1", b"BLACK O|PS I", b"black o|ps one",
-                           b"Call of Duty: Black O|ps"):
+        for text in joined(b"The G|hosts PC build links", b"MW3's and G|HOSTS' shaders", b"(MW2, MW3, g|hosts by the language)",
+                           b"Call of Duty: G|hosts", b"title 4156|08FC", b"the I|W6 engine"):
             self.assertTrue(release.re.search(self.mention, text), text)
 
     def test_the_released_and_other_games_are_left(self):
         for text in (b"Black Ops II", b"Black Ops III", b"black ops 2", b"BO3 zombies", b"BO10", b"drawaway",
-                     b"Call of Duty: Black Ops III", b"WaW zombies", b"waw", b"WAW", b"World at War"):
+                     b"Call of Duty: Black Ops III", b"WaW zombies", b"waw", b"WAW", b"World at War",
+                     b"The BO1 PC build links", b"Black Ops 1", b"black ops one", b"Call of Duty: Black Ops", b"Kino der Toten"):
             self.assertFalse(release.re.search(self.mention, text), text)
 
 

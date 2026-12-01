@@ -134,7 +134,7 @@ if(MW2_BOTH_TITLES)
     # way from one to the other restarts the run (runtime/install/install.cpp).
     target_compile_definitions(mw2 PRIVATE MW2_BOTH_TITLES=1)
 endif()
-if(MW2_BOTH_TITLES AND (MW2_TITLE STREQUAL "mw3" OR MW2_TITLE STREQUAL "sp" OR MW2_TITLE STREQUAL "cod4" OR MW2_TITLE STREQUAL "aw" OR MW2_TITLE STREQUAL "bo3" OR MW2_TITLE STREQUAL "waw"))
+if(MW2_BOTH_TITLES AND (MW2_TITLE STREQUAL "mw3" OR MW2_TITLE STREQUAL "sp" OR MW2_TITLE STREQUAL "cod4" OR MW2_TITLE STREQUAL "aw" OR MW2_TITLE STREQUAL "bo3" OR MW2_TITLE STREQUAL "waw" OR MW2_TITLE STREQUAL "bo1"))
     include(ExternalProject)
     if(MW2_IS_BO3)
         # Its second executable is the zombies'.
@@ -146,6 +146,9 @@ if(MW2_BOTH_TITLES AND (MW2_TITLE STREQUAL "mw3" OR MW2_TITLE STREQUAL "sp" OR M
     elseif(MW2_IS_WAW)
         set(multiplayer_title "wawmp")
         set(multiplayer_library "wawmp")
+    elseif(MW2_IS_BO1)
+        set(multiplayer_title "bo1mp")
+        set(multiplayer_library "bo1mp")
     elseif(MW2_IS_COD4)
         set(multiplayer_title "cod4mp")
         set(multiplayer_library "cod4mp")

@@ -652,6 +652,7 @@
     <string name="game_mw3">Modern Warfare 3</string>
     <string name="game_cod4">Call of Duty 4: Modern Warfare</string>
     <string name="game_waw" translatable="false">Call of Duty: World at War</string>
+    <string name="game_bo1" translatable="false">Call of Duty: Black Ops</string>
     <string name="game_aw">Advanced Warfare</string>
     <string name="game_bo3">Black Ops III</string>
     <string name="play_large">PLAY</string>

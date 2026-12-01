@@ -1,0 +1,87 @@
+// What Find Match offers Black Ops on a relay, in the title's playlist
+// format (docs/relay.md, "Playlists"). Written for this project: the maps and
+// the script game types are the disc's own names, nothing else is the
+// publisher's. Raise `version` when the file changes.
+version 2
+
+gametype tdm
+name english "Team Deathmatch"
+script tdm
+teambased
+
+gametype ffa
+name english "Free-for-all"
+script dm
+
+category player
+name english "Player Match"
+description english "Team Deathmatch and Free-for-all on the disc's maps."
+
+playlist 0
+categories player
+name english "Team Deathmatch"
+description english "Two teams, most kills wins."
+minparty 1
+maxparty 9
+mp_array,tdm,1
+mp_cairo,tdm,1
+mp_cosmodrome,tdm,1
+mp_cracked,tdm,1
+mp_crisis,tdm,1
+mp_duga,tdm,1
+mp_firingrange,tdm,1
+mp_hanoi,tdm,1
+mp_havoc,tdm,1
+mp_mountain,tdm,1
+mp_nuked,tdm,1
+mp_radiation,tdm,1
+mp_russianbase,tdm,1
+mp_villa,tdm,1
+
+playlist 1
+categories player
+name english "Free-for-all"
+description english "Every player for themselves."
+minparty 1
+maxparty 8
+mp_array,ffa,1
+mp_cairo,ffa,1
+mp_cosmodrome,ffa,1
+mp_cracked,ffa,1
+mp_crisis,ffa,1
+mp_duga,ffa,1
+mp_firingrange,ffa,1
+mp_hanoi,ffa,1
+mp_havoc,ffa,1
+mp_mountain,ffa,1
+mp_nuked,ffa,1
+mp_radiation,ffa,1
+mp_russianbase,ffa,1
+mp_villa,ffa,1
+
+// The campaign executable's Xbox LIVE menu (Zombies) reads this same file:
+// it takes the `categoryCoop` and `playlistCoop` blocks and passes over the
+// two above, as the multiplayer passes over these.
+gametype zombies
+name english "Zombies"
+script zom
+
+categoryCoop coop
+name english "Zombies"
+description english "Zombies for up to four."
+
+playlistCoop 0
+categories coop
+name english "Kino der Toten"
+description english "Hold the theater with up to four players."
+minparty 1
+maxparty 4
+zombie_theater,zombies,1
+
+playlistCoop 1
+categories coop
+name english "Five"
+description english "Hold the Pentagon with up to four players."
+minparty 1
+maxparty 4
+zombie_pentagon,zombies,1

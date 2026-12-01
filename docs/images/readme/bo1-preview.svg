@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img"><title>BO1 Recompiled: Black Ops on Android, from your own disc</title>
+<!-- An original drawing: the app's own emblem (a reticle ring, four ticks and a chevron, android/app/src/bo1/res/drawable) on a dark field. No artwork, logo or picture of the game is in it. -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B1C1F"/><stop offset="1" stop-color="#0B0B0D"/></linearGradient>
+<radialGradient id="glow" cx="0.22" cy="0.5" r="0.5"><stop offset="0" stop-color="#B3261E" stop-opacity="0.55"/><stop offset="0.5" stop-color="#B3261E" stop-opacity="0.14"/><stop offset="1" stop-color="#B3261E" stop-opacity="0"/></radialGradient>
+<radialGradient id="vig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.6"/></radialGradient>
+<pattern id="scan" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="1" fill="#FFFFFF" opacity="0.035"/></pattern>
+<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="4" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0.7  0 0 0 0 0.15  0 0 0 0 0.12  1.3 0 0 0 -0.62"/></filter>
+</defs>
+<rect width="1280" height="440" fill="url(#bg)"/>
+<rect width="1280" height="440" filter="url(#noise)" opacity="0.5"/>
+<rect width="1280" height="440" fill="url(#glow)"/>
+<rect width="1280" height="440" fill="url(#scan)"/>
+<g transform="translate(282 220)">
+<circle r="118" fill="none" stroke="#B3261E" stroke-width="14"/>
+<circle r="150" fill="none" stroke="#B3261E" stroke-width="2" opacity="0.45" stroke-dasharray="4 14"/>
+<g fill="#B3261E"><rect x="-7" y="-140" width="14" height="40"/><rect x="-7" y="100" width="14" height="40"/><rect x="-140" y="-7" width="40" height="14"/><rect x="100" y="-7" width="40" height="14"/></g>
+<path d="M0,-52 L48,36 H24 L0,-8 L-24,36 H-48 Z" fill="#ECEFF2"/>
+</g>
+<g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" fill="#ECEFF2">
+<text x="500" y="196" font-size="86" font-weight="800" letter-spacing="6">BO1 RECOMPILED</text>
+<rect x="502" y="222" width="180" height="6" fill="#B3261E"/>
+<text x="502" y="280" font-size="32" font-weight="600" fill="#C9CDD2">Call of Duty: Black Ops on Android</text>
+<text x="502" y="326" font-size="24" fill="#9BA1A8">Campaign · Zombies · Multiplayer with bots · built on your device from your own disc</text>
+<text x="502" y="388" font-size="18" fill="#6F757C" letter-spacing="2">UNOFFICIAL FAN PROJECT · NOT AFFILIATED WITH ACTIVISION, TREYARCH OR MICROSOFT</text>
+</g>
+<rect width="1280" height="440" fill="url(#vig)"/>
+</svg>
