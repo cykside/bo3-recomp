@@ -4,6 +4,51 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **A small graphics chip: Advanced Warfare's smaller frame, one copy to the
+  screen a frame, and the scene's own rows (measured on a Skyth K56: Unisoc
+  T620, Mali-G57 with one shader core, driver r41p0; one run each way of the
+  same build unless said).** Three changes, a small chip's or a Mali's alone:
+  - *Advanced Warfare draws the small chip's 960x540 frame and 768x432 scene*
+    (`MW2_SMALL_GPU`, `MW2_RENDER`): the frame is put into the sizes the
+    title hands `R_SetVidConfig`, as the scene already was
+    (`T_R_SetVidConfigOfSizes`), and its menus and HUD lay out in it. The
+    title's two full-screen passes after the scene were 23.5 ms of the
+    chip's 52 a frame at 1280x720. Seoul's drop pod: 17.9 frames a second
+    and 57.3 ms at the console's frame, 21.5 and 46.7 at 960x540.
+    `MW2_RENDER=1280x720` keeps the console's.
+  - *A frame held for two blanks is presented once* (`MW2_HOLD_COPIES`,
+    0 on a small chip): at a limit of 30 on a 60 Hz screen every frame was
+    copied into the window and presented twice, and the second copy is a
+    pass over the whole picture for nothing new. The next frame now waits
+    for the blanks the system's Choreographer announces and for the chip
+    to finish the copy of the frame on screen. Call of Duty 4's The Bog:
+    29.5 frames a second and 34.0 ms with the second copy, 30.7 and 30.4
+    without; Modern Warfare 3's Black Tuesday 24.4 to 26.9, Modern Warfare
+    2's S.S.D.D. 20.9 to 23.3 (those two before the wait for the copy was
+    added, which gave back part of the time a frame takes to reach the
+    screen: 75 ms before, 125 without the wait, 103 with it in Modern
+    Warfare 3).
+  - *The scene's passes cover the scene's rows in Modern Warfare 2 and 3*
+    (tight passes, a Mali's): both set the scene's stencil once a frame with
+    a rectangle over all 1,728 rows of the surface, which counted as a draw
+    and made every pass over the scene's surfaces load and store 1,448 rows
+    for the 432 the scene has. It is now drawn over the rows anything else
+    reaches, as a clearing rectangle is. Modern Warfare 3: 26.9 to 27.5
+    frames a second, 38.2 to 37.2 ms; Modern Warfare 2: 23.3 to 24.4, 44.0
+    to 41.7.
+
+  Measured and left out: textures sampled three levels coarser
+  (`MW2_MIP_BIAS`, a measurement switch) took 0.3 ms off Call of Duty 4's
+  33.8 and 0.8 off Modern Warfare 3's 41.9, so a smaller texture format
+  (ETC2, ASTC, 16-bit) would give nothing back; `MW2_RELAXED_PIXELS` made
+  no difference in Advanced Warfare either (46.1 against 46.7 ms); a depth
+  attachment neither loaded nor stored in the passes that do not use it was
+  0.4 ms in Call of Duty 4 and is not kept; the sun's shadows are already
+  off on this chip (`MW2_ADAPTIVE`). Advanced Warfare without its depth of
+  field (`MW2_DOF=0`) is 6 ms a frame less at the console's frame and
+  `r_postfx_enable 0` 9 more, both another picture and neither a default.
+  Every shader of seven titles (7,760, each in 1,024 forms) translates to
+  the same bytes as before.
 - **Everything unlocked, in every game** (`MW2_UNLOCK_ALL`, now on unless it
   is `0`; [docs/unlocks.md](docs/unlocks.md)). The app's Settings has one
   "Unlock everything" switch for every game, on by default, on its last tab

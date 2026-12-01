@@ -196,9 +196,11 @@ namespace
 }
 
 // The titles whose frame may be another size of the console's shape, their
-// sizes being theirs to be given (R_VideoSizes) and the picture's shape not:
-// the two seen to lay their menus and HUD out in a 960x540 frame (a K56).
-#if defined(T_R_VideoSizes) && !defined(T_R_SetVidConfig) && (defined(COD4_TITLE) || defined(MW3_TITLE))
+// sizes being theirs to be given (R_VideoSizes, or what Advanced Warfare
+// hands R_SetVidConfig) and the picture's shape not: the three seen to lay
+// their menus and HUD out in a 960x540 frame (a K56).
+#if (defined(T_R_VideoSizes) && !defined(T_R_SetVidConfig) && (defined(COD4_TITLE) || defined(MW3_TITLE))) || \
+    defined(T_R_SetVidConfigOfSizes)
 #define SIZES_OF_THE_CONSOLES_SHAPE
 #endif
 
@@ -349,19 +351,28 @@ GUEST_HOOK(T_R_VideoSizes)
 
 // Advanced Warfare writes the console's sizes where it starts its renderer,
 // with no call to R_VideoSizes, and hands them to the function that makes
-// the vidConfig of them (title.h): the scene is put into what that is handed,
-// and the function and what the start-up does with the same sizes after it
-// then see it. The frame keeps the console's size.
+// the vidConfig of them (title.h): the scene and the frame are put into what
+// that is handed, and the function and what the start-up does with the same
+// sizes after it then see them.
 #ifdef T_R_SetVidConfigOfSizes
 
 GUEST_HOOK(T_R_SetVidConfigOfSizes)
 {
     const uint32_t sizes = ctx.r3.u32;
     const render::Size scene = render::SceneAsked();
-    if (scene != render::kConsoleScene && PPC_LOAD_U8(sizes + kHiDef))
+    const render::Size frame = render::Frame();
+    if (PPC_LOAD_U8(sizes + kHiDef))
     {
-        PPC_STORE_U32(sizes + kScene, scene.width);
-        PPC_STORE_U32(sizes + kScene + 4, scene.height);
+        if (scene != render::kConsoleScene)
+        {
+            PPC_STORE_U32(sizes + kScene, scene.width);
+            PPC_STORE_U32(sizes + kScene + 4, scene.height);
+        }
+        if (frame != render::kConsoleFrame)
+        {
+            PPC_STORE_U32(sizes + kFrame, frame.width);
+            PPC_STORE_U32(sizes + kFrame + 4, frame.height);
+        }
     }
     GUEST_ORIG(T_R_SetVidConfigOfSizes)(ctx, base);
 }

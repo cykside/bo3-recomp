@@ -641,6 +641,17 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     const bool clearRectangles = call.primitive == 8 && depthState.ZWrite() &&
                                  depthState.ZFunc() == 7 &&
                                  !viewportControl.XScale() && !viewportControl.YScale();
+    // Modern Warfare 2 and 3 set the scene's stencil once a frame the same
+    // way: a rectangle with the viewport transform off over all 1,728 rows of
+    // the surface, the stencil written whatever it held, no depth test and
+    // no colour. Under tight passes it is drawn like a clearing rectangle,
+    // over the rows anything else reaches (below): counted as a draw it
+    // made every instance over the scene's surfaces load and store four
+    // times the rows the scene has.
+    const bool stencilRectangle = call.primitive == 8 && depthState.StencilEnable() && !depthState.ZEnable() &&
+                                  depthState.StencilFunc() == 7 &&
+                                  !viewportControl.XScale() && !viewportControl.YScale() &&
+                                  WritesNoColour(r, edramMode, pixel->translation);
 
     // The depth-only form. Answered before the targets are sized, because the
     // rectangle's scissor is left at its reset value -- 8192 square -- and
@@ -1418,7 +1429,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             right = std::min(right, uint32_t(std::clamp(across, 0.0f, 16384.0f)));
             bottom = std::min(bottom, uint32_t(std::clamp(down, 0.0f, 16384.0f)));
         }
-        if (clearRectangles)
+        if (clearRectangles || stencilRectangle)
         {
             uint32_t rows = 0;
             if (ofScene && DrawnSmaller(*colourTarget)) rows = colourTarget->drawnHeight;
