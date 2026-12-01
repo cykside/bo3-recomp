@@ -156,7 +156,10 @@ abi_hash() { tr -d '\r' < "$1" | sha256sum | cut -d' ' -f1; }
 
 case "$GAME" in mw3|mw2|cod4|aw) ;; *) die "--game must be mw3, mw2, cod4 or aw, not '$GAME'" ;; esac
 [ "$NO_INSTALL" = 1 ] && { [ "$INSTALL" = 1 ] || [ "$PUSH_ISO" = 1 ]; } && die '--no-install installs and copies nothing; --install and --push-iso do. Choose one.'
-[ -n "$INSTALL_ISO" ] && [ "$GAME" != aw ] && die '--install-iso is for --game aw: the other games have the one disc.'
+# The games that come on two discs, the second an install disc whose content
+# packages go beside the game (Advanced Warfare's way).
+TWO_DISCS=; [ "$GAME" = aw ] && TWO_DISCS=1
+[ -n "$INSTALL_ISO" ] && [ -z "$TWO_DISCS" ] && die '--install-iso is for --game aw: the other games have the one disc.'
 [ -n "$INSTALL_ISO" ] && [ ! -f "$INSTALL_ISO" ] && die "--install-iso: no file at $INSTALL_ISO"
 # Advanced Warfare's packs are for the game its title update makes, which is
 # built as well; the other games' disc executables read their packs themselves.
@@ -445,6 +448,8 @@ INSTALL_PACKAGES=(41560914051BF3C0 4156091407406280)
 # into the git-ignored aw/languages, and pushed into the game folder.
 LANGUAGE_FOLDER=$REPO/aw/languages
 LANGUAGES=(french german italian polish portuguese russian spanish spanishna)
+INSTALL_PATH=content/0000000000000000/41560914/00000002/
+INSTALL_WHAT='the two content packages'; INSTALL_SIZE='4 GB'
 missing_install_packages() {
     local p
     for p in "${INSTALL_PACKAGES[@]}"; do [ -n "$(find "$INSTALL_FOLDER" -type f -name "$p" 2> /dev/null)" ] || echo "$p"; done
@@ -569,20 +574,20 @@ for key in sp mp; do
     # Advanced Warfare's two discs both hold a default.xex, and the install
     # disc's is the installer: the images given the other way round are
     # taken the right way round rather than refused.
-    if [ "$GAME" = aw ] && [ -n "$INSTALL_ISO" ]; then
+    if [ -n "$TWO_DISCS" ] && [ -n "$INSTALL_ISO" ]; then
         warn "$(basename "$ISO") is not the game disc: trying the two images the other way round."
         swapped=$ISO; ISO=$INSTALL_ISO; INSTALL_ISO=$swapped
         if xex_from_iso; then note "--iso is $(basename "$ISO") (the game disc), --install-iso is $(basename "$INSTALL_ISO")."; continue; fi
     fi
-    if [ "$GAME" = aw ]; then
-        die "$T_XEX.xex on $(basename "$ISO") is not the one this port supports. Advanced Warfare has two discs: --iso takes the game disc's image and --install-iso the install disc's (whichever your copies are numbered). If that is how you gave them, your disc is a pressing this port has not been made for (it is for the USA/Europe disc)."
+    if [ -n "$TWO_DISCS" ]; then
+        die "$T_XEX.xex on $(basename "$ISO") is not the one this port supports. $GAME_NAME has two discs: --iso takes the game disc's image and --install-iso the install disc's (whichever your copies are numbered). If that is how you gave them, your disc is a pressing this port has not been made for (it is for the USA/Europe disc)."
     fi
     die "$T_XEX.xex on $(basename "$ISO") is not a disc build this port supports. The app holds the campaign and the multiplayer, and needs both executables to be."
 done
 
 if [ -n "$INSTALL_ISO" ] && [ -n "$(missing_install_packages)" ]; then
-    step "copy the two content packages from the install disc's image (read-only; 4 GB)"
-    (cd "$REPO" && logged extract_install_packages.log python3 tools/xdvdfs.py "$INSTALL_ISO" "$INSTALL_FOLDER" content/0000000000000000/41560914/00000002/)
+    step "copy $INSTALL_WHAT from the install disc's image (read-only; $INSTALL_SIZE)"
+    (cd "$REPO" && logged extract_install_packages.log python3 tools/xdvdfs.py "$INSTALL_ISO" "$INSTALL_FOLDER" "$INSTALL_PATH")
     missing=$(missing_install_packages | paste -sd' ')
     [ -z "$missing" ] || die "that image has no package $missing: is it $GAME_NAME's install disc?"
 fi
@@ -919,10 +924,10 @@ else
         # folder, where the runtime looks for a title's installed content
         # (runtime/kernel/content.cpp), and so do a player's own map packs
         # (--dlc). Files of the same size are skipped.
-        if { [ "$GAME" = aw ] && [ "$GAME_ONLY" = 0 ]; } || [ ${#DLC_FILES[@]} -gt 0 ]; then
+        if { [ -n "$TWO_DISCS" ] && [ "$GAME_ONLY" = 0 ]; } || [ ${#DLC_FILES[@]} -gt 0 ]; then
             packages=()
-            if [ "$GAME" = aw ] && [ "$GAME_ONLY" = 0 ] && [ -z "$(missing_install_packages)" ]; then
-                step "adb push the install disc's packages (4 GB) to the app's dlc folder"
+            if [ -n "$TWO_DISCS" ] && [ "$GAME_ONLY" = 0 ] && [ -z "$(missing_install_packages)" ]; then
+                step "adb push the install disc's packages ($INSTALL_SIZE) to the app's dlc folder"
                 mapfile -t packages < <(find "$INSTALL_FOLDER" -type f)
             fi
             if [ ${#DLC_FILES[@]} -gt 0 ]; then
@@ -947,7 +952,7 @@ else
         fi
         # Advanced Warfare's language folders go into the game folder, where
         # the title looks for a voice language's (docs/languages.md).
-        if [ "$GAME" = aw ] && [ "$GAME_ONLY" = 0 ] && [ -d "$LANGUAGE_FOLDER" ]; then
+        if [ -n "$TWO_DISCS" ] && [ "$GAME_ONLY" = 0 ] && [ -d "$LANGUAGE_FOLDER" ]; then
             game_folder=/sdcard/Android/data/$APP_PACKAGE/files/game
             if [ "$("$ADB" -s "$serial" shell "if [ -d $game_folder ]; then echo there; fi" < /dev/null | tr -d '\r')" = there ]; then
                 step "adb push the install disc's language folders (60 MB) into the game folder"
@@ -973,7 +978,7 @@ for item in "${APKS[@]}"; do note "APK: ${item%% *}"; done
 if [ "$GAME_ONLY" = 1 ]; then
     note 'The game code is built for this state of the folder. If the app on the phone still refuses it, the app is older or newer than this folder: update the app (it offers to) or the folder (git pull).'
 else
-    if [ "$GAME" = aw ]; then
+    if [ -n "$TWO_DISCS" ]; then
         note "On the phone: open the app, \"Install the game files\", choose the game disc's image$([ -z "$(missing_install_packages)" ] || echo ", then the install disc's when it asks for the second disc"). See $GUIDE."
     else
         note "On the phone: open the app, \"Install the game files\", choose the disc image. See $GUIDE."

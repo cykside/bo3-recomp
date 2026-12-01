@@ -99,8 +99,14 @@ enum class Title(val library: String, val executable: String) {
             else -> 0x41560817L
         }
 
+        /** The install disc's content packages, by their files' names; none for a game of one disc. */
+        val installDiscPackages: List<String> = when {
+            isAw -> listOf("41560914051BF3C0", "4156091407406280")
+            else -> emptyList()
+        }
+
         /**
-         * Advanced Warfare is two discs: whether the install disc's two
+         * Advanced Warfare is two discs: whether the install disc's
          * content packages, which the game mounts as a console does from its
          * hard disk, are still to come: neither copied beside the game folder
          * (runtime/install/install.cpp) nor read from the install disc's
@@ -110,7 +116,7 @@ enum class Title(val library: String, val executable: String) {
         fun installDiscMissing(gameDirectory: String, installDisc: String): Boolean {
             if (!isAw || gameDirectory.isEmpty() || installDisc.isNotEmpty()) return false
             val packages = File(File(gameDirectory).absoluteFile.parentFile, "dlc")
-            return !listOf("41560914051BF3C0", "4156091407406280").all { File(packages, it).isFile }
+            return !installDiscPackages.all { File(packages, it).isFile }
         }
 
         /**

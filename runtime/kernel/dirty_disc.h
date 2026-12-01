@@ -26,6 +26,16 @@ namespace kernel::dirtydisc
     // message as launch data. True when this is the end of a run that could not
     // read its disc, now said in the log: the title is not to be started again.
     bool OnRestart(bool leftError);
+    // The title asked for a file that is nowhere (a fastfile is what is kept).
+    void NoteAbsent(const std::string& name);
+    // The title starts an executable having left the error `left`, in a run
+    // that was itself started with the error `startedWith`, `seconds` after
+    // that start. The same error again, soon, is a title that cannot start
+    // for want of a file and would start itself for ever (a multiplayer
+    // without one of its fastfiles: MENU_CONTENT_NOT_AVAILABLE, some thirty
+    // starts): true, said in the log as a dirty disc with the last fastfile it
+    // did not find, and the title is not to be started again.
+    bool OnSameErrorAgain(const std::string& startedWith, const std::string& left, double seconds);
     // Back to a run that has read nothing wrongly (the tests).
     void Reset();
 }

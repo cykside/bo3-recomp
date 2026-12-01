@@ -91,6 +91,7 @@ int main()
         assert(bare.size() == 16 && bare[12] == 1 && DecodeClassSets(bare, 0x1D5, 2560, read) && read.lastOn && read.on.empty());
     }
 
+
     std::puts("aw_unlock_items: ok");
     return 0;
 }

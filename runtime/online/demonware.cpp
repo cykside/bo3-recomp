@@ -899,10 +899,15 @@ namespace
     // are the bytes, the slots are the counts, and what a query compares are
     // its numbers. The host's address is not carried: the service says who
     // listed a session, and that is the address (kernel/net.cpp).
-    constexpr size_t kAddressSize = 36, kSessionIdSize = 8, kKeySize = 16, kWords = 15;
+    constexpr size_t kAddressSize = 36, kSessionIdSize = 8, kKeySize = 16;
     constexpr size_t kPlaylist = 0, kMapPacks = 3, kOpenPublic = 4, kPrivateSlots = 10, kPrivateTaken = 11;
+    constexpr uint8_t kMatchService = 138;
+    constexpr bool kContextNamed = true, kPartIsBlob = true;
+    // The unsigned words at the end of the title's part.
+    constexpr size_t kTrailing = 3;
     // The words a listing's bytes hold, in their order.
     constexpr size_t kCarried[] = { 5, 6, 7, 8, 9, 12, 13, 14 };
+    constexpr size_t kWords = 12 + kTrailing;
     static_assert(kSessionIdSize + kKeySize + 4 * std::size(kCarried) <= online::kSessionInfoSize);
     // The number a listing has its game type under, after the words a query names.
     constexpr uint32_t kGameTypeNumber = uint32_t(kMapPacks) + 1;
@@ -919,10 +924,10 @@ namespace
         // signed, the key, the id and three unsigned.
         bool ReadTitlePart(Reader& in)
         {
-            for (size_t i = 0; i < kWords - 3; i++)
+            for (size_t i = 0; i < kWords - kTrailing; i++)
                 words[i] = i == 6 || i == 7 ? in.UInt32() : i == 8 || i == 9 ? in.Float32Bits() : in.Int32Bits();
             const Bytes keyBytes = in.Blob(kKeySize), idBytes = in.Blob(kKeySize);
-            for (size_t i = kWords - 3; i < kWords; i++) words[i] = in.UInt32();
+            for (size_t i = kWords - kTrailing; i < kWords; i++) words[i] = in.UInt32();
             if (!in.Ok() || keyBytes.size() != kKeySize || idBytes.size() != kKeySize) return false;
             std::memcpy(key, keyBytes.data(), kKeySize);
             std::memcpy(id, idBytes.data(), kKeySize);
@@ -934,6 +939,12 @@ namespace
             const Bytes addressBytes = in.Blob(kAddressSize);
             gameType = in.UInt32();
             maxPlayers = in.UInt32();
+            if (!kPartIsBlob)
+            {
+                if (addressBytes.size() != kAddressSize) return false;
+                std::memcpy(address, addressBytes.data(), kAddressSize);
+                return ReadTitlePart(in);
+            }
             const Bytes part = in.Blob(kLargestMessage);
             if (!in.Ok() || addressBytes.size() != kAddressSize) return false;
             std::memcpy(address, addressBytes.data(), kAddressSize);
@@ -948,7 +959,7 @@ namespace
             to.UInt32(gameType);
             to.UInt32(maxPlayers);
             to.UInt32(numPlayers);
-            for (size_t i = 0; i < kWords - 3; i++)
+            for (size_t i = 0; i < kWords - kTrailing; i++)
             {
                 if (i == 6 || i == 7) to.UInt32(words[i]);
                 else if (i == 8 || i == 9) to.Float32Bits(words[i]);
@@ -956,7 +967,7 @@ namespace
             }
             to.Blob(Bytes(key, key + kKeySize));
             to.Blob(Bytes(id, id + kKeySize));
-            for (size_t i = kWords - 3; i < kWords; i++) to.UInt32(words[i]);
+            for (size_t i = kWords - kTrailing; i < kWords; i++) to.UInt32(words[i]);
         }
     };
 
@@ -990,7 +1001,7 @@ namespace
     // first is the session's id, which the second names: the console's.
     void ListMatch(bool created, Reader& in, Answer& answer)
     {
-        in.String(kNameSize);
+        if (kContextNamed) in.String(kNameSize);
         if (!created) in.Blob(kSessionIdSize);
         MatchSession session;
         if (!session.Read(in)) { answer.error = kParamParseError; return; }
@@ -1021,7 +1032,7 @@ namespace
     // Exo Survival's, which its own session says.
     void FindMatches(Reader& in, Answer& answer)
     {
-        in.String(kNameSize);
+        if (kContextNamed) in.String(kNameSize);
         in.UInt32();
         in.UInt32();
         const uint32_t most = in.UInt32();
@@ -1373,7 +1384,7 @@ namespace
         case 10: Storage(player, task, in, answer); break;
         case 12: TitleUtilities(task, in, answer); break;
 #if defined(AW_TITLE_MP)
-        case 138: MatchMaking(task, in, answer); break;
+        case kMatchService: MatchMaking(task, in, answer); break;
 #endif
 #if defined(BO3_TITLE)
         case 21: MatchMaking(task, in, answer); break;

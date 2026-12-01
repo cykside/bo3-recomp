@@ -647,6 +647,7 @@ namespace
                               " (device=%s, relative=%s, access=%08X, disposition=%u, options=%08X)",
                               device.c_str(), relative.c_str(), desiredAccess, disposition, options);
                 if (CutOffOnDisc(at, relative)) kernel::dirtydisc::NoteCutOff(relative);
+                else kernel::dirtydisc::NoteAbsent(relative);
                 NoteMissing(operation, guestPath, detail);
                 return X_STATUS_OBJECT_NAME_NOT_FOUND;
             }

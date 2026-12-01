@@ -30,6 +30,19 @@ class DirtyDiscTest {
     }
 
     @Test
+    fun aTitleThatWouldStartItselfForEverOnTheSameErrorIsFoundToo() {
+        // A title without one of its files (runtime/kernel/dirty_disc.cpp, OnSameErrorAgain).
+        val log = run(13875, "[E] Com_Error(0) from 82347384: MENU_CONTENT_NOT_AVAILABLE", "[i] exiting: the title started its other executable") +
+            run(
+                13967, "[E] Com_Error(0) from 82347384: MENU_CONTENT_NOT_AVAILABLE",
+                "[E] the title reported a dirty disc: started after the error \"eMENU_CONTENT_NOT_AVAILABLE\", it ended on the same error 1 s later; " +
+                    "the last fastfile it asked for that is not among the game's files: mp_character_room_heads.ff",
+                "[i] exiting: the title left for the dashboard",
+            )
+        assertEquals(13967, DirtyDisc.reportedBy(log))
+    }
+
+    @Test
     fun anEarlierRunsDirtyDiscIsNotTheNewestRuns() {
         val log = run(10, "[E] the title reported a dirty disc and asked for the error UI") + run(11, "[i] exiting: the run deadline was reached")
         assertNull(DirtyDisc.reportedBy(log))
