@@ -1,0 +1,20 @@
+Call of Duty: Ghosts for Android v0.1.0
+
+The first release. The app builds the game on your device from your own two Xbox 360 disc images (the USA/Europe game disc and install disc of 2013, no title update).
+
+New
+- Setup from the two discs' .iso files: pick one and the other is found beside it. The game plays from the images where they are.
+- The campaign, with its loading movies from the install disc.
+- Multiplayer with the game's own bots.
+- Extinction and Squads from the app's own entry, without unlocking them first.
+- Everything unlocked from the start, the ten squad members included; nothing is written to your profile.
+- Measured: Ghost Stories, Team Deathmatch with six bots and Extinction at 118.4, 118.0 and 117.7 FPS on an AYN Thor (120 Hz), 59.9, 59.9 and 60.0 on a Retroid Pocket Flip 2 (60 Hz).
+- Graphics presets, touch controls, field of view, Report a problem, updates from this repository.
+
+Known issues
+- The app's own build on the device was not tried for this game; the tests used game code built on a PC.
+- Squads (Safeguard): no round with enemies was survived in the tests; a match as an unlocked squad member was not played.
+- No level was played to its end; sound was not judged by ear.
+- No title update, no map packs. Only two devices were tested.
+
+Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Infinity Ward or Microsoft.

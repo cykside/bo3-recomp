@@ -1119,6 +1119,21 @@ The phone's log had one `Com_Error(3)` `EXE_DISCONNECTED` near the end.
 
 The phone's log had one `Com_Error(3)` `EXE_DISCONNECTED` near the end.
 
+| Game | New app, new PC | Old app, new PC |
+|---|---|---|
+| Ghosts | pass: Find Match, Team Deathmatch on Whiteout with 4 bots (`MW2_BOTS=4` on the PC); both scoreboards list both players and the bots at the same clock, and the match's final scoreboard (Federation and Ghosts, six a side) is on both; the two players scored no kill, the bots' kills are in the table | not run |
+
+The Flip 2 had 8.6 GB free, so its app had the trimmed disc (the game's 5.8
+GB and the install package's 2.0 GB, which have Prison Break and the
+Extinction map only) and the zones of Whiteout and Strikezone pushed by hand;
+a match on a map the phone does not have stops at "Content package is no
+longer available" (`MENU_CONTENT_NOT_AVAILABLE`). Find Match chooses the map
+from a vote on the host, so the PC was given `set ui_mapname mp_snow` in the
+lobby and the phone loaded that. The console's `bots` only stores a number
+here: the first match, two players with none of the title's bots, never had
+the two meet in a quarter of an hour, with their scoreboards the same. The
+phone's log had one `Com_Error(3)` `EXE_DISCONNECTED` at the end.
+
 ## The notice when a run cannot go online
 
 A mode that needs Xbox LIVE in a run that is not on it has the title ask the

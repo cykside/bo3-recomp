@@ -27,7 +27,8 @@ Other games: [Modern Warfare 3](https://github.com/yassinsolim/mw3-recomp)
 [Call of Duty 4](https://github.com/yassinsolim/cod4-recomp) ·
 [Advanced Warfare](https://github.com/yassinsolim/aw-recomp) ·
 [World at War](https://github.com/yassinsolim/waw-recomp) ·
-[Black Ops](https://github.com/yassinsolim/bo1-recomp)
+[Black Ops](https://github.com/yassinsolim/bo1-recomp) ·
+[Ghosts](https://github.com/yassinsolim/ghosts-recomp)
 
 **Supported devices** (tested = run by the project; nothing else is):
 

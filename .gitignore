@@ -11,6 +11,7 @@
 /bo3/
 /waw/
 /bo1/
+/ghosts/
 /mw2-iso/
 *.xex
 *.xexp
@@ -43,6 +44,8 @@
 /ppc_waw_mp/
 /ppc_bo1/
 /ppc_bo1_mp/
+/ppc_ghosts/
+/ppc_ghosts_mp/
 /ppc_aw_mp_tu17/
 
 # ---- generated switch tables (XenonAnalyse output, rebuilt by build.sh) ----
@@ -59,6 +62,8 @@ config/waw_switch_tables.toml
 config/wawmp_switch_tables.toml
 config/bo1_switch_tables.toml
 config/bo1mp_switch_tables.toml
+config/ghosts_switch_tables.toml
+config/ghostsmp_switch_tables.toml
 config/awmp_switch_tables.tu17.toml
 mw3_candidates.h
 

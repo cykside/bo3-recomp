@@ -38,7 +38,9 @@ namespace online::demonware
     // of a block set aside for tests that is never routed; no host socket
     // uses it) and the lobby's port.
     constexpr uint32_t kServerAddress = 0xC6120001;
-#if defined(AW_TITLE_MP)
+#if defined(GHOSTS_TITLE_MP)
+    constexpr uint16_t kLobbyPort = 1023;   // seen: the title's connection to the title server
+#elif defined(AW_TITLE_MP)
     constexpr uint16_t kLobbyPort = 1027;
 #elif defined(BO3_TITLE)
     constexpr uint16_t kLobbyPort = 1029;

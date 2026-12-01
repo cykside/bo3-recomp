@@ -26,6 +26,9 @@ contact_links:
   - name: Read the FAQ first (Black Ops)
     url: https://github.com/yassinsolim/bo1-recomp#faq
     about: Setup, the disc image, updating and the common problems are answered in the README's FAQ.
+  - name: Read the FAQ first (Ghosts)
+    url: https://github.com/yassinsolim/ghosts-recomp#faq
+    about: Setup, the two disc images, updating and the common problems are answered in the README's FAQ.
   - name: Ask on Discord
     url: https://yassin.app/discord
     about: Help, news and requests. For a bug, use a form here and attach your log (LOG -> SHARE in the app).

@@ -373,3 +373,38 @@ exactly four missions, Operation 40 to Executive Order, and offers Resume Game.
 
 **Not seen**: wager matches and contract purchases (COD Points are not
 given), a Zombies map started from the unlocked list, Android.
+
+## Call of Duty: Ghosts
+
+Multiplayer (`runtime/aw_unlock_all.cpp`, the rule in
+`runtime/aw_unlock_items.h`, checked by `tests/aw_unlock_items_test.cpp`).
+Overlay only: nothing is written to the stats, so there is no backup file,
+and `0` shows the prices and padlocks again.
+
+- Rank locks: every row of `mp/unlocktable.csv` reads as unlocked (the
+  perks' padlocks).
+- Squad points: a weapon or attachment a squad member has not bought reads
+  as bought (the member's `ch_<item>_purchase` challenge, which the menus
+  read from the player's data). The points stay what they are, and nothing
+  is spent.
+- A loadout made with the switch on keeps its items when it is turned off.
+- The other nine squad members (3 squad points each): one who is not the
+  player's reads as his (`inUse`), once the title says he has a member at
+  all, so a new profile's first run is the title's own. A member chosen
+  this way gets his starting loadout from the title's screen; with `0` he
+  costs 3 points again and the loadout stays in the data.
+- Local Play and a private match list everything by themselves.
+
+Seen on Windows through the relay, new profiles at rank 1 with 0 squad
+points: with `0` the rifles cost 5 to 9 points and the perks are padlocked;
+on, no price and no padlock, an ARX-160 (9 points) with a Red Dot Sight put
+in Loadout 1; `0` again with the same profile: the loadout keeps the
+ARX-160, the other rifles have their prices, the stats still say it was not
+bought and the stats file is unchanged. Offline: the ARX-160 chosen in Local
+Play and spawned with. The members: on, all ten listed without a price at
+0 points and the second chosen and given loadouts; `0` again: he costs 3
+Squad Points, "Insufficient Squad Points", the stats file unchanged by
+that run.
+
+**Not seen**: a public match with such a loadout or member, a profile with
+purchases of its own, Android.

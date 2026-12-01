@@ -67,21 +67,24 @@ function(same what a b)
 endfunction()
 
 # CMakeLists.txt's defaults, in the order its branches come: Call of Duty 4,
-# World at War, Black Ops, Advanced Warfare, Black Ops III, Modern Warfare 3
-# (campaign, then the multiplayer; Black Ops III's second is the zombies').
-capture_all(cmake_defaults "${cmake}" "set\\(mw3_xex_hash_[SM]P \"([0-9a-f]+)\"\\)" "CMakeLists.txt MW3-family defaults" 12)
+# World at War, Black Ops, Ghosts, Advanced Warfare, Black Ops III, Modern
+# Warfare 3 (campaign, then the multiplayer; Black Ops III's second is the
+# zombies').
+capture_all(cmake_defaults "${cmake}" "set\\(mw3_xex_hash_[SM]P \"([0-9a-f]+)\"\\)" "CMakeLists.txt MW3-family defaults" 14)
 list(GET cmake_defaults 0 cod4_sp)
 list(GET cmake_defaults 1 cod4_mp)
 list(GET cmake_defaults 2 waw_sp)
 list(GET cmake_defaults 3 waw_mp)
 list(GET cmake_defaults 4 bo1_sp)
 list(GET cmake_defaults 5 bo1_mp)
-list(GET cmake_defaults 6 aw_sp)
-list(GET cmake_defaults 7 aw_mp)
-list(GET cmake_defaults 8 bo3_sp)
-list(GET cmake_defaults 9 bo3_mp)
-list(GET cmake_defaults 10 mw3_sp)
-list(GET cmake_defaults 11 mw3_mp)
+list(GET cmake_defaults 6 ghosts_sp)
+list(GET cmake_defaults 7 ghosts_mp)
+list(GET cmake_defaults 8 aw_sp)
+list(GET cmake_defaults 9 aw_mp)
+list(GET cmake_defaults 10 bo3_sp)
+list(GET cmake_defaults 11 bo3_mp)
+list(GET cmake_defaults 12 mw3_sp)
+list(GET cmake_defaults 13 mw3_mp)
 capture(mw2_sp "${cmake}" "set\\(MW2_XEX_SHA256_SP \"([0-9a-f]+)\"\\)" "CMakeLists.txt MW2 default (campaign)")
 capture(mw2_mp "${cmake}" "set\\(MW2_XEX_SHA256_MP \"([0-9a-f]+)\"\\)" "CMakeLists.txt MW2 default (multiplayer)")
 
@@ -91,6 +94,7 @@ foreach(entry
         "cod4|default.xex|${cod4_sp}" "cod4mp|default_mp.xex|${cod4_mp}"
         "waw|default.xex|${waw_sp}" "wawmp|default_mp.xex|${waw_mp}"
         "bo1|default.xex|${bo1_sp}" "bo1mp|default_mp.xex|${bo1_mp}"
+        "ghosts|default.xex|${ghosts_sp}" "ghostsmp|default_mp.xex|${ghosts_mp}"
         "aw|default.xex|${aw_sp}" "awmp|default_mp.xex|${aw_mp}")
     string(REPLACE "|" ";" parts "${entry}")
     list(GET parts 0 library)

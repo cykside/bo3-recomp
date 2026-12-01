@@ -172,7 +172,7 @@ endif()
 # default_mp.xex (the multiplayer). Each is recompiled into its own tree by
 # build.sh (TITLE=sp|mp), and the runtime names the title's functions through
 # runtime/title.h, which this definition selects.
-set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, cod4, cod4mp, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, or bo1mp")
+set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, cod4, cod4mp, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, or ghostsmp")
 # Modern Warfare 3's two executables are titles of their own: mw3 is its
 # campaign (default.xex) and mw3mp its multiplayer (default_mp.xex,
 # docs/MW3-MP-BRINGUP.md). MW2_IS_MW3 is set for both.
@@ -194,12 +194,19 @@ set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, 
 # Black Ops' are bo1 (default.xex: the campaign and Zombies) and bo1mp
 # (default_mp.xex; docs/BO1-BRINGUP.md), the disc's, built the same way, with
 # MW2_IS_BO1 and BO1_TITLE (BO1_TITLE_MP).
+# Ghosts' are ghosts (default.xex: the campaign) and ghostsmp (default_mp.xex:
+# the multiplayer and Extinction; docs/GHOSTS-BRINGUP.md), the game disc's.
+# Advanced Warfare's Xbox 360 build is a later build of this engine (the D3D9,
+# the sound and the content code match it function for function), so they are
+# built as Advanced Warfare's are, AW_TITLE and all, with MW2_IS_GHOSTS and
+# GHOSTS_TITLE (GHOSTS_TITLE_MP) for what is their own.
 set(MW2_IS_MW3 OFF)
 set(MW2_IS_COD4 OFF)
 set(MW2_IS_AW OFF)
 set(MW2_IS_BO3 OFF)
 set(MW2_IS_WAW OFF)
 set(MW2_IS_BO1 OFF)
+set(MW2_IS_GHOSTS OFF)
 if(MW2_TITLE STREQUAL "sp")
     set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc")
 elseif(MW2_TITLE STREQUAL "mp")
@@ -286,8 +293,22 @@ elseif(MW2_TITLE STREQUAL "bo1" OR MW2_TITLE STREQUAL "bo1mp")
     else()
         set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_bo1")
     endif()
+elseif(MW2_TITLE STREQUAL "ghosts" OR MW2_TITLE STREQUAL "ghostsmp")
+    set(MW2_IS_MW3 ON)
+    set(MW2_IS_AW ON)
+    set(MW2_IS_GHOSTS ON)
+    if(NOT MW3_RECOMP_ONLY)
+        message(FATAL_ERROR "Ghosts configures as Modern Warfare 3 does: -DMW3_RECOMP_ONLY=ON -DMW3_LINK_PROBE=ON")
+    endif()
+    add_compile_definitions(MW3_TITLE=1 AW_TITLE=1 GHOSTS_TITLE=1)
+    if(MW2_TITLE STREQUAL "ghostsmp")
+        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_ghosts_mp")
+        add_compile_definitions(AW_TITLE_MP=1 GHOSTS_TITLE_MP=1)
+    else()
+        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_ghosts")
+    endif()
 else()
-    message(FATAL_ERROR "MW2_TITLE must be sp, mp, mw3, mw3mp, cod4, cod4mp, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, or bo1mp, not '${MW2_TITLE}'")
+    message(FATAL_ERROR "MW2_TITLE must be sp, mp, mw3, mw3mp, cod4, cod4mp, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, or ghostsmp, not '${MW2_TITLE}'")
 endif()
 # And which version of it: the one title update 6 makes of the disc's (tu6),
 # or the disc's own (tu0), recompiled into ppc_tu0/ and ppc_mp_tu0/.
@@ -719,6 +740,8 @@ elseif(MW2_TITLE STREQUAL "awmp" OR MW2_TITLE STREQUAL "awmp17")
     set(playlists_path "${CMAKE_SOURCE_DIR}/relay/playlists_aw.info")
 elseif(MW2_TITLE STREQUAL "bo3" OR MW2_TITLE STREQUAL "bo3zm")
     set(playlists_path "${CMAKE_SOURCE_DIR}/relay/playlists_bo3.info")
+elseif(MW2_TITLE STREQUAL "ghostsmp")
+    set(playlists_path "${CMAKE_SOURCE_DIR}/relay/playlists_ghosts.info")
 # Its campaign executable reads the same file for Cooperative and Nazi Zombies.
 elseif(MW2_TITLE STREQUAL "wawmp" OR MW2_TITLE STREQUAL "waw")
     set(playlists_path "${CMAKE_SOURCE_DIR}/relay/playlists_waw.info")
@@ -773,6 +796,10 @@ if(MW2_IS_MW3)
         set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/bo1/tu0")
         set(mw3_xex_hash_SP "6027bd4fa4edc750fc60f544ef51feca766290f8a2785e91ebdda6368f281851")
         set(mw3_xex_hash_MP "b76de77a5b29994579f01d8bfd1f14bc902505dff366ced150851a0c8a7b17f5")
+    elseif(MW2_IS_GHOSTS)
+        set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/ghosts/tu0")
+        set(mw3_xex_hash_SP "3e6f27984e295394abb16d9e24662c73162ccc98c09161e5fcfa39a2c9c363f0")
+        set(mw3_xex_hash_MP "342ac383bdcee178666c5f1cab39e32b51744bf2e8d06c5a6741da45164b8c1c")
     elseif(MW2_IS_AW)
         set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/aw/tu0")
         set(mw3_xex_hash_SP "a8b1e99c27d6d03a0b0700e6eada1e7d24ee4b194e3c9fa844f16c25f8376a73")

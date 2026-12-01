@@ -85,7 +85,8 @@
 #include <string>
 #include <vector>
 
-#if defined(T_Unlock_RowLocked) && defined(T_Unlock_RowLockedForController)
+#if (defined(T_Unlock_RowLocked) && defined(T_Unlock_RowLockedForController)) \
+    || (defined(GHOSTS_TITLE) && defined(T_Unlock_RowUnlocked) && defined(T_Unlock_RowUnlockedForController))
 
 namespace
 {
@@ -101,6 +102,167 @@ namespace
         return on;
     }
 }
+
+#endif
+
+// Ghosts' item check answers the other way round, 1 for an item that can be
+// used, and has no inventory of supply drops (title.h).
+#if defined(GHOSTS_TITLE) && defined(T_Unlock_RowUnlocked) && defined(T_Unlock_RowUnlockedForController)
+
+GUEST_HOOK(T_Unlock_RowUnlocked)
+{
+    if (!UnlockAll()) { GUEST_ORIG(T_Unlock_RowUnlocked)(ctx, base); return; }
+    ctx.r3.u64 = 1;
+}
+
+GUEST_HOOK(T_Unlock_RowUnlockedForController)
+{
+    if (!UnlockAll()) { GUEST_ORIG(T_Unlock_RowUnlockedForController)(ctx, base); return; }
+    ctx.r3.u64 = 1;
+}
+
+#if defined(T_Squad_Lua_GetPlayerData) && defined(T_Squad_Lua_GetPlayerDataEx)
+
+namespace
+{
+    // The Lua state's stack, as Advanced Warfare's below; a string's text is
+    // 12 bytes into what its value points at.
+    constexpr uint32_t kSquadTop = 0x24, kSquadBase = 0x28;
+    constexpr uint32_t kSquadBoolean = 1, kSquadNumber = 3, kSquadString = 4;
+
+    // What a menu asks the player's data for: the arguments, the path's words
+    // in quotes.
+    std::string SquadQuestion(uint8_t* base, uint32_t state)
+    {
+        std::string line;
+        const uint32_t top = PPC_LOAD_U32(state + kSquadTop);
+        uint32_t at = PPC_LOAD_U32(state + kSquadBase);
+        for (int index = 0; at < top && index < 16; at += 8, index++)
+        {
+            const uint32_t type = PPC_LOAD_U32(at + 4) & 0xF;
+            float number;
+            const uint32_t raw = PPC_LOAD_U32(at);
+            std::memcpy(&number, &raw, 4);
+            if (index) line += ' ';
+            if (type == kSquadString) line += '"' + std::string(reinterpret_cast<const char*>(base + raw + 12)) + '"';
+            else line += type == kSquadNumber ? std::to_string(int(number)) : "?";
+        }
+        return line;
+    }
+
+    // The stack slot of the squad member's number in a question, 0 without one.
+    uint32_t SquadMemberSlot(uint8_t* base, uint32_t state)
+    {
+        const uint32_t top = PPC_LOAD_U32(state + kSquadTop);
+        for (uint32_t at = PPC_LOAD_U32(state + kSquadBase); at + 8 < top; at += 8)
+        {
+            if ((PPC_LOAD_U32(at + 4) & 0xF) != kSquadString) continue;
+            if (std::strcmp(reinterpret_cast<const char*>(base + PPC_LOAD_U32(at) + 12), "squadMembers") != 0) continue;
+            return (PPC_LOAD_U32(at + 12) & 0xF) == kSquadNumber ? at + 8 : 0;
+        }
+        return 0;
+    }
+
+    // Whether the title says the player has a squad member at all: the
+    // question that was just answered is asked again of each member. A new
+    // profile has none until its first run has chosen one, and that run is
+    // left as it is. `ask` calls the title's function; its one answer is at
+    // `answer`.
+    template <typename Ask>
+    bool SquadHasMember(uint8_t* base, uint32_t state, uint32_t answer, uint32_t slot, Ask&& ask)
+    {
+        const uint32_t asked = PPC_LOAD_U32(slot);
+        bool has = false;
+        for (int member = 0; member < awunlock::kSquadMembers && !has; member++)
+        {
+            const float number = float(member);
+            uint32_t raw;
+            std::memcpy(&raw, &number, 4);
+            PPC_STORE_U32(slot, raw);
+            PPC_STORE_U32(state + kSquadTop, answer);
+            ask();
+            if (PPC_LOAD_U32(state + kSquadTop) != answer + 8) break;
+            has = (PPC_LOAD_U32(answer + 4) & 0xF) == kSquadBoolean && PPC_LOAD_U32(answer) != 0;
+        }
+        PPC_STORE_U32(slot, asked);
+        PPC_STORE_U32(state + kSquadTop, answer + 8);
+        return has;
+    }
+
+    // After the title's own answer has been pushed: the state of a squad
+    // member's purchase that is not made reads as made, and a squad member
+    // who is not the player's reads as his once he has one.
+    template <typename Ask>
+    void SquadAnswer(uint8_t* base, uint32_t state, uint32_t topBefore, const std::string& asked, const char* what, Ask&& ask)
+    {
+        const uint32_t top = PPC_LOAD_U32(state + kSquadTop);
+        if (top != topBefore + 8) return;
+        const uint32_t type = PPC_LOAD_U32(topBefore + 4) & 0xF;
+        const uint32_t raw = PPC_LOAD_U32(topBefore);
+        float number;
+        std::memcpy(&number, &raw, 4);
+        if (unlock::Trace() && unlock::FirstTime(what + asked))
+        {
+            const std::string says = type == kSquadBoolean ? (raw ? "true" : "false") : type == kSquadNumber ? std::to_string(number)
+                : type == kSquadString ? '"' + std::string(reinterpret_cast<const char*>(base + raw + 12)) + '"' : "nothing";
+            LOGI("unlock: trace: menu asks %s %s: the title says %s", what, asked.c_str(), says.c_str());
+        }
+        if (!UnlockAll()) return;
+        if (type == kSquadNumber && number < float(awunlock::kSquadBought) && awunlock::SquadPurchase(asked))
+        {
+            number = float(awunlock::kSquadBought);
+            uint32_t bought;
+            std::memcpy(&bought, &number, 4);
+            PPC_STORE_U32(topBefore, bought);
+            static bool said;
+            if (!said)
+            {
+                said = true;
+                LOGI("unlock: what squad points buy reads as bought (first %s); the player's data is not changed", asked.c_str());
+            }
+        }
+        else if (type == kSquadBoolean && !raw && awunlock::SquadMemberInUse(asked) >= 0)
+        {
+            const uint32_t slot = SquadMemberSlot(base, state);
+            if (!slot || !SquadHasMember(base, state, topBefore, slot, ask)) return;
+            PPC_STORE_U32(topBefore, 1);
+            static bool said;
+            if (!said)
+            {
+                said = true;
+                LOGI("unlock: a squad member who costs squad points reads as the player's (first %s); the player's data is not changed", asked.c_str());
+            }
+        }
+    }
+}
+
+GUEST_HOOK(T_Squad_Lua_GetPlayerData)
+{
+    const uint32_t state = ctx.r3.u32, top = PPC_LOAD_U32(state + kSquadTop);
+    const std::string asked = SquadQuestion(base, state);
+    const auto ask = [&] { ctx.r3.u64 = state; GUEST_ORIG(T_Squad_Lua_GetPlayerData)(ctx, base); };
+    ask();
+    const uint64_t results = ctx.r3.u64;
+    SquadAnswer(base, state, top, asked, "GetPlayerData", ask);
+    ctx.r3.u64 = results;
+}
+
+GUEST_HOOK(T_Squad_Lua_GetPlayerDataEx)
+{
+    const uint32_t state = ctx.r3.u32, top = PPC_LOAD_U32(state + kSquadTop);
+    const std::string asked = SquadQuestion(base, state);
+    const auto ask = [&] { ctx.r3.u64 = state; GUEST_ORIG(T_Squad_Lua_GetPlayerDataEx)(ctx, base); };
+    ask();
+    const uint64_t results = ctx.r3.u64;
+    SquadAnswer(base, state, top, asked, "GetPlayerDataEx", ask);
+    ctx.r3.u64 = results;
+}
+
+#endif
+
+#endif
+
+#if defined(T_Unlock_RowLocked) && defined(T_Unlock_RowLockedForController)
 
 
 #if defined(T_Inventory_Received) && defined(T_Inventory_AddItem) && defined(T_StringTable_Find) \

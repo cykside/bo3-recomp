@@ -149,6 +149,8 @@ namespace
     {
 #ifdef T_DATA_Cg
         return T_DATA_Cg;
+#elif defined(T_DATA_CgPtr)    // Ghosts' campaign has the one its pointer names
+        return PPC_LOAD_U32(T_DATA_CgPtr);
 #else
         return PPC_LOAD_U32(T_DATA_CgArray) + client * T_CG_STRIDE;
 #endif

@@ -32,7 +32,7 @@ object Dlc {
      * which is nothing else (TitleUpdate.required). The others play the
      * disc's executables, which read the packs themselves.
      */
-    val takesUpdate: Boolean = Title.isAw || Title.isBo3
+    val takesUpdate: Boolean = (Title.isAw && !Title.isGhosts) || Title.isBo3
 
     /**
      * How many Compatibility Packs the updated game asks for: Advanced
@@ -57,9 +57,10 @@ object Dlc {
      * neither the setup nor the main screen asks for them (Setup.afterBuild).
      */
     // Black Ops' port plays the disc alone (docs/BO1-BRINGUP.md), and so does
-    // World at War's until its map packs and title update are proven
-    // (docs/WAW-BRINGUP.md): its packs need the update, which it does not run.
-    val offered: Boolean = !Title.isBo1 && !Title.isWaw
+    // Ghosts' (docs/GHOSTS-BRINGUP.md), and World at War's until its map packs
+    // and title update are proven (docs/WAW-BRINGUP.md): its packs need the
+    // update, which it does not run.
+    val offered: Boolean = !Title.isBo1 && !Title.isWaw && !Title.isGhosts
 
     /** The dlc folder: beside the game folder, wherever that is. */
     fun folder(context: Context): File {

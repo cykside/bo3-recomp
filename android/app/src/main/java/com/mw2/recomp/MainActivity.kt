@@ -223,6 +223,14 @@ class MainActivity : AppCompatActivity() {
         zombiesButton.setOnClickListener {
             select(zombiesButton)
             showDetail(getString(R.string.entry_zombies), getString(R.string.zombies_detail))
+            // Ghosts' Extinction and Squads are its multiplayer's executable
+            // in another mode, which the campaign's main menu names in the
+            // launch data it starts it with (docs/GHOSTS-BRINGUP.md): the
+            // player picks one here.
+            if (Title.isGhosts) {
+                if (Title.MULTIPLAYER.installed(prefs.gameDirectory)) pickMode()
+                return@setOnClickListener
+            }
             // World at War's is a level of its campaign's executable, which
             // the menus list once the campaign is finished; Black Ops' three
             // are levels of its campaign's executable too, and the player
@@ -728,7 +736,7 @@ class MainActivity : AppCompatActivity() {
         dlcButton.text = TitleUpdate.missingPacks.size.let { missing ->
             if (missing == 0) getString(R.string.entry_dlc) else getString(R.string.entry_dlc_missing, missing)
         }
-        zombiesButton.visibility = if (installed && (TitleUpdate.inUse || ((Title.isWaw || Title.isBo1) && Title.CAMPAIGN.installed(gameDirectory)))) android.view.View.VISIBLE else android.view.View.GONE
+        zombiesButton.visibility = if (installed && (TitleUpdate.inUse || (Title.isGhosts && Title.MULTIPLAYER.installed(gameDirectory)) || ((Title.isWaw || Title.isBo1) && Title.CAMPAIGN.installed(gameDirectory)))) android.view.View.VISIBLE else android.view.View.GONE
         // Modern Warfare 3's Special Ops levels of the packs, which the
         // disc's menus have no entries for (docs/dlc.md).
         val packLevels = installed && Title.CAMPAIGN.carried && Title.CAMPAIGN.installed(gameDirectory) && Dlc.levels(this).isNotEmpty()
@@ -988,6 +996,24 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Ghosts' Extinction and Squads entry. What the campaign's main menu
+     * leaves for the multiplayer's executable: 1000 bytes, version 10 in the
+     * first word, the first controller in byte 905 and a 1 in byte 981 for
+     * Extinction or in byte 982 for Squads (docs/GHOSTS-BRINGUP.md).
+     */
+    private fun pickMode() {
+        val modes = listOf("Extinction" to 981, "Squads" to 982)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.entry_zombies)
+            .setItems(modes.map { it.first }.toTypedArray()) { _, which ->
+                val data = ByteArray(1000).also { it[3] = 10; it[905] = 4; it[modes[which].second] = 1 }
+                startGame(Title.MULTIPLAYER, data.joinToString("") { "%02x".format(it) })
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun startGame(title: Title, launchData: String = "", level: String = "") {
         if (!nativeReady) return
         // Every way into a run comes through here: without the title's game
@@ -1238,6 +1264,7 @@ class MainActivity : AppCompatActivity() {
                         Title.isMw3 -> "mw3"
                         Title.isBo3 -> "bo3-recomp"
                         Title.isCod4 -> "cod4-recomp"
+                        Title.isGhosts -> "ghosts-recomp"
                         Title.isAw -> "aw-recomp"
                         Title.isWaw -> "waw-recomp"
                         Title.isBo1 -> "bo1-recomp"

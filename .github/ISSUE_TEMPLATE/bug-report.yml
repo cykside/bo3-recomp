@@ -27,6 +27,7 @@ body:
         - WaW (World at War)
         - BO3 (Black Ops III)
         - BO1 (Black Ops)
+        - Ghosts
     validations:
       required: true
   - type: input

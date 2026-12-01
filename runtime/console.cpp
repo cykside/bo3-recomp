@@ -67,7 +67,7 @@ void console::Pump(PPCContext& ctx, uint8_t* base)
 // whatever queued one -- MW2_CONSOLE, a key, the app's console entry -- comes
 // through here. Only a title that has bots is hooked here: the others'
 // Cbuf_AddText is engine_log.cpp's to trace.
-#if (defined(T_SV_BotUserMoves) || defined(T_MatchRules_BotDefaults)) && defined(T_Cbuf_AddText)
+#if (defined(T_SV_BotUserMoves) || defined(T_MatchRules_BotDefaults) || defined(GHOSTS_TITLE_MP)) && defined(T_Cbuf_AddText)
 GUEST_HOOK(T_Cbuf_AddText)
 {
     if (ctx.r4.u32) {

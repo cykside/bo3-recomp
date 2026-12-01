@@ -37,6 +37,13 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   yassin.app/ports' Live players. `relay/notify/relay_notify.py` posts the
   daily peaks and first-time milestones to a Discord webhook
   ([docs/relay.md](docs/relay.md)).
+- **Call of Duty: Ghosts** (Xbox 360, its two discs): the campaign, the
+  multiplayer with bots, Extinction and Squads, built as Advanced Warfare is
+  ([docs/GHOSTS-BRINGUP.md](docs/GHOSTS-BRINGUP.md)). The app's **EXTINCTION,
+  SQUADS** entry starts the multiplayer in either mode with the launch data
+  the campaign's menu leaves for it, so neither has to be unlocked first.
+  For a first release: README-GHOSTS.md, the v0.1.0 notes, the release
+  workflow, the issue forms' option, updates from `yassinsolim/ghosts-recomp`.
 - **The online code says less that was read out of the games.** Nothing a
   player sees changes; the lobby stand-in answers the same bytes
   (`tests/demonware_test.cpp`, and a replay of every request the titles were

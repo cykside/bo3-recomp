@@ -61,6 +61,7 @@ val mw2mpLibraries = layout.buildDirectory.dir("mw2mp-jni").get().asFile
 val cod4mpLibraries = layout.buildDirectory.dir("cod4mp-jni").get().asFile
 val wawmpLibraries = layout.buildDirectory.dir("wawmp-jni").get().asFile
 val bo1mpLibraries = layout.buildDirectory.dir("bo1mp-jni").get().asFile
+val ghostsmpLibraries = layout.buildDirectory.dir("ghostsmp-jni").get().asFile
 val awmpLibraries = layout.buildDirectory.dir("awmp-jni").get().asFile
 val bo3zmLibraries = layout.buildDirectory.dir("bo3zm-jni").get().asFile
 // The app with the whole game (the mw3 and mw2 flavours) is published without
@@ -79,6 +80,7 @@ val mw2ApplicationId = "com.mw2.recomp$appSuffix"
 val cod4ApplicationId = "com.cod4.recomp$appSuffix"
 val wawApplicationId = "com.waw.recomp$appSuffix"
 val bo1ApplicationId = "com.bo1.recomp$appSuffix"
+val ghostsApplicationId = "com.ghosts.recomp$appSuffix"
 val awApplicationId = "com.aw.recomp$appSuffix"
 val bo3ApplicationId = "com.bo3.recomp$appSuffix"
 
@@ -451,6 +453,33 @@ android {
                 }
             }
         }
+        // Call of Duty: Ghosts, the same shape: the campaign's library
+        // (libghosts.so) and the multiplayer's with Extinction
+        // (libghostsmp.so), without the recompiled code, which is in the
+        // player's own game package (com.ghosts.recomp.game). The game disc's
+        // version only, with the install disc's package beside the game
+        // folder (docs/GHOSTS-BRINGUP.md).
+        create("ghosts") {
+            dimension = "title"
+            applicationId = ghostsApplicationId
+            names("Ghosts", "CoD: Ghosts")
+            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/ghosts-recomp\"")
+            if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$ghostsApplicationId.game\"")
+            manifestPlaceholders["gamePackage"] = "$ghostsApplicationId.game"
+            buildConfigField("String", "LIBRARY_SP", "\"ghosts\"")
+            buildConfigField("String", "LIBRARY_MP", "\"ghostsmp\"")
+            externalNativeBuild {
+                cmake {
+                    arguments += listOf(
+                        "-DMW2_TITLE=ghosts", "-DMW3_RECOMP_ONLY=ON", "-DMW3_LINK_PROBE=ON",
+                        "-DMW2_ONLINE=none", "-DMW2_BOTH_TITLES=ON",
+                        "-DMW2_MP_LIBRARY_DIRECTORY=${File(ghostsmpLibraries, "arm64-v8a").invariantSeparatorsPath}",
+                    )
+                    if (gameSplit) arguments += listOf("-DMW2_SPLIT=runtime")
+                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
+                }
+            }
+        }
         // Call of Duty: Advanced Warfare, the same shape: the campaign's
         // library (libaw.so) and the multiplayer's (libawmp.so), without the
         // recompiled code, which is in the player's own game package
@@ -569,7 +598,7 @@ android {
     androidComponents {
         beforeVariants { variant ->
             val flavors = variant.productFlavors.toMap()
-            if (flavors["title"] in setOf("mw3", "mw3mp", "mw2", "cod4", "aw", "bo3", "waw", "bo1") && flavors["tu"] == "tu6") variant.enable = false
+            if (flavors["title"] in setOf("mw3", "mw3mp", "mw2", "cod4", "aw", "bo3", "waw", "bo1", "ghosts") && flavors["tu"] == "tu6") variant.enable = false
             // A second copy is a test harness, never a release.
             if (mpInstance > 1 && flavors["title"] == "mw3mp" && variant.buildType != "debug") variant.enable = false
         }
@@ -600,6 +629,9 @@ android {
         getByName("bo1") {
             jniLibs.srcDir(bo1mpLibraries)
         }
+        getByName("ghosts") {
+            jniLibs.srcDir(ghostsmpLibraries)
+        }
         getByName("aw") {
             jniLibs.srcDir(awmpLibraries)
         }
@@ -610,7 +642,7 @@ android {
         // Ops III's apps carry the same Turnip driver and nothing else of
         // src/mw3/assets (the camouflage packs are MW3's): a copy of the
         // drivers folder alone, made by bundledDriverAssets below.
-        listOf("campaign", "multiplayer", "mw2", "cod4", "aw", "bo3", "waw", "bo1").forEach { getByName(it) { assets.srcDir(mw2DriverAssets) } }
+        listOf("campaign", "multiplayer", "mw2", "cod4", "aw", "bo3", "waw", "bo1", "ghosts").forEach { getByName(it) { assets.srcDir(mw2DriverAssets) } }
         // Every app carries the driver catalog it was built with (android/drivers/catalog.json).
         getByName("main") { assets.srcDir(driverCatalogAssets) }
     }
@@ -682,7 +714,7 @@ android {
 // run, and Gradle does not know the folder is that build's output: say so, or
 // the packaging could read it first and leave the multiplayer out.
 tasks.configureEach {
-    Regex("merge((?:Mw[23]|Cod4|Aw|Bo3|Waw|Bo1)Tu0\\w+)JniLibFolders").matchEntire(name)?.let {
+    Regex("merge((?:Mw[23]|Cod4|Aw|Bo3|Waw|Bo1|Ghosts)Tu0\\w+)JniLibFolders").matchEntire(name)?.let {
         dependsOn("externalNativeBuild${it.groupValues[1]}")
     }
 }
@@ -698,7 +730,7 @@ tasks.configureEach {
     // Every task that reads the MW2 flavours' assets: merging them, and in a
     // release build lint's model and analysis, which read the source folders
     // (the v0.1.0 release jobs of the MW2 repo failed on each undeclared one).
-    val forMw2 = listOf("Campaign", "Multiplayer", "Mw2", "Cod4", "Aw", "Bo3", "Waw", "Bo1").any { name.contains(it) }
+    val forMw2 = listOf("Campaign", "Multiplayer", "Mw2", "Cod4", "Aw", "Bo3", "Waw", "Bo1", "Ghosts").any { name.contains(it) }
     if (forMw2 && (name.contains("Assets") || name.contains("lint", ignoreCase = true))) dependsOn(bundledDriverAssets)
 }
 
@@ -709,7 +741,7 @@ val driverCatalog = tasks.register<Sync>("driverCatalogAssets") {
     into(File(driverCatalogAssets, "drivers"))
 }
 tasks.configureEach {
-    val forAnApp = listOf("Campaign", "Multiplayer", "Mw3", "Mw2", "Cod4", "Aw", "Bo3", "Waw", "Bo1").any { name.contains(it) }
+    val forAnApp = listOf("Campaign", "Multiplayer", "Mw3", "Mw2", "Cod4", "Aw", "Bo3", "Waw", "Bo1", "Ghosts").any { name.contains(it) }
     if (forAnApp && (name.contains("Assets") || name.contains("lint", ignoreCase = true))) dependsOn(driverCatalog)
 }
 
@@ -766,7 +798,7 @@ class KitGame(
     val inTextTables: Boolean = false,
 )
 // The executables' hashes are setup/setup.ps1's (Modern Warfare 2), those
-// tools/check_cod4_xex.py, tools/check_aw_xex.py, tools/check_waw_xex.py and tools/check_bo1_xex.py name, and Modern Warfare 3's
+// tools/check_cod4_xex.py, tools/check_aw_xex.py, tools/check_waw_xex.py, tools/check_bo1_xex.py and tools/check_ghosts_xex.py name, and Modern Warfare 3's
 // as chosen above: in each case the ones the runtime installs (CMakeLists.txt;
 // tests/xex_hashes_test.cmake compares the two).
 val kitGames = mapOf(
@@ -836,6 +868,19 @@ val kitGames = mapOf(
             KitTitle("awmp17", "default_mp.xex", emptyList(),
                 "AWMP.tu17.toml", "awmp_switch_tables.tu17.toml", "ppc_aw_mp_tu17",
                 listOf("AW_TITLE=1", "AW_TITLE_MP=1", "AW_TITLE_TU17=1", "MW3_TITLE=1"), updateFolder = "aw/tu17"),
+        ),
+        // The instructions the configuration replaces by calls (CMakeLists.txt).
+        listOf("runtime/recomp/ppc_extra_instructions.cpp"),
+        inTextTables = true,
+    ),
+    "ghosts" to KitGame(
+        "ghosts/tu0",
+        listOf(
+            KitTitle("ghosts", "default.xex", listOf("3e6f27984e295394abb16d9e24662c73162ccc98c09161e5fcfa39a2c9c363f0"),
+                "GHOSTS.toml", "ghosts_switch_tables.toml", "ppc_ghosts", listOf("AW_TITLE=1", "GHOSTS_TITLE=1", "MW3_TITLE=1"), versions = listOf(5)),
+            KitTitle("ghostsmp", "default_mp.xex", listOf("342ac383bdcee178666c5f1cab39e32b51744bf2e8d06c5a6741da45164b8c1c"),
+                "GHOSTSMP.toml", "ghostsmp_switch_tables.toml", "ppc_ghosts_mp",
+                listOf("AW_TITLE=1", "AW_TITLE_MP=1", "GHOSTS_TITLE=1", "GHOSTS_TITLE_MP=1", "MW3_TITLE=1"), versions = listOf(5)),
         ),
         // The instructions the configuration replaces by calls (CMakeLists.txt).
         listOf("runtime/recomp/ppc_extra_instructions.cpp"),

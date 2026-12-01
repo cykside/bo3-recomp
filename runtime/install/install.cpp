@@ -247,6 +247,9 @@ namespace
 #if defined(BO3_TITLE)
     constexpr uint32_t kTitleId = 0x4156091D;
     constexpr const char* kTitleName = "Call of Duty: Black Ops III";
+#elif defined(GHOSTS_TITLE)
+    constexpr uint32_t kTitleId = 0x415608FC;
+    constexpr const char* kTitleName = "Call of Duty: Ghosts";
 #elif defined(AW_TITLE)
     constexpr uint32_t kTitleId = 0x41560914;
     constexpr const char* kTitleName = "Call of Duty: Advanced Warfare";
@@ -428,7 +431,11 @@ namespace
     // a console's hard disk has them after the install, and go beside the
     // game folder, where the runtime looks for a title's installed content
     // (runtime/kernel/content.cpp).
+#if defined(GHOSTS_TITLE)
+    constexpr const char* kPackagePath = "content/0000000000000000/415608fc/00000002/";
+#else
     constexpr const char* kPackagePath = "content/0000000000000000/41560914/00000002/";
+#endif
     constexpr const char* kPackageFolder = "dlc";
     bool IsPackage(const std::string& name)
     {

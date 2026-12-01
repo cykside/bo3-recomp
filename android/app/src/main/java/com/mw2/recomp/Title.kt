@@ -80,8 +80,16 @@ enum class Title(val library: String, val executable: String) {
          */
         val isCod4: Boolean = BuildConfig.APPLICATION_ID.startsWith("com.cod4.")
 
+        /**
+         * com.ghosts.recomp*, Call of Duty: Ghosts: the engine Advanced
+         * Warfare's is a later build of, two discs as well, so it is [isAw]
+         * too and goes that game's way wherever this does not say otherwise
+         * (docs/GHOSTS-BRINGUP.md).
+         */
+        val isGhosts: Boolean = BuildConfig.APPLICATION_ID.startsWith("com.ghosts.")
+
         /** com.aw.recomp*, Call of Duty: Advanced Warfare, which goes the same way. */
-        val isAw: Boolean = BuildConfig.APPLICATION_ID.startsWith("com.aw.")
+        val isAw: Boolean = BuildConfig.APPLICATION_ID.startsWith("com.aw.") || isGhosts
 
         /**
          * com.bo3.recomp*, Call of Duty: Black Ops III, the same way again,
@@ -108,6 +116,7 @@ enum class Title(val library: String, val executable: String) {
         /** The title's number, which a disc's executables carry: what tells this game's disc from another's (DiscImage.kind). */
         val titleId: Long = when {
             isBo3 -> 0x4156091DL
+            isGhosts -> 0x415608FCL
             isAw -> 0x41560914L
             isCod4 -> 0x415607E6L
             isWaw -> 0x4156081CL
@@ -118,6 +127,7 @@ enum class Title(val library: String, val executable: String) {
 
         /** The install disc's content packages, by their files' names; none for a game of one disc. */
         val installDiscPackages: List<String> = when {
+            isGhosts -> listOf("8C7CB7BEC20F69AFB35D9D2461CD7C528BD1714141")
             isAw -> listOf("41560914051BF3C0", "4156091407406280")
             else -> emptyList()
         }

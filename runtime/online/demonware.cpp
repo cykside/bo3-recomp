@@ -891,12 +891,24 @@ namespace
     // listed a session, and that is the address (kernel/net.cpp).
     constexpr size_t kAddressSize = 36, kSessionIdSize = 8, kKeySize = 16;
     constexpr size_t kPlaylist = 0, kMapPacks = 3, kOpenPublic = 4, kPrivateSlots = 10, kPrivateTaken = 11;
+#if defined(GHOSTS_TITLE_MP)
+    // Ghosts has the same session with the older service (21): no context
+    // before a task's arguments, the title's part straight after the slots
+    // and not a blob of its own, and two unsigned words at its end (seen in
+    // what tasks 1, 2 and 16 send; what a search is answered with is taken
+    // to be the same the other way).
+    constexpr uint8_t kMatchService = 21;
+    constexpr bool kContextNamed = false, kPartIsBlob = false;
+    constexpr size_t kTrailing = 2;
+    constexpr size_t kCarried[] = { 5, 6, 7, 8, 9, 12, 13 };
+#else
     constexpr uint8_t kMatchService = 138;
     constexpr bool kContextNamed = true, kPartIsBlob = true;
     // The unsigned words at the end of the title's part.
     constexpr size_t kTrailing = 3;
     // The words a listing's bytes hold, in their order.
     constexpr size_t kCarried[] = { 5, 6, 7, 8, 9, 12, 13, 14 };
+#endif
     constexpr size_t kWords = 12 + kTrailing;
     static_assert(kSessionIdSize + kKeySize + 4 * std::size(kCarried) <= online::kSessionInfoSize);
     // The number a listing has its game type under, after the words a query names.

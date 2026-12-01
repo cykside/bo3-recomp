@@ -110,7 +110,7 @@ namespace
     uint32_t Pieces([[maybe_unused]] uint32_t destination, [[maybe_unused]] uint32_t source,
                     [[maybe_unused]] uint32_t size)
     {
-#ifdef AW_TITLE
+#if defined(AW_TITLE) && !defined(GHOSTS_TITLE)   // Ghosts' function is the earlier titles'
         const bool overlap = destination + size > source && source + size > destination;
         if (!overlap || source <= destination) return 1;
         const uint32_t vertices = size >> 6, most = (source - destination) >> 6;

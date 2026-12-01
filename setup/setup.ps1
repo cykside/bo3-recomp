@@ -122,7 +122,7 @@ setup\setup.cmd -Game mw2 -Iso "D:\Games\MW2.iso" -Install
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('mw3', 'mw2', 'cod4', 'aw', 'waw', 'bo1')][string]$Game = 'mw3',
+    [ValidateSet('mw3', 'mw2', 'cod4', 'aw', 'waw', 'bo1', 'ghosts')][string]$Game = 'mw3',
     [string]$Iso,
     [string]$InstallIso,
     [string]$Dlc,
@@ -209,10 +209,14 @@ $AnalyseExe = Join-Path $Xenon 'build\XenonAnalyse\XenonAnalyse.exe'
 # configs and tables carry that in their names (tools/title.py).
 $Mw2 = $Game -eq 'mw2'
 $Cod4 = $Game -eq 'cod4'
-$Aw = $Game -eq 'aw'
+# Ghosts is built and set up as Advanced Warfare is (two discs, the install
+# disc's package beside the game), so it is $Aw too: $Ghosts says what is its
+# own (docs/GHOSTS-BRINGUP.md).
+$Ghosts = $Game -eq 'ghosts'
+$Aw = $Game -eq 'aw' -or $Ghosts
 $Waw = $Game -eq 'waw'
 $Bo1 = $Game -eq 'bo1'
-$GameName = if ($Mw2) { 'Modern Warfare 2' } elseif ($Cod4) { 'Call of Duty 4: Modern Warfare' } elseif ($Aw) { 'Call of Duty: Advanced Warfare' } elseif ($Waw) { 'Call of Duty: World at War' } elseif ($Bo1) { 'Call of Duty: Black Ops' } else { 'Modern Warfare 3' }
+$GameName = if ($Mw2) { 'Modern Warfare 2' } elseif ($Cod4) { 'Call of Duty 4: Modern Warfare' } elseif ($Ghosts) { 'Call of Duty: Ghosts' } elseif ($Aw) { 'Call of Duty: Advanced Warfare' } elseif ($Waw) { 'Call of Duty: World at War' } elseif ($Bo1) { 'Call of Duty: Black Ops' } else { 'Modern Warfare 3' }
 $Disc = "$Game/tu0"
 # Name is what the build calls the title (MW2_TITLE), Lib its library's name
 # (CMakeLists.txt, MW2_LIBRARY_NAME).
@@ -243,6 +247,13 @@ $Titles = if ($Mw2) { @{
             Tables = 'bo1_switch_tables.toml'; Files = 116; Jump = 190; Stepped = 8 }
     mp = @{ Name = 'bo1mp'; Lib = 'bo1mp'; Label = 'multiplayer'; Xex = 'default_mp'; Ppc = 'ppc_bo1_mp'; Toml = 'BO1MP.toml'
             Tables = 'bo1mp_switch_tables.toml'; Files = 125; Jump = 207; Stepped = 8 }
+} } elseif ($Ghosts) { @{
+    # Stepped: 412 instructions of nine kinds in each executable, which the
+    # configuration steps over (config/GHOSTS.toml, tools/extra_instructions.py).
+    sp = @{ Name = 'ghosts'; Lib = 'ghosts'; Label = 'campaign'; Xex = 'default'; Ppc = 'ppc_ghosts'; Toml = 'GHOSTS.toml'
+            Tables = 'ghosts_switch_tables.toml'; Files = 188; Jump = 182; Stepped = 412 }
+    mp = @{ Name = 'ghostsmp'; Lib = 'ghostsmp'; Label = 'multiplayer and Extinction'; Xex = 'default_mp'; Ppc = 'ppc_ghosts_mp'; Toml = 'GHOSTSMP.toml'
+            Tables = 'ghostsmp_switch_tables.toml'; Files = 209; Jump = 218; Stepped = 412 }
 } } elseif ($Aw) { @{
     # Stepped: 415 instructions of twelve kinds in each executable, which the
     # configuration steps over (config/AW.toml, tools/extra_instructions.py).
@@ -366,6 +377,7 @@ function XexOf($t) { "$(if ($t.Folder) { $t.Folder } else { $Disc })/$($t.Xex).x
 function Test-Xex($python, $t) {
     $xexRel = XexOf $t
     if ($Cod4) { return Exec $python @('tools/check_cod4_xex.py', $xexRel) -Cwd $Repo }
+    if ($Ghosts) { return Exec $python @('tools/check_ghosts_xex.py', $xexRel) -Cwd $Repo }
     if ($Aw) { return Exec $python @('tools/check_aw_xex.py', $xexRel) -Cwd $Repo }
     if ($Waw) { return Exec $python @('tools/check_waw_xex.py', $xexRel) -Cwd $Repo }
     if ($Bo1) { return Exec $python @('tools/check_bo1_xex.py', $xexRel) -Cwd $Repo }
@@ -725,7 +737,7 @@ if ($Dlc -and $Aw -and 'mp' -in $PcKeys) { $PcKeys = @($PcKeys) + 'mp17' }
 
 # Each game's Windows game has a folder of its own: the disc's files are copied
 # into its game\, and two games' discs there would mix.
-$PcFolder = Join-Path $Out $(if ($Cod4) { 'pc-cod4' } elseif ($Aw) { 'pc-aw' } elseif ($Waw) { 'pc-waw' } elseif ($Bo1) { 'pc-bo1' } elseif ($Mw2) { 'pc-mw2' } else { 'pc' })
+$PcFolder = Join-Path $Out $(if ($Cod4) { 'pc-cod4' } elseif ($Ghosts) { 'pc-ghosts' } elseif ($Aw) { 'pc-aw' } elseif ($Waw) { 'pc-waw' } elseif ($Bo1) { 'pc-bo1' } elseif ($Mw2) { 'pc-mw2' } else { 'pc' })
 $needIso = ($ForPc -and -not (Test-Path (Join-Path $PcFolder 'game\default.xex'))) -or
            @($Keys | Where-Object { -not $Titles[$_].Folder -and -not (Test-Path (Join-Path $Repo "$Disc\$($Titles[$_].Xex).xex")) }).Count -gt 0 -or $PushIso
 while ($needIso -and -not ($Iso -and (Test-Path -LiteralPath $Iso -PathType Leaf))) {
@@ -746,6 +758,13 @@ $InstallPackages = @('41560914051BF3C0', '4156091407406280')
 $LanguageFolder = Join-Path $Repo 'aw\languages'
 $Languages = @('french', 'german', 'italian', 'polish', 'portuguese', 'russian', 'spanish', 'spanishna')
 $InstallPath = 'content/0000000000000000/41560914/00000002/'
+# Ghosts' install disc has the one package (docs/GHOSTS-BRINGUP.md).
+if ($Ghosts) {
+    $InstallFolder = Join-Path $Repo 'ghosts\install'
+    $InstallPackages = @('8C7CB7BEC20F69AFB35D9D2461CD7C528BD1714141')
+    $InstallPath = 'content/0000000000000000/415608FC/00000002/'
+    $LanguageFolder = Join-Path $Repo 'ghosts\languages'
+}
 $needInstallIso = $Aw -and -not $GameOnly -and
                   @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) }).Count -gt 0
 while ($needInstallIso -and -not ($InstallIso -and (Test-Path -LiteralPath $InstallIso -PathType Leaf))) {
@@ -863,7 +882,7 @@ if ('mp' -notin $Keys) { $Keys = @($Keys | Where-Object { $_ -ne 'mp17' }) }
 $PcKeys = @($PcKeys | Where-Object { $_ -in $Keys })
 if ($Dlc) {
     Step 'look at the downloadable content (read-only)'
-    $dlcTitle = if ($Aw) { '41560914' } elseif ($Cod4) { '415607E6' } elseif ($Waw) { '4156081C' } elseif ($Bo1) { '41560855' } elseif ($Mw2) { '41560817' } else { '415608CB' }
+    $dlcTitle = if ($Ghosts) { '415608FC' } elseif ($Aw) { '41560914' } elseif ($Cod4) { '415607E6' } elseif ($Waw) { '4156081C' } elseif ($Bo1) { '41560855' } elseif ($Mw2) { '41560817' } else { '415608CB' }
     foreach ($line in @(Exec $Python @('tools/aw_dlc.py', $Dlc, '--title', $dlcTitle) -Cwd $Repo)) {
         if ("$line" -match '^root (.+)$') { $DlcRoot = $Matches[1] }
         elseif ("$line" -match '^update (.+)$') { if (-not $DlcUpdate) { $DlcUpdate = $Matches[1] } }
@@ -1075,9 +1094,9 @@ if ($ForAndroid) {
     if ($Suffix) { $gradleArgs += "-PappSuffix=$Suffix" }
     $fwd = { param($p) $p -replace '\\', '/' }
     # Whether the app is built here: always, but for the app with the whole
-    # game, which is the published one unless -Dev asks. World at War and
-    # Black Ops have no published app.
-    $BuildApp = -not $Split -or $Dev -or $Waw -or $Bo1
+    # game, which is the published one unless -Dev asks. World at War, Black
+    # Ops and Ghosts have no published app.
+    $BuildApp = -not $Split -or $Dev -or $Waw -or $Bo1 -or $Ghosts
 
     if ($Split) {
         # ---- the game code: a library for each title, in a package ----------
@@ -1186,6 +1205,8 @@ if ($ForAndroid) {
         # multiplayer's library as well (cmake/android.cmake, MW2_BOTH_TITLES).
         $apps = if ($TestCopy) {
             @(@{ Label = "multiplayer test copy $Instance"; Task = 'assembleMw3mpTu0Debug'; Variant = 'mw3mpTu0'; Apk = "mw3mp$Instance-debug.apk"; Package = "com.mw3.recomp.mp$Instance" })
+        } elseif ($Ghosts) {
+            @(@{ Label = 'app, without the game code'; Task = 'assembleGhostsTu0Debug'; Variant = 'ghostsTu0'; Apk = "ghosts$Suffix-debug.apk"; Package = $AppPackage })
         } elseif ($Aw) {
             @(@{ Label = 'app, without the game code'; Task = 'assembleAwTu0Debug'; Variant = 'awTu0'; Apk = "aw$Suffix-debug.apk"; Package = $AppPackage })
         } elseif ($Cod4) {
@@ -1289,6 +1310,8 @@ if ($ForPc) {
         $settings = if ($Cod4) { $online + "MW2_LOG_FILE=cod4.log`n" }
                     elseif ($Waw) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=waw.log`n" }
                     elseif ($Bo1) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=bo1.log`n" }
+                    # No relay: its play over one has not been run.
+                    elseif ($Ghosts) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=ghosts.log`nMW2_DLC_DIR=$InstallFolder`n" }
                     elseif ($Aw) { $online + "MW2_LOG_FILE=aw.log`nMW2_DLC_DIR=$InstallFolder`n" }
                     elseif ($Mw2) { $online + "MW2_LOG_FILE=mw2.log`n" }
                     else { $online + "MW2_LOG_FILE=mw3.log`n" }
@@ -1419,6 +1442,6 @@ if ($GameOnly) { Note 'The game code is built for this state of the folder. If t
 elseif ($ForAndroid) {
     # Advanced Warfare's README is the front page of its own repository, where
     # it is README.md; here it lies beside the other games'.
-    $guide = if ($Mw2) { 'docs\MW2-ANDROID.md' } elseif ($Cod4) { 'docs\COD4-BRINGUP.md' } elseif ($Waw) { 'docs\WAW-BRINGUP.md' } elseif ($Bo1) { 'docs\BO1-BRINGUP.md' } elseif ($Aw -and (Test-Path (Join-Path $Repo 'README-AW.md'))) { 'README-AW.md' } else { 'README.md' }
+    $guide = if ($Mw2) { 'docs\MW2-ANDROID.md' } elseif ($Cod4) { 'docs\COD4-BRINGUP.md' } elseif ($Waw) { 'docs\WAW-BRINGUP.md' } elseif ($Bo1) { 'docs\BO1-BRINGUP.md' } elseif ($Ghosts) { 'docs\GHOSTS-BRINGUP.md' } elseif ($Aw -and (Test-Path (Join-Path $Repo 'README-AW.md'))) { 'README-AW.md' } else { 'README.md' }
     Note "On the phone: open the app, `"Install the game files`", choose the disc image. See $guide."
 }
