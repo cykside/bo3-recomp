@@ -142,6 +142,17 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   the reports) ([android.md](docs/android.md#the-guided-setup-setupkt-setupactivitykt)).
 
 ### Fixed
+- **Call of Duty 4's first visit to The Bog no longer stands still on a
+  small Mali** (`runtime/gpu/vulkan/shader_translator.cpp`). The water's
+  pixel program has three of the sequencer's own loops, which went through
+  the dispatcher; a K56's Mali-G57 took 87 to 114 s over that pipeline, and
+  with one creation at a time every pipeline after it waited, so the frame's
+  surfaces were skipped and the picture stood still, grey or dark red with
+  smeared HUD text, from about 70 s of a run with no pipeline cache (every
+  such K56 run since MaliPerf2, 0 of the cached ones). Such loops are now
+  structured loops: 250 ms. The log names any pipeline draws still wait for
+  at exit, and once per pipeline (`runtime/said_once.h`) one a draw asked
+  for whose shaders were not loaded, not once per frame.
 - **The renderer's thread reads far less texture memory again**
   (`runtime/gpu/vulkan/texture_cache.cpp`). Two things. Since every
   rewritten texture is read where a frame first binds it, the read of only

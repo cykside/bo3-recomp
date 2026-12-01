@@ -103,7 +103,8 @@ namespace
         void EmitSequencerState();
         void EmitControlFlow(const ControlFlow& cf, uint32_t self);
         void EmitLoopSpan(uint32_t first, uint32_t end);
-        void UpdateAddressRegister(Id depth, Id iterator);
+        void EmitSequencerLoopSpan(uint32_t first, uint32_t end);
+        void UpdateAddressRegister(Id constant, Id iterator);
         void StorePredicate(Id value);
         Id PredicateIs(bool value);
         Id ConditionFor(bool predicated, bool condition);
@@ -282,7 +283,15 @@ namespace
         bool m_forwardCrossing = false;
         std::vector<Id> m_jumpTaken;
         void EmitCrossingJumps();
-        bool Structured() const { return m_forwardJumpsOnly || m_loopsOnly || m_forwardCrossing; }
+        // True if its only loops are the sequencer's own (loop_start ...
+        // loop_end), each closing inside the one around it, none a repeat
+        // and none ending the program inside it: each a structured loop.
+        // m_loopClose[i] is then the loop_end of the loop_start at control
+        // flow instruction i, or 0, and m_loopCounters[i] its iterator.
+        bool m_sequencerLoops = false;
+        std::vector<uint32_t> m_loopClose;
+        std::vector<Id> m_loopCounters;
+        bool Structured() const { return m_forwardJumpsOnly || m_loopsOnly || m_forwardCrossing || m_sequencerLoops; }
         // The blocks the forward jumps open when they are lowered to
         // selections, and the loops theirs (block kInCase + its place here):
         // a block that dominates it, how deep it is under the entry block,
@@ -598,6 +607,57 @@ namespace
         for (uint32_t outer = 0; outer < m_flow.size() && m_loopsOnly; outer++)
             for (uint32_t inner = outer + 1; inner < m_loopEnd[outer]; inner++)
                 if (m_loopEnd[inner] > m_loopEnd[outer]) m_loopsOnly = false;
+
+        // The sequencer's own loops alone. Through the dispatcher a Mali's
+        // compiler took 87 to 114 s over a pixel program of three of them
+        // (Call of Duty 4's water in The Bog, on a K56's Mali-G57; an
+        // Adreno's 0.1 s), and every pipeline after it waited behind that
+        // one creation (vk::pipeline::OneCreation), the frame's surfaces
+        // undrawn for as long.
+        m_sequencerLoops = !m_linear;
+        m_loopClose.assign(m_flow.size(), 0);
+        std::vector<uint32_t> open;
+        for (uint32_t i = 0; i < m_flow.size() && m_sequencerLoops; i++)
+        {
+            const ControlFlow& cf = m_flow[i];
+            switch (cf.Opcode())
+            {
+            case ControlFlowOpcode::Nop:
+            case ControlFlowOpcode::Alloc:
+            case ControlFlowOpcode::MarkVsFetchDone:
+            case ControlFlowOpcode::Exec:
+            case ControlFlowOpcode::ExecEnd:
+            case ControlFlowOpcode::CondExec:
+            case ControlFlowOpcode::CondExecEnd:
+            case ControlFlowOpcode::CondExecPred:
+            case ControlFlowOpcode::CondExecPredEnd:
+            case ControlFlowOpcode::CondExecPredClean:
+            case ControlFlowOpcode::CondExecPredCleanEnd:
+                if (cf.IsEnd() && !open.empty()) m_sequencerLoops = false;
+                break;
+            case ControlFlowOpcode::LoopStart:
+                if (cf.IsRepeat() || open.size() == kLoopStackDepth) m_sequencerLoops = false;
+                open.push_back(i);
+                break;
+            case ControlFlowOpcode::LoopEnd:
+            {
+                if (open.empty()) { m_sequencerLoops = false; break; }
+                const uint32_t start = open.back();
+                open.pop_back();
+                // Skipped, the loop goes on after its end; round again, to
+                // the instruction after its start.
+                if (m_flow[start].LoopId() != cf.LoopEndId() || m_flow[start].Target() != i + 1 ||
+                    cf.Target() != start + 1)
+                    m_sequencerLoops = false;
+                m_loopClose[start] = i;
+                break;
+            }
+            default:
+                m_sequencerLoops = false;
+                break;
+            }
+        }
+        if (!open.empty()) m_sequencerLoops = false;
 
         uint32_t lastSlot = bindings::kFetchSlots;
         uint32_t offTexels[3]{};
@@ -2731,13 +2791,18 @@ namespace
             array(m_loopIds, "loop_ids");
             array(m_callStack, "call_stack");
         }
+        if (m_sequencerLoops)
+        {
+            m_loopCounters.assign(m_flow.size(), 0);
+            for (uint32_t i = 0; i < m_flow.size(); i++)
+                if (m_loopClose[i]) scalar(m_loopCounters[i], "loop_iterator");
+        }
     }
 
     // aL = iterator * step + start, from the innermost loop's constant,
     // clamped to [-256, 256]. Step and start are signed 8-bit fields.
-    void Translator::UpdateAddressRegister(Id depth, Id iterator)
+    void Translator::UpdateAddressRegister(Id constant, Id iterator)
     {
-        Id constant = LoopConstant(ArrayElement(m_loopIds, depth));
         Id start = Emit(Op::BitwiseAnd, m_uint,
                         { Emit(Op::ShiftRightLogical, m_uint, { constant, m_module.ConstantU(8) }),
                           m_module.ConstantU(0xFF) });
@@ -2814,7 +2879,7 @@ namespace
             Id entered = Emit(Op::IAdd, m_uint, { depth, m_module.ConstantU(1) });
             Module::Emit(m_module.Code(), Op::Store,
                          { m_loopDepth, Emit(Op::Select, m_uint, { done, depth, entered }) });
-            UpdateAddressRegister(depth, iterator);
+            UpdateAddressRegister(LoopConstant(ArrayElement(m_loopIds, depth)), iterator);
             SetPc(Emit(Op::Select, m_uint,
                        { done, m_module.ConstantU(cf.Target()), m_module.ConstantU(next) }));
             return;
@@ -2842,7 +2907,7 @@ namespace
             // Leaving pops; going round again keeps the depth and steps aL.
             Module::Emit(m_module.Code(), Op::Store,
                          { m_loopDepth, Emit(Op::Select, m_uint, { more, depth, inner }) });
-            UpdateAddressRegister(inner, iterator);
+            UpdateAddressRegister(LoopConstant(ArrayElement(m_loopIds, inner)), iterator);
             SetPc(Emit(Op::Select, m_uint,
                        { more, m_module.ConstantU(cf.Target()), m_module.ConstantU(next) }));
             return;
@@ -2954,6 +3019,71 @@ namespace
             m_block = kInCase + uint32_t(m_jumpBlocks.size());
             m_jumpBlocks.push_back({ from, depth, 0 });
             i = jump;
+        }
+    }
+
+    // Control flow instructions first up to end of a program whose loops are
+    // the sequencer's own (Analyze): each loop_start ... loop_end a selection
+    // that skips a loop of no turns and a loop around its instructions, with
+    // the dispatcher's arithmetic (EmitControlFlow) -- the iterator from 0,
+    // the count the loop constant's low byte, aL set at the start and at
+    // every end, the predicated break -- and no counter or switch.
+    void Translator::EmitSequencerLoopSpan(uint32_t first, uint32_t end)
+    {
+        auto& code = m_module.Code();
+        for (uint32_t i = first; i < end; i++)
+        {
+            const ControlFlow& cf = m_flow[i];
+            const uint32_t close = m_loopClose[i];
+            if (!close)
+            {
+                EmitControlFlow(cf, i);
+                if (!m_result.error.empty()) return;
+                continue;
+            }
+            const Id iterator = m_loopCounters[i];
+            const Id constant = LoopConstant(m_module.ConstantU(cf.LoopId()));
+            const Id count = Emit(Op::BitwiseAnd, m_uint, { constant, m_module.ConstantU(0xFF) });
+            Module::Emit(code, Op::Store, { iterator, m_module.ConstantU(0) });
+            UpdateAddressRegister(constant, m_module.ConstantU(0));
+            const Id enter = Emit(Op::ULessThan, m_bool, { m_module.ConstantU(0), count });
+
+            const Id header = m_module.Allocate(), body = m_module.Allocate();
+            const Id continueTarget = m_module.Allocate(), merge = m_module.Allocate(), after = m_module.Allocate();
+            // The block that branches here dominates the loop and what comes
+            // after it (PlaceRecordLoads).
+            const uint32_t from = m_block;
+            const uint32_t depth = from >= kInCase ? m_jumpBlocks[from - kInCase].depth + 1 : 1;
+            (from >= kInCase ? m_jumpBlocks[from - kInCase].end : m_blockEnd[kInEntry]) = code.size();
+            Module::Emit(code, Op::SelectionMerge, { after, kSelectionControlNone });
+            Module::Emit(code, Op::BranchConditional, { enter, header, after });
+            Module::Emit(code, Op::Label, { header });
+            Module::Emit(code, Op::LoopMerge, { merge, continueTarget, kLoopControlNone });
+            Module::Emit(code, Op::Branch, { body });
+
+            Module::Emit(code, Op::Label, { body });
+            m_block = kInCase + uint32_t(m_jumpBlocks.size());
+            m_jumpBlocks.push_back({ from, depth, 0 });
+            EmitSequencerLoopSpan(i + 1, close);
+            if (!m_result.error.empty()) return;
+            const ControlFlow& last = m_flow[close];
+            const Id turned = Emit(Op::IAdd, m_uint, { Emit(Op::Load, m_uint, { iterator }), m_module.ConstantU(1) });
+            Module::Emit(code, Op::Store, { iterator, turned });
+            Id more = Emit(Op::ULessThan, m_bool, { turned, count });
+            if (last.IsPredicatedBreak())
+                more = Emit(Op::LogicalAnd, m_bool,
+                            { more, Emit(Op::LogicalNot, m_bool, { PredicateIs(last.LoopCondition()) }) });
+            UpdateAddressRegister(constant, turned);
+            Module::Emit(code, Op::Branch, { continueTarget });
+            Module::Emit(code, Op::Label, { continueTarget });
+            Module::Emit(code, Op::BranchConditional, { more, header, merge });
+
+            Module::Emit(code, Op::Label, { merge });
+            Module::Emit(code, Op::Branch, { after });
+            Module::Emit(code, Op::Label, { after });
+            m_block = kInCase + uint32_t(m_jumpBlocks.size());
+            m_jumpBlocks.push_back({ from, depth, 0 });
+            i = close;
         }
     }
 
@@ -3287,6 +3417,11 @@ namespace
         else if (m_loopsOnly)
         {
             EmitLoopSpan(0, caseCount);
+            if (!m_result.error.empty()) return;
+        }
+        else if (m_sequencerLoops)
+        {
+            EmitSequencerLoopSpan(0, caseCount);
             if (!m_result.error.empty()) return;
         }
         else

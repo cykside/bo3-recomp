@@ -7,6 +7,7 @@
 #include "../../log.h"
 #include "../../platform.h"
 #include "../../report.h"
+#include "../../said_once.h"
 #include "pipeline.h"
 
 #include <bit>
@@ -699,6 +700,13 @@ namespace vk::renderer::detail
                         pixel = &pIt->second;
                     }
                 }
+                // Asked for again by the draw on every frame it is skipped:
+                // said once per pipeline, and for at most 256 of them.
+                static SaidOnce<PipelineKey, WordsHash> s_unloaded(256);
+                if (!vertex && !warming && s_unloaded.First(key))
+                    LOGW("renderer: MW2_ASYNC_PIPELINES: %016llX/%016llX asked for by a draw, its shaders not both "
+                         "loaded: not built (said once per pipeline)", (unsigned long long)key.vertexShader,
+                         (unsigned long long)key.pixelShader);
 
                 const auto start = std::chrono::steady_clock::now();
                 if (slot < kBuildSlots)
@@ -1055,6 +1063,24 @@ namespace vk::renderer::detail
              (unsigned long long)g.drawsAsBefore, (unsigned long long)g.pipelinesAtDraw,
              (unsigned long long)(g.pipelineAtDrawMicroseconds / 1000), (unsigned long long)g.pipelineWaits,
              (unsigned long long)(g.pipelineWaitMicroseconds / 1000), (unsigned long long)g.pipelineWaitsMet);
+        // The pipelines draws were still being skipped for at the end: none
+        // should be, a worker builds each one asked for. One here for long is
+        // a surface that stayed undrawn.
+        std::scoped_lock lock(g_pipelinesMutex, g_shadersMutex);
+        uint32_t said = 0;
+        for (const auto& [key, since] : g.awaited.since)
+        {
+            if (g.pipelines.contains(key)) continue;
+            if (said++ == 8) break;
+            const auto vertex = g.shaders.find(key.vertexShader), pixel = g.shaders.find(key.pixelShader);
+            LOGW("renderer: MW2_ASYNC_PIPELINES: %016llX/%016llX (c=%u, blend=%08X, mask=%X) still awaited after "
+                 "%llu frames%s; its shaders %s",
+                 (unsigned long long)key.vertexShader, (unsigned long long)key.pixelShader, key.colourFormat,
+                 key.blendControl, key.colourMask, (unsigned long long)(g.frames - since),
+                 g_building.contains(key) ? ", a worker building it" : "",
+                 vertex == g.shaders.end() || pixel == g.shaders.end() ? "not both loaded"
+                 : !vertex->second.module || !pixel->second.module ? "loaded, a module missing" : "loaded");
+        }
     }
 
     void StopWarmupScheduler()

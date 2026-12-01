@@ -177,6 +177,16 @@ add_executable(relaxed-pixels-test
 target_include_directories(relaxed-pixels-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME relaxed-pixels COMMAND relaxed-pixels-test)
 
+# ---- the sequencer's own loops are structured loops ---------------------------
+# Through the dispatcher a Mali's compiler took 87 to 114 s over Call of Duty
+# 4's water (three loop_start ... loop_end), and every pipeline waited behind it.
+add_executable(sequencer-loops-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/sequencer_loops_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(sequencer-loops-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME sequencer-loops COMMAND sequencer-loops-test)
+
 # ---- a NaN vertex position is clipped where asked --------------------------
 # A title computes a NaN position to throw a vertex away; a Mali's compiler at
 # r32p1 aborts the process on the constant NaN it folds to (aw-recomp #2).
@@ -267,6 +277,16 @@ add_test(NAME pipeline-cache COMMAND pipeline-cache-test)
 # refusal the app's own check never gave. A script, with no build.
 add_test(NAME xex-hashes
     COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/xex_hashes_test.cmake")
+
+# ---- a warning a frame repeats is said once per thing ----------------------
+# A draw asks every frame for a pipeline whose shaders are not loaded; the
+# warning about it is written once per pipeline (runtime/said_once.h).
+add_executable(said-once-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/said_once_test.cpp")
+target_include_directories(said-once-test PRIVATE "${MW2_RUNTIME}")
+find_package(Threads REQUIRED)
+target_link_libraries(said-once-test PRIVATE Threads::Threads)
+add_test(NAME said-once COMMAND said-once-test)
 
 # ---- how a crash reaches the system's handler ------------------------------
 # The last fault handler calls the one before it from the crashing thread
