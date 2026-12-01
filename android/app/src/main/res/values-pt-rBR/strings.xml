@@ -712,6 +712,9 @@
     <string name="entry_report">RELATAR UM PROBLEMA</string>
     <string name="entry_discord">ENTRE NO NOSSO DISCORD</string>
     <string name="discord_detail">Abre nosso servidor do Discord: ajuda, novidades e pedidos. Para um bug, use Relatar um problema e anexe seu log.</string>
+    <string name="about_title">Sobre</string>
+    <string name="star_ask">Se funciona bem para você, uma estrela no GitHub ajuda outras pessoas a encontrá-lo.</string>
+    <string name="about_open_github">ABRIR NO GITHUB</string>
     <string name="report_problem_title">Relatar um problema</string>
     <string name="report_problem_detail">Abre o formulário de relato no navegador, com o jogo, a versão do app e seu aparelho já preenchidos.</string>
     <string name="report_problem_explained">O relato precisa do arquivo de log.\n\n1. Toque em Compartilhar o arquivo de log e salve-o (Arquivos, Drive) ou envie-o para seu próprio e-mail.\n2. Volte e toque em Abrir o formulário.\n3. No formulário, anexe esse arquivo no campo Log.</string>

@@ -711,6 +711,9 @@
     <string name="entry_report">SORUN BİLDİR</string>
     <string name="entry_discord">DISCORD SUNUCUMUZA KATIL</string>
     <string name="discord_detail">Discord sunucumuzu açar: yardım, haberler ve istekler. Hata için Sorun bildir\'i kullan ve günlüğünü ekle.</string>
+    <string name="about_title">Hakkında</string>
+    <string name="star_ask">Sizde iyi çalışıyorsa, GitHub\'da verilecek bir yıldız başkalarının bulmasına yardımcı olur.</string>
+    <string name="about_open_github">GITHUB\'DA AÇ</string>
     <string name="report_problem_title">Sorun bildir</string>
     <string name="report_problem_detail">Rapor formunu tarayıcında açar; oyun, uygulama sürümü ve cihazın önceden doldurulmuş olur.</string>
     <string name="report_problem_explained">Rapor için günlük dosyası gerekli.\n\n1. Günlük dosyasını paylaş\'a dokun ve kaydet (Dosyalar, Drive) ya da kendine e-postayla gönder.\n2. Geri dön ve Formu aç\'a dokun.\n3. Formda bu dosyayı Günlük kutusuna ekle.</string>

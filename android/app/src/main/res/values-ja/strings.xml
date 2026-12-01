@@ -710,6 +710,9 @@
     <string name="entry_report">問題を報告</string>
     <string name="entry_discord">DISCORDに参加</string>
     <string name="discord_detail">Discordサーバーを開きます：ヘルプ、ニュース、リクエスト。バグは「問題を報告」からログを添付して報告してください。</string>
+    <string name="about_title">このアプリについて</string>
+    <string name="star_ask">問題なく動いたら、GitHubでスターを付けてもらえると、ほかの人が見つけやすくなります。</string>
+    <string name="about_open_github">GITHUBで開く</string>
     <string name="report_problem_title">問題を報告</string>
     <string name="report_problem_detail">ブラウザで報告フォームを開きます。ゲーム、アプリのバージョン、デバイスは入力済みです。</string>
     <string name="report_problem_explained">報告にはログファイルが必要です。\n\n1. 「ログファイルを共有」をタップして保存（ファイル、ドライブ）するか、自分宛てにメールします。\n2. 戻って「フォームを開く」をタップします。\n3. フォームの「Log」欄にそのファイルを添付します。</string>
