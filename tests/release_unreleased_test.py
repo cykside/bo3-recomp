@@ -138,7 +138,10 @@ class RealMentionTest(unittest.TestCase):
         path = ROOT / release.UNRELEASED
         if not path.exists():
             self.skipTest("no tools/release/unreleased.json: a mirror, or no game is held back")
-        self.mention = release.hidden_from(json.loads(path.read_text(encoding="utf-8")))["mention"].encode()
+        mention = release.hidden_from(json.loads(path.read_text(encoding="utf-8")))["mention"]
+        if mention is None:
+            self.skipTest("unreleased.json names no game: every game is released, no words to catch")
+        self.mention = mention.encode()
 
     def test_every_case_of_a_name_is_caught(self):
         for text in joined(b"The G|hosts PC build links", b"MW3's and G|HOSTS' shaders", b"(MW2, MW3, g|hosts by the language)",
@@ -337,7 +340,8 @@ class FilteredHistoryTest(unittest.TestCase):
         public_folder, _ = self.public_mirrors()
         public_files = files_of(public_folder)
         titles = {title: entry for title, entry in self.spec["titles"].items() if entry.get("mirror")}
-        self.assertTrue(titles)
+        if not titles:
+            self.skipTest("unreleased.json names no game: every game is released and has its mirror among GAMES")
         for title, entry in titles.items():
             with self.subTest(title):
                 folder, hidden = self.filtered(self.head, (title,))
