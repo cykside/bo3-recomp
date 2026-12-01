@@ -19,14 +19,15 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use time::OffsetDateTime;
 
-/// The games whose counts are shown by name: those with a release on
-/// yassin.app/ports. Every other title, a probe's among them, counts in the
-/// total alone.
-pub const GAMES: [(u32, &str, &str); 4] = [
+/// The games whose counts are shown by name: the titles of yassin.app/ports
+/// (the page shows each once it is released). Every other title, a probe's
+/// among them, counts in the total alone.
+pub const GAMES: &[(u32, &str, &str)] = &[
     (0x415608CB, "mw3", "Modern Warfare 3"),
     (0x41560817, "mw2", "Modern Warfare 2"),
     (0x415607E6, "cod4", "Call of Duty 4: Modern Warfare"),
     (0x41560914, "aw", "Advanced Warfare"),
+    (0x4156091D, "bo3", "Black Ops III"),
 ];
 /// How often the counts are sampled unless --stats-every says otherwise.
 pub const EVERY: Duration = Duration::from_secs(30);
@@ -228,6 +229,9 @@ mod tests {
         assert_eq!(page["games"][0]["players"], 2);
         assert_eq!(page["games"][0]["lobbies"], 1);
         assert_eq!(page["games"][1]["players"], 1);
+        let names: Vec<&str> = page["games"].as_array().unwrap().iter().map(|g| g["game"].as_str().unwrap()).collect();
+        assert_eq!(names[..5], ["mw3", "mw2", "cod4", "aw", "bo3"]);
+        assert!(names.len() >= 5 && names.iter().all(|n| !n.is_empty()));
         assert_eq!(page["games"][2]["players"], 0, "a game nobody plays is still listed");
         assert_eq!(page["games"].as_array().unwrap().len(), GAMES.len());
         assert_eq!(page["total"]["players"], 4, "the probe counts in the total alone");
@@ -235,7 +239,7 @@ mod tests {
         assert_eq!(page["every"], 30);
         let keys: Vec<&String> = page["games"][0].as_object().unwrap().keys().collect();
         assert_eq!(keys, ["game", "lobbies", "name", "peakToday", "peakYesterday", "players"]);
-        assert!(!stats.json().contains("ffffffff"), "unreleased titles are not named");
+        assert!(!stats.json().contains("ffffffff"), "unknown titles are not named");
     }
 
     #[test]
