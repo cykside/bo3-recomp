@@ -1,6 +1,7 @@
 [![Latest release](https://img.shields.io/github/v/release/yassinsolim/bo3-recomp?label=release)](https://github.com/yassinsolim/bo3-recomp/releases/latest) [![Downloads](https://img.shields.io/github/downloads/yassinsolim/bo3-recomp/total?label=downloads)](https://github.com/yassinsolim/bo3-recomp/releases) [![Join our Discord](https://img.shields.io/badge/Discord-join%20our%20server-5865F2?logo=discord&logoColor=white)](https://yassin.app/discord) **Help, news and requests: [join our Discord](https://yassin.app/discord).**
 
 # BO3 Recompiled: Call of Duty: Black Ops III on Android
+<!-- CLIP SPOT: the cutscene clip goes here once the owner has approved it (a short looping clip of this app, no old clips). Delete this comment when it goes in. -->
 
 A native Android port of *Call of Duty: Black Ops III*, recompiled from
 **your own Xbox 360 disc and title update**: the multiplayer and the zombies
@@ -16,6 +17,8 @@ the least played: **read [Known limits](#known-limits) before you start**.
 > console's title update; everything built from them stays on your own
 > devices. **Never upload or share the game code package, the APKs built from
 > it, the extracted files or the generated code**: they contain the game.
+
+**If it runs well for you, a star on GitHub helps others find it.** Questions, device reports and news: [our Discord](https://yassin.app/discord).
 
 Other games: [Modern Warfare 3](https://github.com/yassinsolim/mw3-recomp)
 (also builds for Windows) · [Modern Warfare 2](https://github.com/yassinsolim/mw2-recomp) ·
@@ -80,6 +83,8 @@ Once the game is built you can uninstall **CoD recompilation build tools**
 in Android Settings to save space. All the ports share it: uninstall it only
 when none of them is building. If a later update needs the game built again,
 the app downloads the tools again and Android asks you to install them.
+
+**If it runs well for you, a star on GitHub helps others find it.** Nothing is locked behind it. Questions, device reports and news: [our Discord](https://yassin.app/discord).
 
 ## Official downloads
 
