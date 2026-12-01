@@ -719,7 +719,7 @@
     <string name="hud_close">[▲ Kapat]</string>
     <string name="hud_console">[⚡ CMD]</string>
     <string name="hud_not_known">Yok</string>
-    <string name="hud_battery_charging">"\" (şarj oluyor, %%%1$d)\""</string>
+    <string name="hud_battery_charging">" (şarj oluyor, %%%1$d)"</string>
     <string name="hud_ram_value">%1$d MB (uygulama) / %2$d MB (toplam)</string>
     <string name="hud_section_fps">FPS / KARE SÜRESİ</string>
     <string name="hud_presented">Gösterilen: %1$s kare  ·  %2$s</string>
@@ -735,7 +735,7 @@
     <string name="hud_ram">Uygulama / cihaz RAM: %1$s</string>
     <string name="hud_render">Çizim: %1$d×%2$d  •  Ekran: %3$d Hz</string>
     <string name="hud_held">Sabit: %1$d FPS</string>
-    <string name="hud_held_auto">"\" (otomatik)\""</string>
+    <string name="hud_held_auto">" (otomatik)"</string>
     <string name="hud_gpu">GPU: %1$s ms</string>
     <string name="hud_scene">Sahne: %%%1$d</string>
     <string name="hud_limit">Sınır: %1$s</string>

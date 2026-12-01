@@ -59,6 +59,14 @@ class LocaleResourcesTest {
 
     private fun percents(text: String) = token.findAll(text).count { it.value == "%%" } to token.replace(text, "").count { it == '%' }
 
+    /**
+     * A text wrapped in "..." (to keep its leading space) with a \" just inside
+     * the wrapping: Android shows the \" , so the HUD's " (charging, 80%)" and
+     * " (auto)" read "\" (charging, 80%)\"" with stray marks in eleven
+     * languages. The English wraps and has no such mark.
+     */
+    private val strayQuoteInWrapping = Regex("""^"\\"|\\""$""")
+
     /** Arguments of the kinds the English's placeholders take, in their positions. */
     private fun argumentsFor(english: String): Array<Any> {
         val kinds = sortedMapOf<Int, Char>()
@@ -103,6 +111,7 @@ class LocaleResourcesTest {
                             checked++
                             if (placeholders(text) != placeholders(from)) problems += "$where: ${placeholders(text)} for the English ${placeholders(from)}"
                             if (percents(text) != percents(from)) problems += "$where: its % signs differ from the English's"
+                            if (strayQuoteInWrapping.containsMatchIn(text) && !strayQuoteInWrapping.containsMatchIn(from)) problems += "$where: a \\\" just inside the \"...\" wrapping shows as a stray quotation mark"
                             if (placeholders(from).isNotEmpty()) {
                                 try {
                                     String.format(Locale.forLanguageTag(language), text, *argumentsFor(from))

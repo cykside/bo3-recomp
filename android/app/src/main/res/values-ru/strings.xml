@@ -721,7 +721,7 @@
     <string name="hud_close">[▲ Закрыть]</string>
     <string name="hud_console">[⚡ CMD]</string>
     <string name="hud_not_known">Н/Д</string>
-    <string name="hud_battery_charging">"\" (заряжается, %1$d%%)\""</string>
+    <string name="hud_battery_charging">" (заряжается, %1$d%%)"</string>
     <string name="hud_ram_value">%1$d MB (приложение) / %2$d MB (всего)</string>
     <string name="hud_section_fps">FPS / ВРЕМЯ КАДРА</string>
     <string name="hud_presented">Выведено: %1$s кадров  ·  %2$s</string>
@@ -737,7 +737,7 @@
     <string name="hud_ram">ОЗУ приложения / устройства: %1$s</string>
     <string name="hud_render">Рендер: %1$d×%2$d  •  Экран: %3$d Hz</string>
     <string name="hud_held">Ограничено до: %1$d FPS</string>
-    <string name="hud_held_auto">"\" (авто)\""</string>
+    <string name="hud_held_auto">" (авто)"</string>
     <string name="hud_gpu">GPU: %1$s ms</string>
     <string name="hud_scene">Сцена: %1$d%%</string>
     <string name="hud_limit">Лимит: %1$s</string>

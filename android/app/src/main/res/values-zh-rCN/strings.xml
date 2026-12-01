@@ -718,7 +718,7 @@
     <string name="hud_close">[▲ 关闭]</string>
     <string name="hud_console">[⚡ 命令]</string>
     <string name="hud_not_known">不可用</string>
-    <string name="hud_battery_charging">"\"（充电中，%1$d%%）\""</string>
+    <string name="hud_battery_charging">"（充电中，%1$d%%）"</string>
     <string name="hud_ram_value">%1$d MB（应用）/ %2$d MB（总计）</string>
     <string name="hud_section_fps">FPS / 帧时间</string>
     <string name="hud_presented">已呈现：%1$s 帧  ·  %2$s</string>
@@ -734,7 +734,7 @@
     <string name="hud_ram">应用 / 设备内存：%1$s</string>
     <string name="hud_render">渲染分辨率：%1$d×%2$d  •  屏幕：%3$d Hz</string>
     <string name="hud_held">锁定为：%1$d FPS</string>
-    <string name="hud_held_auto">"\"（自动）\""</string>
+    <string name="hud_held_auto">"（自动）"</string>
     <string name="hud_gpu">GPU：%1$s ms</string>
     <string name="hud_scene">场景：%1$d%%</string>
     <string name="hud_limit">限制：%1$s</string>

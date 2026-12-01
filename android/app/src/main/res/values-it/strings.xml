@@ -720,7 +720,7 @@
     <string name="hud_close">[▲ Chiudi]</string>
     <string name="hud_console">[⚡ CMD]</string>
     <string name="hud_not_known">N/D</string>
-    <string name="hud_battery_charging">"\" (in carica, %1$d%%)\""</string>
+    <string name="hud_battery_charging">" (in carica, %1$d%%)"</string>
     <string name="hud_ram_value">%1$d MB (app) / %2$d MB (totale)</string>
     <string name="hud_section_fps">FPS / TEMPO FOTOGRAMMA</string>
     <string name="hud_presented">Mostrati: %1$s fotogrammi  ·  %2$s</string>
@@ -736,7 +736,7 @@
     <string name="hud_ram">RAM app / dispositivo: %1$s</string>
     <string name="hud_render">Renderizzato a: %1$d×%2$d  •  Schermo: %3$d Hz</string>
     <string name="hud_held">Limitato a: %1$d FPS</string>
-    <string name="hud_held_auto">"\" (auto)\""</string>
+    <string name="hud_held_auto">" (auto)"</string>
     <string name="hud_gpu">GPU: %1$s ms</string>
     <string name="hud_scene">Scena: %1$d%%</string>
     <string name="hud_limit">Limite: %1$s</string>

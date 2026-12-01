@@ -718,7 +718,7 @@
     <string name="hud_close">[▲ Tutup]</string>
     <string name="hud_console">[⚡ CMD]</string>
     <string name="hud_not_known">T/A</string>
-    <string name="hud_battery_charging">"\" (mengisi daya, %1$d%%)\""</string>
+    <string name="hud_battery_charging">" (mengisi daya, %1$d%%)"</string>
     <string name="hud_ram_value">%1$d MB (aplikasi) / %2$d MB (total)</string>
     <string name="hud_section_fps">FPS / WAKTU FRAME</string>
     <string name="hud_presented">Ditampilkan: %1$s frame  ·  %2$s</string>
@@ -734,7 +734,7 @@
     <string name="hud_ram">RAM aplikasi / perangkat: %1$s</string>
     <string name="hud_render">Dirender pada: %1$d×%2$d  •  Layar: %3$d Hz</string>
     <string name="hud_held">Dibatasi ke: %1$d FPS</string>
-    <string name="hud_held_auto">"\" (otomatis)\""</string>
+    <string name="hud_held_auto">" (otomatis)"</string>
     <string name="hud_gpu">GPU: %1$s ms</string>
     <string name="hud_scene">Adegan: %1$d%%</string>
     <string name="hud_limit">Batas: %1$s</string>

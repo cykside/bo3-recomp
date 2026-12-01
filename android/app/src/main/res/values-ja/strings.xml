@@ -718,7 +718,7 @@
     <string name="hud_close">[▲ 閉じる]</string>
     <string name="hud_console">[⚡ CMD]</string>
     <string name="hud_not_known">N/A</string>
-    <string name="hud_battery_charging">"\"（充電中、%1$d%%）\""</string>
+    <string name="hud_battery_charging">"（充電中、%1$d%%）"</string>
     <string name="hud_ram_value">%1$d MB（アプリ）/ %2$d MB（合計）</string>
     <string name="hud_section_fps">FPS / フレーム時間</string>
     <string name="hud_presented">表示済み: %1$s フレーム  ·  %2$s</string>
@@ -734,7 +734,7 @@
     <string name="hud_ram">アプリ / 端末 RAM: %1$s</string>
     <string name="hud_render">描画解像度: %1$d×%2$d  •  画面: %3$d Hz</string>
     <string name="hud_held">上限: %1$d FPS</string>
-    <string name="hud_held_auto">"\"（自動）\""</string>
+    <string name="hud_held_auto">"（自動）"</string>
     <string name="hud_gpu">GPU: %1$s ms</string>
     <string name="hud_scene">シーン: %1$d%%</string>
     <string name="hud_limit">制限要因: %1$s</string>
