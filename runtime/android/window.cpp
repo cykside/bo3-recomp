@@ -18,6 +18,7 @@
 #include "../log.h"
 #include "../gpu/vulkan/renderer.h"
 #include "../kernel/kernel.h"
+#include "../stutters.h"
 #include "../pause_gate.h"
 
 #include <android/native_window.h>
@@ -226,6 +227,8 @@ namespace android::detail
 
     void SetPaused(bool paused)
     {
+        // The stall watchdog must not read the pause as a hang.
+        stutters::Away(paused);
         if (paused) g_pause.Close();
         else g_pause.Open();
         if (paused && OnlineWithOthers())

@@ -16,6 +16,10 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   seconds (`kernel::OthersHeard`) is not held, so the others keep their
   match: it goes on at ten frames a second, unheard
   ([docs/multiplayer.md](docs/multiplayer.md#a-phone-that-goes-to-the-background)).
+  The `MW2_STUTTERS` stall watchdog leaves that time out, so a game left in
+  the background no longer logs a `STALL` and dumps every thread's stack;
+  its timing starts again when the app comes back
+  (`runtime/stall_watch.h`, `stall_watch_test`).
 - **The relay's live counts and Discord messages.** `--stats-port` answers
   `GET /stats` with, for each released game, the players connected, the
   sessions listed and the most at once today and yesterday, sampled every

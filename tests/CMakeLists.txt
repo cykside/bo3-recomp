@@ -352,6 +352,15 @@ target_link_libraries(pause-gate-test PRIVATE Threads::Threads)
 add_test(NAME pause-gate COMMAND pause-gate-test)
 set_tests_properties(pause-gate PROPERTIES TIMEOUT 60)
 
+# ---- a stall is not a pause --------------------------------------------------
+# The watchdog that dumps every thread when the title's frames stop
+# (runtime/stall_watch.h) leaves out the time the app's pause held the run, and
+# times again from the resume; a real stall after it still fires.
+add_executable(stall-watch-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/stall_watch_test.cpp")
+target_include_directories(stall-watch-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME stall-watch COMMAND stall-watch-test)
+
 # ---- progress read as unlocked, saved as earned -----------------------------
 # The rule of a value the menus read where it lives (runtime/unlock_raised.h):
 # raised between the title's reads and writes, the player's own to a script

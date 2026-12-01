@@ -70,6 +70,9 @@ namespace stutters
     void Displayed(uint64_t serial, uint32_t extraBlanks, double gapMs);
     // Somebody felt a hitch: Y on the pad, or F7.
     void Mark(const char* how);
+    // The app's pause closed (`paused`) or opened: the time it held the run
+    // is not a stall, and the stall's timing starts again at the resume.
+    void Away(bool paused);
     // The run is ending: a frame that never comes is no stall now.
     void Ending();
     void Report();
@@ -81,6 +84,7 @@ namespace stutters
     inline void Shown(uint64_t) {}
     inline void Displayed(uint64_t, uint32_t, double) {}
     inline void Mark(const char*) {}
+    inline void Away(bool) {}
     inline void Ending() {}
     inline void Report() {}
 #endif
