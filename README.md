@@ -1,7 +1,9 @@
 [![Latest release](https://img.shields.io/github/v/release/yassinsolim/bo3-recomp?label=release)](https://github.com/yassinsolim/bo3-recomp/releases/latest) [![Downloads](https://img.shields.io/github/downloads/yassinsolim/bo3-recomp/total?label=downloads)](https://github.com/yassinsolim/bo3-recomp/releases) [![Join our Discord](https://img.shields.io/badge/Discord-join%20our%20server-5865F2?logo=discord&logoColor=white)](https://yassin.app/discord) **Help, news and requests: [join our Discord](https://yassin.app/discord).**
 
 # BO3 Recompiled: Call of Duty: Black Ops III on Android
-<!-- CLIP SPOT: the cutscene clip goes here once the owner has approved it (a short looping clip of this app, no old clips). Delete this comment when it goes in. -->
+[![Black Ops III running natively on an AYN Thor: the start of a solo Shadows of Evil game](docs/media/bo3-cutscene.webp)](https://github.com/yassinsolim/bo3-recomp/releases/latest)
+
+*Recorded on an AYN Thor, played from the author's own disc: the start of a solo Zombies game on Shadows of Evil, 91 FPS on average (the app's own counter, top left).*
 
 A native Android port of *Call of Duty: Black Ops III*, recompiled from
 **your own Xbox 360 disc and title update**: the multiplayer and the zombies
