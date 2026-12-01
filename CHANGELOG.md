@@ -4,6 +4,17 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **A game without one of its files no longer starts itself for ever.** A
+  title that ends on an error, is started again and ends on the same error
+  within three minutes is said to have a dirty disc, with the last fastfile
+  it asked for and did not find, and is not started a third time
+  (`kernel/dirty_disc.cpp`, `OnSameErrorAgain`; `kernel_files_test`,
+  `DirtyDiscTest`). What a title's other threads leave as launch data after
+  it has started its other executable is not kept (`kernel/misc.cpp`).
+- **Windows: a run whose window thread does not come back from the graphics
+  driver still ends**, 15 seconds after the shutdown began (`main.cpp`);
+  `MW2_WINDOW_AT=<x>,<y>` places the window, and the stall report names the
+  swapchain's step.
 - **The performance readout shows no stray quotation marks.** In German,
   Spanish, Indonesian, Italian, Japanese, Korean, Polish, Portuguese
   (Brazil), Russian, Turkish and Chinese (simplified) the battery's charging

@@ -4,6 +4,7 @@
 // in the player's inventory.
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace awunlock
@@ -109,4 +110,5 @@ namespace awunlock
         sets = read;
         return true;
     }
+
 }

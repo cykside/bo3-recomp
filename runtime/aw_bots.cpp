@@ -80,6 +80,7 @@ namespace
     }
 }
 
+
 bool bots::ConsoleLine(const char* text)
 {
     while (*text == ' ' || *text == '\t') ++text;

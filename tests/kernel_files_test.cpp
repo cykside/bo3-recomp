@@ -737,6 +737,29 @@ int main()
             assert(!Disc()->CutOff("highmip\\tex.hi") && Disc()->Find("highmip\\tex.hi") != nullptr);
             assert(Open("D:\\absent.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
             assert(!dirtydisc::OnRestart(true));
+
+            // A title started after an error that ends on the same one soon
+            // would start itself for ever: a dirty disc, with the last
+            // fastfile that was nowhere. Another error, none, or the same
+            // one after minutes of play is not.
+            dirtydisc::Reset();
+            assert(Open("D:\\absent.ff") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+            assert(Open("D:\\absent.ffm") == X_STATUS_OBJECT_NAME_NOT_FOUND);
+            assert(!dirtydisc::OnSameErrorAgain("", "eMENU_CONTENT_NOT_AVAILABLE", 5));
+            assert(!dirtydisc::OnSameErrorAgain("eOTHER", "eMENU_CONTENT_NOT_AVAILABLE", 5));
+            assert(!dirtydisc::OnSameErrorAgain("", "", 5));
+            assert(!dirtydisc::OnSameErrorAgain("eMENU_CONTENT_NOT_AVAILABLE", "eMENU_CONTENT_NOT_AVAILABLE", 600));
+            assert(dirtydisc::OnSameErrorAgain("eMENU_CONTENT_NOT_AVAILABLE", "eMENU_CONTENT_NOT_AVAILABLE", 5));
+            assert(!dirtydisc::OnSameErrorAgain("eMENU_CONTENT_NOT_AVAILABLE", "eMENU_CONTENT_NOT_AVAILABLE", 5));   // said once
+            dirtydisc::Reset();
+            // The mark before the text comes and goes from one start to the next.
+            assert(dirtydisc::OnSameErrorAgain("eMENU_CONTENT_NOT_AVAILABLE", "MENU_CONTENT_NOT_AVAILABLE", 5));
+            dirtydisc::Reset();
+            assert(dirtydisc::OnSameErrorAgain("MENU_CONTENT_NOT_AVAILABLE", "eMENU_CONTENT_NOT_AVAILABLE", 5));
+            dirtydisc::Reset();
+            assert(!dirtydisc::OnSameErrorAgain("MENU_CONTENT_NOT_AVAILABLE", "eeMENU_CONTENT_NOT_AVAILABLE", 5));
+            assert(!dirtydisc::OnSameErrorAgain("e", "", 5));
+            dirtydisc::Reset();
         }
     }
 

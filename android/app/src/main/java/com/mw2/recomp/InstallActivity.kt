@@ -241,7 +241,7 @@ class InstallActivity : AppCompatActivity() {
 
     /** Whether [folder] is Advanced Warfare's install disc extracted: it has the folder the packages are in. */
     private fun isInstallDiscFolder(folder: File): Boolean =
-        Title.isAw && File(folder, "content/0000000000000000/41560914/00000002").isDirectory
+        Title.isAw && File(folder, "content/0000000000000000/${Dlc.consoleFolder}/00000002").isDirectory
 
     /**
      * Takes what the player chose, or the launcher found. A disc image is

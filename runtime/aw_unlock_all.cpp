@@ -102,6 +102,7 @@ namespace
     }
 }
 
+
 #if defined(T_Inventory_Received) && defined(T_Inventory_AddItem) && defined(T_StringTable_Find) \
     && defined(T_Inventory_Quantity) && defined(T_Lua_Inventory_ArmoryItems) && defined(T_Lua_Inventory_AllItems)
 #define AW_UNLOCK_INVENTORY 1

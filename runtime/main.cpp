@@ -69,6 +69,22 @@ void crash::RequestExit(const char* why)
 {
     static std::atomic<bool> asked{ false };
     if (asked.exchange(true)) return;
+#ifndef MW2_ANDROID
+    // The shutdown joins the window thread, and that thread can be inside the
+    // graphics driver for good: with other games' windows on the desktop,
+    // NVIDIA's (Vulkan 1.4.325) at times does not come back from
+    // vkCreateSwapchainKHR or from a present (stacks taken with lldb),
+    // and the run stayed past its deadline with a frozen window.
+    // The process ends all the same.
+    std::thread([] {
+        std::this_thread::sleep_for(std::chrono::seconds(15));
+        LOGE("exiting: the shutdown did not finish in 15 s (the window thread does not come back from the "
+             "graphics driver?); ending the process without it");
+        install::StartNextTitle();
+        std::fflush(nullptr);
+        _exit(3);
+    }).detach();
+#endif
     std::thread([why] {
         LOGI("--------------------------------------------------");
         LOGI("exiting: %s", why);

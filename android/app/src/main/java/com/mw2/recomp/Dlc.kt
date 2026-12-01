@@ -24,7 +24,7 @@ object Dlc {
     val consoleFolder: String = "%08X".format(Locale.US, Title.titleId)
 
     /** What the app installs itself, from Advanced Warfare's install disc: not a pack the player added. */
-    private val installDisc = if (Title.isAw) setOf("41560914051BF3C0", "4156091407406280") else emptySet()
+    private val installDisc = Title.installDiscPackages.toSet()
 
     /**
      * Whether this game is played as its title update makes it, once the

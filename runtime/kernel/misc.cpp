@@ -203,23 +203,52 @@ PPC_FUNC(__imp__XamLoaderGetLaunchData)
     std::memcpy(GuestPtr<uint8_t>(ctx.r3.u32), data.data(), std::min<size_t>(data.size(), ctx.r4.u32));
     ctx.r3.u64 = X_ERROR_SUCCESS;
 }
-namespace { std::atomic<bool> g_launchLeftError{ false }; }   // the launch data the title left holds a message
+namespace
+{
+    // MW3's fatal-error path (sub_8232E638) formats "e%s" with its message into
+    // the launch data and then relaunches default.xex, so a startup failure
+    // surfaces there as text: the printable head of it. The buffer opens with
+    // a small header (the message sits at +4), so it starts at the first
+    // printable byte within its head.
+    std::string LaunchText(const uint8_t* data, size_t size)
+    {
+        std::string text;
+        size_t at = 0;
+        while (at < 16 && at < size && !(data[at] >= 32 && data[at] < 127)) at++;
+        for (size_t i = at; i < size && i < at + 240 && data[i]; i++)
+            text += (data[i] >= 32 && data[i] < 127) ? char(data[i]) : '?';
+        return text;
+    }
+
+    std::string g_launchLeft;                                           // the message in the launch data the title left
+    // The title has called XamLoaderLaunchTitle: on the console it is gone.
+    // Here its other threads run on until the process ends, and what one of
+    // them leaves then is not what the next executable is to read (seen on
+    // a phone: the error's text was replaced before the app was handed it,
+    // and the next run did not know what it was started after).
+    std::atomic<bool> g_titleLeft{ false };
+    const auto g_runStart = std::chrono::steady_clock::now();
+    // The message this run was started with: read before the title leaves its own.
+    const std::string& StartedWith()
+    {
+        static const std::string text = LaunchText(install::LaunchData().data(), install::LaunchData().size());
+        return text;
+    }
+}
 // (data, size)
 PPC_FUNC(__imp__XamLoaderSetLaunchData)
 {
     const auto* data = GuestPtr<const uint8_t>(ctx.r3.u32);
+    if (g_titleLeft.load())
+    {
+        LOGW("XamLoaderSetLaunchData: %u bytes after the title left, not kept", ctx.r4.u32);
+        ctx.r3.u64 = X_ERROR_SUCCESS;
+        return;
+    }
+    StartedWith();
     install::LaunchData().assign(data, data + ctx.r4.u32);
-    // MW3's fatal-error path (sub_8232E638) formats "e%s" with its message into
-    // this buffer and then relaunches default.xex, so a startup failure surfaces
-    // here as text. Show the printable head of it.
-    // The buffer opens with a small header (the message sits at +4), so start at
-    // the first printable byte within its head.
-    std::string text;
-    uint32_t at = 0;
-    while (at < 16 && at < ctx.r4.u32 && !(data[at] >= 32 && data[at] < 127)) at++;
-    for (uint32_t i = at; i < ctx.r4.u32 && i < at + 240 && data[i]; i++)
-        text += (data[i] >= 32 && data[i] < 127) ? char(data[i]) : '?';
-    g_launchLeftError = !text.empty();
+    const std::string text = LaunchText(data, ctx.r4.u32);
+    g_launchLeft = text;
     if (!text.empty())
     {
         LOGW("XamLoaderSetLaunchData: %u bytes, text \"%s\"", ctx.r4.u32, text.c_str());
@@ -249,11 +278,18 @@ PPC_FUNC(__imp__XamLoaderLaunchTitle)
         if (const size_t slash = name.find_last_of("\\/:"); slash != std::string::npos) name.erase(0, slash + 1);
         for (char& c : name) c = char(std::tolower(uint8_t(c)));
         LOGI("XamLoaderLaunchTitle: %s (flags %X)", path, ctx.r4.u32);
+        // Only the first call is the title's leaving; a thread that comes
+        // here after it waits for the end as the first does.
+        if (g_titleLeft.exchange(true)) EndTitle("the title started its other executable");
         // An error the title ended on, after it was refused a file its disc
         // image was cut short of, is a dirty disc: said, and not started
         // again (the app would take it for the other executable and the next
         // run, the newest in the log, would not tell of it).
-        if (kernel::dirtydisc::OnRestart(g_launchLeftError)) EndTitle("the title left for the dashboard");
+        if (kernel::dirtydisc::OnRestart(!g_launchLeft.empty())) EndTitle("the title left for the dashboard");
+        // The error it was started with, again: it would start itself for
+        // ever (a multiplayer without one of its fastfiles).
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - g_runStart).count();
+        if (kernel::dirtydisc::OnSameErrorAgain(StartedWith(), g_launchLeft, seconds)) EndTitle("the title left for the dashboard");
         install::SetNextTitle(name);
         EndTitle("the title started its other executable");
     }
