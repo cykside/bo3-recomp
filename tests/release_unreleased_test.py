@@ -669,7 +669,7 @@ class LayTest(unittest.TestCase):
         self.addCleanup(released.stop)
         self.commit("the last game is released", {release.UNRELEASED: spec})
         self.commit("local notes", {
-            "notes.md": marked(b"how to run\n<!-- {begin} -->\nD:\\run\\ on this PC\n<!-- {end} -->\n"),
+            "notes.md": marked(b"how to run\n<!-- {begin} -->\nX:\\example\\run\\ on this PC\n<!-- {end} -->\n"),
             "run.sh": marked(b"start\nlocal=1  # {line}\n")})
         for laid in (self.sync(main), self.sync("")):
             tip = laid["tip"]
@@ -679,7 +679,7 @@ class LayTest(unittest.TestCase):
             # The released games' own lines and files are there, their marks gone.
             self.assertEqual(self.text(tip, "shared.c"), b"common();\nfirst_game();\nsecond_game();\n")
             self.assertLessEqual({"beta.txt", "alpha/a.txt"}, self.files(tip))
-            self.assertNotIn(b"D:", self.git("log", "-p", tip, cwd=self.mirror).encode())
+            self.assertNotIn(b"X:\\example", self.git("log", "-p", tip, cwd=self.mirror).encode())
         # The private tree as it is, checked by the rules of no game: both marks are found.
         raw = self.git("commit-tree", "private-android^{tree}", "-m", "as it is", cwd=self.mirror)
         rules = release.mirror_rules(release.unreleased(self.mirror, "private-android"), "mw3")
