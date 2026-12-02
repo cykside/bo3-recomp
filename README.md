@@ -37,7 +37,7 @@ Other games: [Modern Warfare 3](https://github.com/yassinsolim/mw3-recomp)
 | AYN Thor (120 Hz) | Snapdragon 8 Gen 2, Adreno 740 | 13 | **yes** | 103 to 118 |
 | Retroid Pocket Flip 2 (60 Hz) | Snapdragon 865, Adreno 650 | 13 | **yes** | 59 to 60 |
 | Any other Snapdragon | Adreno 6xx, 7xx, 8xx | 10 or later | no | none measured |
-| Skyth K56 (60 Hz) | Unisoc T620, Mali-G57 MC1 | 14 | **yes, broken picture** | 16 to 17 in a bots match, most of the map not drawn |
+| Skyth K56 (60 Hz) | Unisoc T620, Mali-G57 MC1 | 14 | **yes, playable but slow** | 16 in a bots match, the whole map drawn |
 | Other Mali, Xclipse, PowerVR | not measured with this game; Mali-G52, G72, G76 and older not supported | 10 or later | no | none measured |
 
 ## Quick start
@@ -138,9 +138,9 @@ and attach that file.
 - **An Android 10 or newer device with a Snapdragon 865 or better**, 8 GB of
   RAM recommended. Tested: AYN Thor (Snapdragon 8 Gen 2) and Retroid Pocket
   Flip 2 (Snapdragon 865). On the project's own Mali phone (a Skyth K56,
-  Mali-G57 MC1) it sets up and starts, but most of a multiplayer map is not
-  drawn and it runs at about 16 FPS (Known limits); Mali-G52, G72, G76 and
-  older are refused at start-up.
+  Mali-G57 MC1) it is playable but slow: a multiplayer match draws the whole
+  map at about 16 FPS (Known limits); Mali-G52, G72, G76 and older are
+  refused at start-up.
 - **Space:** the `.iso` stays where it is; the title update and packs take
   2 to 4 GB in the app, and the build needs about 1 GB free while it works.
 
@@ -169,7 +169,7 @@ More on the files and what the app checks: [docs/dlc.md](docs/dlc.md).
 | AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 120 Hz) | **yes, every release** | 103 to 118 FPS (Shadows of Evil 103.5, The Giant 114.1, multiplayer on Combine 118.3) |
 | Retroid Pocket Flip 2 (Snapdragon 865, Adreno 650, 60 Hz) | **yes, every release** | 59 to 60 FPS (Shadows of Evil 59.7, The Giant 59.4, multiplayer on Combine 60.3) |
 | Any other Snapdragon (Adreno 6xx, 7xx, 8xx) | no | Unknown. Tell us with a performance report |
-| Skyth K56 (Unisoc T620, Mali-G57 MC1, 60 Hz) | yes, 1 December 2026 | **Not playable.** Setup and the 36-minute build work; the menus run at 20 to 51 FPS, a bots match on Combine at 16.0 to 16.6 FPS (1% low 5 to 6.5) with most of the map not drawn |
+| Skyth K56 (Unisoc T620, Mali-G57 MC1, 60 Hz) | yes, 1 December 2026 | **Playable but slow.** Setup and the 36-minute build work; the menus run at 20 to 51 FPS, a bots match on Combine at 16.0 FPS (1% low 6.1) with the whole map drawn |
 | Other Mali, Xclipse, PowerVR | no | Not measured with this game |
 
 ## What works
@@ -213,23 +213,24 @@ This is a first release. What has **not** been shown:
   nothing to sell and says so. **LAN** or **Off** under NETWORK in
   Settings opens the game signed out. **Play Local** leads to **Find LAN
   Game**, which lists the lobbies on your own network.
-- **Mali: not playable on the one Mali tested.** On a Skyth K56 (Unisoc
-  T620, Mali-G57 MC1, Android 14, the phone's own driver r41p0) the
+- **Mali: playable but slow on the one Mali tested.** On a Skyth K56
+  (Unisoc T620, Mali-G57 MC1, Android 14, the phone's own driver r41p0) the
   release-signed v0.1.3 app sets up from the disc and title update, its
   driver self-test passes and the game builds on the phone in 35 min 50 s.
   The menus draw correctly (51 FPS on the title screen, 20 in the
-  multiplayer lobby, Automatic preset). In a Team Deathmatch on Combine
-  with bots **most of the map is not drawn**: the ground and most
-  buildings are missing, the sky and a flat water plane show through, and
-  some walls are dark and untextured; players, weapons and the HUD draw.
-  It stays that way with the pipeline cache warm, with the scene at its
-  full size (`MW2_SCENE_DYNAMIC=0`), and with the Mali-only pass and
-  shader paths turned off, so its cause is not known yet. The match runs
-  at 16.0 to 16.6 FPS (1% low 5.1 to 6.5), the graphics chip taking about
-  60 ms a frame with the scene already at 42% of its size. Shadows of
-  Evil and the Best looking preset were not measured on it.
-- **Only two devices play it.** Anything that is not a Snapdragon with an
-  Adreno GPU may not start at all, or may draw wrong as above.
+  multiplayer lobby, Automatic preset). Up to v0.1.3 most of a multiplayer
+  map was not drawn (the sky and a flat water plane showed through): the
+  phone's driver does not keep the depth and stencil tests across a change
+  of pipeline, and the world failed its stencil test. Since v0.1.4 the app
+  sets those tests again on a Mali, and on a Mali only, and the whole map
+  draws with the weapon in front of it. A Team Deathmatch on Combine with
+  bots then runs at 16.0 FPS (1% low 6.1), the graphics chip taking about
+  62 ms a frame with the scene already at 42% of its size; the same build
+  without the fix (`MW2_STATE_AFTER_BIND=0`) ran at 18.7 FPS (51 ms) with
+  the map missing. Shadows of Evil and the Best looking preset were not
+  measured on it.
+- **Only two devices play it at full speed.** Anything that is not a
+  Snapdragon with an Adreno GPU may not start at all, or may draw wrong.
 
 What has been checked and what is open, in detail:
 [docs/BO3-BRINGUP.md](docs/BO3-BRINGUP.md).

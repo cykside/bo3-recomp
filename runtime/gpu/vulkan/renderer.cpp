@@ -261,12 +261,12 @@ bool vk::renderer::Initialise()
             if (g.frameDrawn)
                 LOGI("renderer: the frame is drawn through the display's colour table into the image the window"
                      " is shown (%s)", drawn ? "MW2_FRAME_DRAWN" : "a Mali");
-            const char* const again = env::Text("MW2_STATE_AFTER_BIND");
-            g.stateAfterBind = again ? env::Flag("MW2_STATE_AFTER_BIND")
-                                     : vk::bind_state::SetAgain(properties.vendorID);
+            // A Mali's alone: the switch turns it off there and on nowhere (bind_state.h).
+            g.stateAfterBind = vk::bind_state::SetAgain(
+                properties.vendorID, env::Text("MW2_STATE_AFTER_BIND") && !env::Flag("MW2_STATE_AFTER_BIND"));
             if (g.stateAfterBind)
                 LOGI("renderer: a draw that binds another pipeline sets the depth and stencil tests, culling and the"
-                     " depth bias again (%s)", again ? "MW2_STATE_AFTER_BIND" : "a Mali");
+                     " depth bias again (a Mali; MW2_STATE_AFTER_BIND=0 leaves them)");
         }
         if (g.msaa)
             LOGI("renderer: multisampling on: the device draws at%s%s%s%s, the title's 2x and 4x"

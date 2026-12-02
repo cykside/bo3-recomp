@@ -16,18 +16,20 @@
 // bind, and with the depth and stencil tests alone (test enables, compare
 // operations, stencil operations) sent again after every bind. The stencil
 // reference and masks alone after every bind, or all of it at the start of
-// every rendering instance instead, left it broken. Unset, the rule is a
-// Mali's (MW2_STATE_AFTER_BIND=0|1 for any chip); everywhere else the
-// commands are what they were.
+// every rendering instance instead, left it broken. The rule is a Mali's
+// alone: MW2_STATE_AFTER_BIND=0 turns it off there, and nothing turns it on
+// elsewhere, so an Adreno's commands (Qualcomm's driver or Turnip, both
+// vendor 0x5143) and every other chip's are what they were.
 #include <cstdint>
 
 namespace vk::bind_state
 {
     constexpr uint32_t kArm = 0x13B5;
 
-    // Whether a draw that binds a pipeline sets the state again, on a device
-    // of `vendorID` the switch says nothing about.
-    constexpr bool SetAgain(uint32_t vendorID) { return vendorID == kArm; }
+    // Whether a draw that binds a pipeline sets the state again: on a device
+    // of Arm's (a Mali) unless `switchedOff` (MW2_STATE_AFTER_BIND=0), and
+    // never on any other, whatever the switch says.
+    constexpr bool SetAgain(uint32_t vendorID, bool switchedOff) { return vendorID == kArm && !switchedOff; }
 
     // Whether `pipeline` has to be bound for the next draw. Where it does and
     // `setAgain`, what that draw sets again is forgotten: the depth and

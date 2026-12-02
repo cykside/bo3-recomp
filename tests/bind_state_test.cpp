@@ -93,10 +93,15 @@ int main()
 {
     using namespace vk::bind_state;
 
-    // Which devices set the state again unless the switch says.
-    Check(SetAgain(0x13B5), "a Mali (Arm) sets it again");
+    // A Mali alone sets the state again, unless MW2_STATE_AFTER_BIND=0; no
+    // switch turns it on elsewhere: an Adreno (Qualcomm's driver and Turnip
+    // both report 0x5143) and every other vendor keep the commands as they were.
+    Check(SetAgain(0x13B5, false), "a Mali (Arm) sets it again");
+    Check(!SetAgain(0x13B5, true), "a Mali with MW2_STATE_AFTER_BIND=0 leaves the commands as they were");
     for (const uint32_t other : { 0x5143u, 0x10DEu, 0x1002u, 0x8086u, 0x1010u, 0x144Du, 0x106Bu, 0x10005u })
-        Check(!SetAgain(other), "vendor " + std::to_string(other) + " leaves the commands as they were");
+        for (const bool switchedOff : { false, true })
+            Check(!SetAgain(other, switchedOff), "vendor " + std::to_string(other) +
+                  (switchedOff ? " with" : " without") + " the switch leaves the commands as they were");
 
     // The same pipeline again is no bind, and forgets nothing on any device.
     for (const bool setAgain : { false, true })

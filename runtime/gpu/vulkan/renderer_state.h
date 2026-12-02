@@ -353,7 +353,7 @@ namespace vk::renderer::detail
         // A draw that binds another pipeline sets the depth and stencil
         // tests, the stencil reference and masks, culling and the depth bias
         // again (bind_state.h): a Mali-G57's driver did not keep them across
-        // a bind. A Mali's default, MW2_STATE_AFTER_BIND=0|1 for any chip.
+        // a bind. A Mali's alone; MW2_STATE_AFTER_BIND=0 turns it off there.
         bool stateAfterBind = false;
         // The stages a barrier names for what shaders sample (ReadStages):
         // the vertex and the fragment stages, or on a Mali
