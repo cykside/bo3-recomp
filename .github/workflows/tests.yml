@@ -71,3 +71,6 @@ jobs:
 
       - name: Test that a game that is not released stays out of the mirrors
         run: python3 -B tests/release_unreleased_test.py
+
+      - name: Test that the README clips are whole frames within their size
+        run: python3 -B tests/readme_clips_test.py
