@@ -101,6 +101,19 @@ dynamic state that differs from what the command buffer has bound, and the
 draw, whose entries in a draw table name its record. Draws that cannot be made
 are counted by reason (`Skip`).
 
+Vulkan keeps that dynamic state across a bind of a pipeline that declares it
+dynamic, as every pipeline here does; the driver of a Skyth K56 (Mali-G57 MC1,
+r41p0) does not keep all of it. On a Mali the draw that binds another pipeline
+sets the depth and stencil tests, the stencil reference and masks, culling and
+the depth bias again (`bind_state.h`, `MW2_STATE_AFTER_BIND`). Without it Black
+Ops III's world, which the title draws where the weapon's stencil bit is clear,
+failed the stencil test everywhere on the K56: the sky, the far mountain and a
+flat water plane behind the weapon. The map came back, the weapon in front of
+it, with the state sent again at every draw or after every bind, and with the
+depth and stencil tests alone sent again after every bind; the stencil
+reference and masks alone after every bind, or all of it at the start of every
+rendering instance, left it broken.
+
 Primitives 1-6 map to Vulkan's point, line and triangle topologies, and 12 (line
 loop) to a line strip. 8 (rectangle list) becomes triangles `a b c a c d`, with
 a fourth vertex `v0 + v2 - v1` appended per rectangle, computed per dword as a

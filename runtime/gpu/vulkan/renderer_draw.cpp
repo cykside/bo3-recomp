@@ -1,6 +1,7 @@
 // A draw: the render target and pass it goes into, its constants and
 // textures, the fixed-function state, and the command itself.
 #include "renderer_state.h"
+#include "bind_state.h"
 #include "../../diagnostics.h"
 #include "texture_cache.h"
 #include "../texture.h"
@@ -1376,11 +1377,11 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             std::chrono::steady_clock::now() - stateFrom).count());
 
     Stopwatch record(g.recordNanoseconds);
-    if (bound.pipeline != built)
+    // On a Mali the draw that binds it sets the tests again (bind_state.h).
+    if (vk::bind_state::Bind(bound, built, g.stateAfterBind))
     {
         op.set |= DrawOp::kPipeline;
         op.pipeline = built;
-        bound.pipeline = built;
     }
 
     // The title's pixels up to here, the images' from here: the part of the
