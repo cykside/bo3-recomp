@@ -32,6 +32,7 @@ void vk::renderer::PipelineWork(uint32_t& asked, uint32_t& built, uint64_t& long
 
 #include "renderer_state.h"
 #include "shader_build.h"
+#include "bind_state.h"
 #include "shader_marker.h"
 #include "display_table.h"
 #include "gpu_time.h"
@@ -260,6 +261,12 @@ bool vk::renderer::Initialise()
             if (g.frameDrawn)
                 LOGI("renderer: the frame is drawn through the display's colour table into the image the window"
                      " is shown (%s)", drawn ? "MW2_FRAME_DRAWN" : "a Mali");
+            // A Mali's alone: the switch turns it off there and on nowhere (bind_state.h).
+            g.stateAfterBind = vk::bind_state::SetAgain(
+                properties.vendorID, env::Text("MW2_STATE_AFTER_BIND") && !env::Flag("MW2_STATE_AFTER_BIND"));
+            if (g.stateAfterBind)
+                LOGI("renderer: a draw that binds another pipeline sets the depth and stencil tests, culling and the"
+                     " depth bias again (a Mali; MW2_STATE_AFTER_BIND=0 leaves them)");
         }
         if (g.msaa)
             LOGI("renderer: multisampling on: the device draws at%s%s%s%s, the title's 2x and 4x"

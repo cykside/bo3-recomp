@@ -142,6 +142,17 @@ elseif(Vulkan_INCLUDE_DIR)
 endif()
 add_test(NAME host-read COMMAND host-read-test)
 
+# ---- what a draw that binds a pipeline sets again ---------------------------
+# The dynamic state the renderer does not send twice, and what of it a draw
+# that binds another pipeline sends again (runtime/gpu/vulkan/bind_state.h): on
+# a Mali the tests, the stencil, culling and the depth bias, which the K56's
+# driver did not keep across a bind (Black Ops III's world failed its stencil
+# test); elsewhere the commands as before.
+add_executable(bind-state-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/bind_state_test.cpp")
+target_include_directories(bind-state-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME bind-state COMMAND bind-state-test)
+
 # ---- what the driver self-test asks of a driver -----------------------------
 # Its pixel shaders (runtime/gpu/vulkan/selftest.cpp): each the texture
 # indexing of one form the renderer's own take, nothing more.

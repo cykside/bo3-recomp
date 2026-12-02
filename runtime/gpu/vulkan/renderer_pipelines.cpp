@@ -246,7 +246,11 @@ namespace vk::renderer::detail
         tests.depthCompare = CompareOp(depthControl.ZFunc());
         // The reference and the masks are set on their own. Back faces share
         // the front's operations unless the title gives them their own.
-        tests.stencilTest = depthControl.StencilEnable();
+        // MW2_NO_STENCIL_TEST=1 takes the stencil test out of every draw, as
+        // MW2_NO_DEPTH_TEST takes the depth test: for telling whether what is
+        // missing was drawn and failed it. Diagnostics only.
+        static const bool noStencil = diag::Flag("MW2_NO_STENCIL_TEST");
+        tests.stencilTest = depthControl.StencilEnable() && !noStencil;
         tests.front = { StencilOp(depthControl.StencilFail()), StencilOp(depthControl.StencilZPass()),
                         StencilOp(depthControl.StencilZFail()), CompareOp(depthControl.StencilFunc()),
                         0, 0, 0 };

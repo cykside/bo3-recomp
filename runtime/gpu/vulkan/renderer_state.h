@@ -350,6 +350,11 @@ namespace vk::renderer::detail
         // (vk::display::Draw), not a copy and a compute pass over it: a
         // Mali's default, MW2_FRAME_DRAWN=0|1 for any chip.
         bool frameDrawn = false;
+        // A draw that binds another pipeline sets the depth and stencil
+        // tests, the stencil reference and masks, culling and the depth bias
+        // again (bind_state.h): a Mali-G57's driver did not keep them across
+        // a bind. A Mali's alone; MW2_STATE_AFTER_BIND=0 turns it off there.
+        bool stateAfterBind = false;
         // The stages a barrier names for what shaders sample (ReadStages):
         // the vertex and the fragment stages, or on a Mali
         // (MW2_FRAGMENT_READS=0|1 for any chip) the fragment stage alone
