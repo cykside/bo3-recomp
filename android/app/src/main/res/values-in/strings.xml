@@ -772,4 +772,13 @@
     <string name="driver_rescue_keep">Tetap pakai milikku</string>
     <string name="status_disc_not_set">%1$s dimainkan dari file .iso-nya, dan belum ada yang diatur: folder game hanya berisi file executable, dan file .iso tidak ditemukan di tempat semula maupun di Download. Pilih lagi; simpanan game kamu tetap aman.</string>
     <string name="choose_disc_image">Pilih file .iso</string>
+    <string name="game_bo3">Black Ops III</string>
+    <string name="setup_update_heading">Tambahkan title update Anda</string>
+    <string name="setup_update_name">Title update 5</string>
+    <string name="setup_update_files">Pilih file</string>
+    <string name="setup_update_folder">PILIH FOLDER 4156091D</string>
+    <string name="setup_update_copying">Menyalin file Anda: %1$d%%</string>
+    <string name="setup_update_missing">Masih dibutuhkan: %1$s.</string>
+    <string name="status_setup_update">Disk Anda sudah disiapkan. Selanjutnya: tambahkan title update dan Compatibility Pack Anda.</string>
+    <string name="setup_update_sentence">Disk saja tidak punya peta: game ini juga butuh title update 5 dan Compatibility Pack 1 dan 2 dari Xbox 360 milik Anda sendiri, yang gratis.\n\nTitle update 5 ada di hard drive konsol di Content\\0000000000000000\\4156091D\\000B0000: sambungkan drive ke PC, buka dengan alat FATX (FATXplorer, Xplorer360) dan salin folder 4156091D ke perangkat ini.\n\nCompatibility Pack 1 dan 2 ada di folder yang sama, di 4156091D\\00000002 di samping pack peta Anda (konsol mengunduhnya bersama pembaruan; Pengaturan, Penyimpanan di konsol juga bisa menyalinnya ke drive USB).\n\nLalu pilih folder 4156091D di sini. File hanya dibaca.</string>
 </resources>

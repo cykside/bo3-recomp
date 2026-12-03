@@ -24,4 +24,13 @@
     <string name="dlc_nothing_found_update">Tidak ada satu pun file tersebut yang merupakan paket Black Ops III. Paket berupa file tanpa ekstensi, dengan nama dari huruf dan angka, di Content\\0000000000000000\\4156091D di hard disk konsol.</string>
     <string name="disclaimer">TIDAK RESMI. TIDAK BERAFILIASI DENGAN ACTIVISION, TREYARCH, ATAU MICROSOFT.</string>
     <string name="network_mode_hint">Online dan LAN sama-sama menampilkan game pemain lain di menu Find LAN Game game: host game di sana, atau bergabung dari daftarnya. Berlaku saat game dijalankan berikutnya.</string>
+    <string name="multiplayer_detail">Zombies: Shadows of Evil, dan map dari map pack milik Anda sendiri (The Giant, Awakening).</string>
+    <string name="setup_build_running">Mem-build %1$s dari disc Anda dan title update 5: multiplayer dan zombies.</string>
+    <string name="setup_build_sentence_update">Pembaruan aplikasi ini membutuhkan %1$s dibangun ulang dari disc dan title update 5 Anda. Prosesnya butuh beberapa menit. Simpanan dan pengaturan Anda tetap ada.</string>
+    <string name="setup_button_start_hint">4 langkah. Anda perlu file .iso dan title update Anda.</string>
+    <string name="setup_disc_incomplete">Ini adalah %1$s, tetapi sebagian disc tidak ada di dalamnya (zombies). Pilih file .iso lengkap dari disc Anda.</string>
+    <string name="setup_dlc_heading">Opsional: tambahkan map pack Anda</string>
+    <string name="setup_dlc_sentence">Anda punya map pack untuk game ini (The Giant, Awakening)? Map pack ada di hard disk konsol di Content\\0000000000000000\\%1$s\\00000002, di samping Compatibility Pack: yang ada di folder yang Anda pilih sudah ditambahkan. Tambahkan yang lain sekarang, atau nanti lewat Tambah DLC di layar utama.</string>
+    <string name="setup_done_sentence">Multiplayer dan zombies sudah terpasang. Simpan file .iso Anda di tempatnya: game dimainkan dari sana.\n\nAnda bisa sekarang menghapus \"CoD recompilation build tools\" di Pengaturan Android untuk menghemat ruang. Alat ini dipakai bersama oleh semua port: tunggu sampai tidak ada yang sedang mem-build. Jika suatu pembaruan membutuhkan rebuild, aplikasi akan mengunduh alatnya lagi dan Android meminta Anda memasangnya. Simpan aplikasi game dan kode game.</string>
+    <string name="status_ready">Siap - multiplayer dan zombies terpasang</string>
 </resources>
