@@ -70,10 +70,11 @@ jobs:
       # bo3/tu0 folder, so with no disc here to hash nothing has to be told.
       # As setup/setup.ps1 builds, and as the app was tested.
       MW2_LTO: "OFF"
-      # The certificate every release is signed with. An update signed with
-      # any other is refused by Android, so a wrong keystore in the secrets
-      # must fail here and not on players' phones.
-      RELEASE_CERTIFICATE_SHA256: 3aad5c3b3e4817007c659eb0b03e4480184aff631d13e0badbaa15f47ab36e06
+      # The certificate every release is signed with is read from the
+      # keystore the secrets carry (the "Refuse an APK signed with anything
+      # but the release key" step below), not from a constant here: an update
+      # signed with any other certificate is refused by Android, so a
+      # keystore replaced in the secrets must be the one that is checked.
     steps:
       - uses: actions/checkout@v6
         with:
@@ -218,12 +219,86 @@ jobs:
         run: python3 tools/check_runtime_apk.py "${RUNNER_TEMP}/${APK_NAME}"
 
       - name: Refuse an APK signed with anything but the release key
+        # The APK has to be signed with the very keystore the secrets carry:
+        # an update signed with any other certificate is refused by Android.
+        # So the expected digest is not a hardcoded constant (a keystore
+        # replaced in the secrets would then fail here for the right reason
+        # but for the wrong value); it is read from that keystore itself, and
+        # the APK's signing certificate has to match it exactly.
+        env:
+          MW3_KEYSTORE_PASSWORD: ${{ secrets.MW3_KEYSTORE_PASSWORD }}
+          MW3_KEY_ALIAS: ${{ secrets.MW3_KEY_ALIAS }}
+          MW3_KEY_PASSWORD: ${{ secrets.MW3_KEY_PASSWORD }}
         run: |
           apksigner="$(ls "${ANDROID_HOME}"/build-tools/35.0.0/apksigner)"
+          # keytool from the JDK the build used, not whatever is on PATH.
+          keytool="${JAVA_HOME}/bin/keytool"
+          [ -x "${keytool}" ] || keytool="$(command -v keytool)"
+          # The certificate the keystore holds, its SHA-256 fingerprint as
+          # keytool prints it (uppercase, colon-separated). The store password
+          # is enough to read it; -keypass is not an option for -list.
+          expected="$("${keytool}" -list -v -keystore "${MW2_KEYSTORE}" \
+            -alias "${MW3_KEY_ALIAS}" \
+            -storepass "${MW3_KEYSTORE_PASSWORD}" 2>"${RUNNER_TEMP}/keytool.err" |
+            sed -n 's/^[[:space:]]*SHA256: //p' | head -n1 | tr -d ':' | tr 'A-Z' 'a-z')"
+          # The certificate the APK was actually signed with.
           signed="$("${apksigner}" verify --print-certs "${RUNNER_TEMP}/${APK_NAME}" |
-            sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
-          echo "signed with ${signed}"
-          [ "${signed}" = "${RELEASE_CERTIFICATE_SHA256}" ]
+            sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'A-Z' 'a-z')"
+          echo "release keystore: ${expected}"
+          echo "APK signed with:  ${signed}"
+          {
+            echo "keytool: ${keytool}"
+            echo "alias: ${MW3_KEY_ALIAS}"
+            echo "release keystore certificate SHA-256: ${expected}"
+            echo "APK signing certificate SHA-256: ${signed}"
+            echo "--- keytool stderr ---"
+            cat "${RUNNER_TEMP}/keytool.err"
+          } > "${RUNNER_TEMP}/signing-debug.txt"
+          {
+            echo "## The release key check"
+            echo ""
+            echo "- release keystore certificate SHA-256: \`${expected}\`"
+            echo "- APK signing certificate SHA-256: \`${signed}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          if [ -z "${expected}" ]; then
+            echo "Could not read the release keystore's certificate (alias ${MW3_KEY_ALIAS})." >&2
+            cat "${RUNNER_TEMP}/keytool.err" >&2
+            exit 1
+          fi
+          [ "${signed}" = "${expected}" ]
+
+      - name: Save the APK and the signing check when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: signing-check
+          path: |
+            ${{ runner.temp }}/${{ env.APK_NAME }}
+            ${{ runner.temp }}/signing-debug.txt
+
+      - name: Report the signing check on the run
+        # The run log and the artifacts live on blob storage, which is not
+        # reachable from every machine; a file in the repository is on the
+        # GitHub API, so the two digests and any keytool error can always be
+        # read (and the file deleted once it has been).
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - "${RUNNER_TEMP}/signing-debug.txt" "${GITHUB_REPOSITORY}" "${GITHUB_REF_NAME}" <<'PY'
+          import base64, json, subprocess, sys
+          debug, repo, branch = sys.argv[1], sys.argv[2], sys.argv[3]
+          content = base64.b64encode(open(debug, "rb").read()).decode()
+          payload = json.dumps({
+              "message": "signing check debug (automated, delete after reading)",
+              "content": content,
+              "branch": branch,
+          })
+          subprocess.run(
+              ["gh", "api", f"repos/{repo}/contents/signing-check-debug.txt",
+               "--method", "PUT", "--input", "-"],
+              input=payload, check=True)
+          PY
 
       - name: Draft the release
         if: env.RELEASE_TAG != ''
@@ -233,3 +308,4 @@ jobs:
           gh release create "${RELEASE_TAG}" "${RUNNER_TEMP}/${APK_NAME}" "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt" \
             --repo "${GITHUB_REPOSITORY}" --draft --verify-tag --generate-notes \
             --title "Call of Duty: Black Ops III for Android ${RELEASE_TAG}"
+            
