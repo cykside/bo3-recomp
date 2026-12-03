@@ -70,6 +70,26 @@ def shift(shape, dx, dy):
     return [[(x + dx, y + dy) for x, y in poly] for poly in shape]
 
 
+def hexagon(r, cx=C, cy=C, reverse=False):
+    """A pointy-top hexagon, its first vertex at the top (90 degrees)."""
+    pts = [(cx + r * math.cos(math.radians(a)), cy - r * math.sin(math.radians(a)))
+           for a in (90, 150, 210, 270, 330, 30)]
+    return pts[::-1] if reverse else pts
+
+
+def plus(cx, cy, arm, width):
+    """A crosshair's plus: a horizontal and a vertical bar joined at the centre."""
+    a, w, hw = arm, width, width / 2
+    return [(cx - hw, cy - a), (cx + hw, cy - a), (cx + hw, cy - hw), (cx + a, cy - hw),
+            (cx + a, cy + hw), (cx + hw, cy + hw), (cx + hw, cy + a), (cx - hw, cy + a),
+            (cx - hw, cy + hw), (cx - a, cy + hw), (cx - a, cy - hw), (cx - hw, cy - hw)]
+
+
+def diamond(r, cx=C, cy=C):
+    """A rhombus on its point, for the crosshair's bullseye."""
+    return [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)]
+
+
 # ---- the name ---------------------------------------------------------------
 
 _glyphs = None
@@ -169,6 +189,7 @@ def radial(cx, cy, r, *stops):
 # ---- the emblem -------------------------------------------------------------
 
 RING_R, RING_W = 27.0, 3.2
+HEX_R, HEX_W = 26.0, 3.4          # BO3's new emblem: a hexagonal shield ring
 PLATE = (23.0, 43.5, 85.0, 64.5)            # the name's plate across the ring
 
 
@@ -228,6 +249,30 @@ def emblem(key, label, accent, ring, kind, about, cap=15.0):
     }
 
 
+def hex_emblem(key, label, accent, about):
+    """BO3's new emblem: a hexagonal shield ring, a crosshair and a diamond
+    bullseye, all in the game's colour on the same gunmetal. A bold, flat
+    tactical mark with no plate and no name, drawn for the safe circle."""
+    ring = [hexagon(HEX_R), hexagon(HEX_R - HEX_W, reverse=True)]
+    cross = [plus(C, C, 12.5, 3.2)]
+    bull = [diamond(10.0)]
+    # The ring and the diamond are lit from above, as the family's emblem is.
+    shine = linear(C - HEX_R, C + HEX_R, (0, "#66FFFFFF"), (0.5, "#00FFFFFF"), (1, "#73000000"))
+    bull_shine = linear(C - 10.0, C + 10.0, (0, "#FFFFFF"), (1, mix("#FFFFFF", accent, 0.32)))
+    return {
+        "key": key, "label": label, "accent": accent, "about": about, "lettering": False,
+        "background": [(radial(38, 34, 90, (0, mix(GUNMETAL[0], accent, 0.18)),
+                               (1, mix(GUNMETAL[1], accent, 0.05))), [rect(0, 0, 108, 108)])],
+        "foreground": [
+            (accent, ring),
+            (shine, ring),
+            (accent, cross),
+            (bull_shine, bull),
+        ],
+        "monochrome": [("#FFFFFFFF", ring + cross + bull)],
+    }
+
+
 def game(key, label, accent, kind, about, ring=None):
     return emblem(key, label, accent, ring or accent, kind, about)
 
@@ -243,7 +288,7 @@ ICONS = [
     ("waw", game("waw", "WaW", "#A3BE4C", "chevrons", "WaW: olive, two chevrons")),
     ("bo1", game("bo1", "BO1", "#E5463B", "chevron-down", "BO1: red, a chevron pointing down")),
     ("ghosts", game("ghosts", "GH", "#9FB2C4", "chevrons", "Ghosts: slate, two chevrons")),
-    ("bo3", game("bo3", "BO3", "#FF4FB4", "diamond", "BO3: magenta, a diamond")),
+    ("bo3", hex_emblem("bo3", "BO3", "#FF4FB4", "BO3: magenta, a hexagonal shield with a diamond crosshair")),
 ]
 
 
@@ -305,9 +350,12 @@ def write_drawables():
         files = {
             "ic_launcher_background.xml": vector(f"{icon['label']}'s background: gunmetal in its colour, lit from "
                                                  "the upper left.", icon["background"]),
-            "ic_launcher_foreground.xml": vector(f"The project's emblem for {icon['about']} and the name on a plate "
-                                                 "across the ring (Oxanium, SIL OFL 1.1). Everything inside the "
-                                                 "66 dp safe circle.", icon["foreground"]),
+            "ic_launcher_foreground.xml": vector(
+                ("The project's emblem for " + icon["about"] + " and the name on a plate across the ring "
+                 "(Oxanium, SIL OFL 1.1). Everything inside the 66 dp safe circle.")
+                if icon.get("lettering", True)
+                else ("The project's emblem for " + icon["about"] + ". Everything inside the 66 dp safe circle."),
+                icon["foreground"]),
             "ic_launcher_monochrome.xml": vector(f"{icon['label']}'s emblem in one colour, for Android 13's themed "
                                                  "icons.", icon["monochrome"]),
         }

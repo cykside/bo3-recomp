@@ -708,8 +708,6 @@
     <string name="share_log_copy">ログの末尾をコピー（チャット用）</string>
     <string name="share_log_copied">コピーしました。</string>
     <string name="entry_report">問題を報告</string>
-    <string name="entry_discord">DISCORDに参加</string>
-    <string name="discord_detail">Discordサーバーを開きます：ヘルプ、ニュース、リクエスト。バグは「問題を報告」からログを添付して報告してください。</string>
     <string name="about_title">このアプリについて</string>
     <string name="star_ask">問題なく動いたら、GitHubでスターを付けてもらえると、ほかの人が見つけやすくなります。</string>
     <string name="about_open_github">GITHUBで開く</string>

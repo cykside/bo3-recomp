@@ -710,8 +710,6 @@
     <string name="share_log_copy">Copia la fine del log (per una chat)</string>
     <string name="share_log_copied">Copiato.</string>
     <string name="entry_report">SEGNALA UN PROBLEMA</string>
-    <string name="entry_discord">ENTRA NEL NOSTRO DISCORD</string>
-    <string name="discord_detail">Apre il nostro server Discord: aiuto, novità e richieste. Per un bug, usa Segnala un problema e allega il tuo log.</string>
     <string name="about_title">Informazioni</string>
     <string name="star_ask">Se per te funziona bene, una stella su GitHub aiuta gli altri a trovarlo.</string>
     <string name="about_open_github">APRI SU GITHUB</string>

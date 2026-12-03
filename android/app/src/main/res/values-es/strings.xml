@@ -710,8 +710,6 @@
     <string name="share_log_copy">Copiar el final del registro (para un chat)</string>
     <string name="share_log_copied">Copiado.</string>
     <string name="entry_report">INFORMAR DE UN PROBLEMA</string>
-    <string name="entry_discord">ÚNETE A NUESTRO DISCORD</string>
-    <string name="discord_detail">Abre nuestro servidor de Discord: ayuda, novedades y peticiones. Para un fallo, usa Informar de un problema y adjunta tu registro.</string>
     <string name="about_title">Acerca de</string>
     <string name="star_ask">Si te funciona bien, una estrella en GitHub ayuda a otras personas a encontrarlo.</string>
     <string name="about_open_github">ABRIR EN GITHUB</string>

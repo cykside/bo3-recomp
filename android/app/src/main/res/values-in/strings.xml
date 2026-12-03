@@ -710,8 +710,6 @@
     <string name="share_log_copy">Salin bagian akhir log (untuk chat)</string>
     <string name="share_log_copied">Disalin.</string>
     <string name="entry_report">LAPORKAN MASALAH</string>
-    <string name="entry_discord">GABUNG KE DISCORD KAMI</string>
-    <string name="discord_detail">Membuka server Discord kami: bantuan, berita, dan permintaan. Untuk bug, gunakan Laporkan masalah dan lampirkan log Anda.</string>
     <string name="about_title">Tentang</string>
     <string name="star_ask">Jika berjalan lancar bagi Anda, bintang di GitHub membantu orang lain menemukannya.</string>
     <string name="about_open_github">BUKA DI GITHUB</string>

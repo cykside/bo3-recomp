@@ -709,8 +709,6 @@
     <string name="share_log_copy">Günlüğün sonunu kopyala (sohbet için)</string>
     <string name="share_log_copied">Kopyalandı.</string>
     <string name="entry_report">SORUN BİLDİR</string>
-    <string name="entry_discord">DISCORD SUNUCUMUZA KATIL</string>
-    <string name="discord_detail">Discord sunucumuzu açar: yardım, haberler ve istekler. Hata için Sorun bildir\'i kullan ve günlüğünü ekle.</string>
     <string name="about_title">Hakkında</string>
     <string name="star_ask">Sizde iyi çalışıyorsa, GitHub\'da verilecek bir yıldız başkalarının bulmasına yardımcı olur.</string>
     <string name="about_open_github">GITHUB\'DA AÇ</string>

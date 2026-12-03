@@ -708,8 +708,6 @@
     <string name="share_log_copy">复制日志末尾（用于聊天）</string>
     <string name="share_log_copied">已复制。</string>
     <string name="entry_report">报告问题</string>
-    <string name="entry_discord">加入我们的 DISCORD</string>
-    <string name="discord_detail">打开我们的 Discord 服务器：获取帮助、新闻及提出需求。如遇 bug，请使用“报告问题”并附上日志。</string>
     <string name="about_title">关于</string>
     <string name="star_ask">如果它在你的设备上运行良好，在 GitHub 上点一个星标能帮助更多人找到它。</string>
     <string name="about_open_github">在 GITHUB 打开</string>

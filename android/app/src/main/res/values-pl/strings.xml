@@ -711,8 +711,6 @@
     <string name="share_log_copy">Kopiuj koniec logu (na czat)</string>
     <string name="share_log_copied">Skopiowano.</string>
     <string name="entry_report">ZGŁOŚ PROBLEM</string>
-    <string name="entry_discord">DOŁĄCZ DO NASZEGO DISCORDA</string>
-    <string name="discord_detail">Otwiera nasz serwer Discord: pomoc, nowości i prośby. Błędy zgłaszaj przez Zgłoś problem, dołączając log.</string>
     <string name="about_title">O aplikacji</string>
     <string name="star_ask">Jeśli działa u Ciebie dobrze, gwiazdka na GitHubie pomaga innym to znaleźć.</string>
     <string name="about_open_github">OTWÓRZ NA GITHUBIE</string>

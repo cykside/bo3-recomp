@@ -710,8 +710,6 @@
     <string name="share_log_copy">Copier la fin du journal (pour un chat)</string>
     <string name="share_log_copied">Copié.</string>
     <string name="entry_report">SIGNALER UN PROBLÈME</string>
-    <string name="entry_discord">REJOIGNEZ NOTRE DISCORD</string>
-    <string name="discord_detail">Ouvre notre serveur Discord : aide, actus et demandes. Pour un bug, utilisez Signaler un problème et joignez votre journal.</string>
     <string name="about_title">À propos</string>
     <string name="star_ask">Si ça tourne bien chez vous, une étoile sur GitHub aide d\'autres joueurs à le trouver.</string>
     <string name="about_open_github">OUVRIR SUR GITHUB</string>

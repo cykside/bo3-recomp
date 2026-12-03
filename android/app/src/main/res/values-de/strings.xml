@@ -709,8 +709,6 @@
     <string name="share_log_copy">Ende des Logs kopieren (für einen Chat)</string>
     <string name="share_log_copied">Kopiert.</string>
     <string name="entry_report">PROBLEM MELDEN</string>
-    <string name="entry_discord">TRITT UNSEREM DISCORD BEI</string>
-    <string name="discord_detail">Öffnet unseren Discord-Server: Hilfe, News und Wünsche. Für einen Fehler nutze Problem melden und hänge dein Log an.</string>
     <string name="about_title">Über die App</string>
     <string name="star_ask">Wenn es bei dir gut läuft, hilft ein Stern auf GitHub anderen, es zu finden.</string>
     <string name="about_open_github">AUF GITHUB ÖFFNEN</string>
