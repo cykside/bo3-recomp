@@ -708,14 +708,9 @@
     <string name="share_log_file">Log-Datei teilen</string>
     <string name="share_log_copy">Ende des Logs kopieren (für einen Chat)</string>
     <string name="share_log_copied">Kopiert.</string>
-    <string name="entry_report">PROBLEM MELDEN</string>
     <string name="about_title">Über die App</string>
     <string name="star_ask">Wenn es bei dir gut läuft, hilft ein Stern auf GitHub anderen, es zu finden.</string>
     <string name="about_open_github">AUF GITHUB ÖFFNEN</string>
-    <string name="report_problem_title">Problem melden</string>
-    <string name="report_problem_detail">Öffnet das Meldeformular in deinem Browser, mit Spiel, App-Version und deinem Gerät bereits ausgefüllt.</string>
-    <string name="report_problem_explained">Die Meldung braucht die Log-Datei.\n\n1. Tippe auf Log-Datei teilen und speichere sie (Dateien, Drive) oder schick sie dir per E-Mail.\n2. Komm zurück und tippe auf Formular öffnen.\n3. Hänge diese Datei im Formular im Feld Log an.</string>
-    <string name="report_problem_open">Formular öffnen</string>
     <string name="hud_title">LEISTUNG</string>
     <string name="hud_close">[▲ Schließen]</string>
     <string name="hud_console">[⚡ CMD]</string>

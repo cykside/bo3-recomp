@@ -707,14 +707,9 @@
     <string name="share_log_file">分享日志文件</string>
     <string name="share_log_copy">复制日志末尾（用于聊天）</string>
     <string name="share_log_copied">已复制。</string>
-    <string name="entry_report">报告问题</string>
     <string name="about_title">关于</string>
     <string name="star_ask">如果它在你的设备上运行良好，在 GitHub 上点一个星标能帮助更多人找到它。</string>
     <string name="about_open_github">在 GITHUB 打开</string>
-    <string name="report_problem_title">报告问题</string>
-    <string name="report_problem_detail">在浏览器中打开报告表单，游戏、应用版本和你的设备信息都会自动填好。</string>
-    <string name="report_problem_explained">报告需要附上日志文件。\n\n1. 点按“分享日志文件”，将其保存（文件、云端硬盘）或通过电子邮件发给自己。\n2. 返回并点按“打开表单”。\n3. 在表单的“日志”栏中附上该文件。</string>
-    <string name="report_problem_open">打开表单</string>
     <string name="hud_title">性能</string>
     <string name="hud_close">[▲ 关闭]</string>
     <string name="hud_console">[⚡ 命令]</string>

@@ -793,18 +793,13 @@
     <string name="game_help_ok">OK</string>
     <string name="game_help_pad">On a controller: A closes this, Y closes it and does not show it again.</string>
 
-    <!-- Sharing the log as a file, and the bug report's form (LogShare.kt). -->
+    <!-- Sharing the log as a file (LogShare.kt). -->
     <string name="share_log_file">Share the log file</string>
     <string name="share_log_copy">Copy the end of the log (for a chat)</string>
     <string name="share_log_copied">Copied.</string>
-    <string name="entry_report">REPORT A PROBLEM</string>
     <string name="about_title">About</string>
     <string name="star_ask">If it runs well for you, a star on GitHub helps others find it.</string>
     <string name="about_open_github">OPEN ON GITHUB</string>
-    <string name="report_problem_title">Report a problem</string>
-    <string name="report_problem_detail">Opens the report form in your browser, with the game, the app\'s version and your device filled in.</string>
-    <string name="report_problem_explained">The report needs the log file.\n\n1. Tap Share the log file and save it (Files, Drive) or email it to yourself.\n2. Come back and tap Open the form.\n3. In the form, attach that file in the Log box.</string>
-    <string name="report_problem_open">Open the form</string>
     <!-- Text the app built in code before (GameActivity's performance card and console, the installer, Settings' mods). -->
     <string name="hud_title">PERFORMANCE</string>
     <string name="hud_close">[▲ Close]</string>

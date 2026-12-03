@@ -710,14 +710,9 @@
     <string name="share_log_file">Отправить файл журнала</string>
     <string name="share_log_copy">Скопировать конец журнала (для чата)</string>
     <string name="share_log_copied">Скопировано.</string>
-    <string name="entry_report">СООБЩИТЬ О ПРОБЛЕМЕ</string>
     <string name="about_title">О приложении</string>
     <string name="star_ask">Если у вас всё работает хорошо, звезда на GitHub поможет другим найти проект.</string>
     <string name="about_open_github">ОТКРЫТЬ НА GITHUB</string>
-    <string name="report_problem_title">Сообщить о проблеме</string>
-    <string name="report_problem_detail">Открывает форму отчёта в браузере, где уже указаны игра, версия приложения и ваше устройство.</string>
-    <string name="report_problem_explained">Для отчёта нужен файл журнала.\n\n1. Нажмите «Отправить файл журнала» и сохраните его («Файлы», Drive) или отправьте себе по почте.\n2. Вернитесь и нажмите «Открыть форму».\n3. В форме прикрепите этот файл в поле «Журнал».</string>
-    <string name="report_problem_open">Открыть форму</string>
     <string name="hud_title">ПРОИЗВОДИТЕЛЬНОСТЬ</string>
     <string name="hud_close">[▲ Закрыть]</string>
     <string name="hud_console">[⚡ CMD]</string>

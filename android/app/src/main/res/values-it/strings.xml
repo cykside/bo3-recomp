@@ -709,14 +709,9 @@
     <string name="share_log_file">Condividi il file di log</string>
     <string name="share_log_copy">Copia la fine del log (per una chat)</string>
     <string name="share_log_copied">Copiato.</string>
-    <string name="entry_report">SEGNALA UN PROBLEMA</string>
     <string name="about_title">Informazioni</string>
     <string name="star_ask">Se per te funziona bene, una stella su GitHub aiuta gli altri a trovarlo.</string>
     <string name="about_open_github">APRI SU GITHUB</string>
-    <string name="report_problem_title">Segnala un problema</string>
-    <string name="report_problem_detail">Apre il modulo di segnalazione nel browser, con il gioco, la versione dell\'app e il tuo dispositivo già compilati.</string>
-    <string name="report_problem_explained">La segnalazione richiede il file di log.\n\n1. Tocca Condividi il file di log e salvalo (File, Drive) o invialo a te stesso via email.\n2. Torna qui e tocca Apri il modulo.\n3. Nel modulo, allega quel file nel campo Log.</string>
-    <string name="report_problem_open">Apri il modulo</string>
     <string name="hud_title">PRESTAZIONI</string>
     <string name="hud_close">[▲ Chiudi]</string>
     <string name="hud_console">[⚡ CMD]</string>

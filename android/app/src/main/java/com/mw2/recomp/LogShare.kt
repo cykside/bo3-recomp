@@ -6,7 +6,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
 import java.io.File
@@ -92,33 +91,6 @@ object LogShare {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.view_log), text.takeLast(COPIED)))
         android.widget.Toast.makeText(context, R.string.share_log_copied, android.widget.Toast.LENGTH_SHORT).show()
-    }
-
-    /**
-     * "Report a problem": the project's bug report form in the browser, with
-     * the game, the app's version and the device filled in, after saying
-     * that the log's file is to be attached to it and where it comes from.
-     */
-    fun report(activity: Activity, wholeLog: () -> String) {
-        val form = Uri.parse("https://github.com/${BuildConfig.UPDATE_REPO.ifEmpty { "yassinsolim/mw3-recomp" }}/issues/new").buildUpon()
-            .appendQueryParameter("template", "bug-report.yml")
-            .appendQueryParameter("game", game.second)
-            .appendQueryParameter("version", version(activity))
-            .appendQueryParameter("device", "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}")
-            .build()
-        AlertDialog.Builder(activity)
-            .setTitle(R.string.report_problem_title)
-            .setMessage(R.string.report_problem_explained)
-            .setPositiveButton(R.string.report_problem_open) { _, _ ->
-                try {
-                    activity.startActivity(Intent(Intent.ACTION_VIEW, form))
-                } catch (_: Exception) {
-                    // No browser on this device: nothing to open the form in.
-                }
-            }
-            .setNeutralButton(R.string.share_log_file) { _, _ -> send(activity, wholeLog()) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     /** What a chat app's message takes without cutting it, and well under what a clipboard holds. */

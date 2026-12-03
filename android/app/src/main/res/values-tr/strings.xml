@@ -708,14 +708,9 @@
     <string name="share_log_file">Günlük dosyasını paylaş</string>
     <string name="share_log_copy">Günlüğün sonunu kopyala (sohbet için)</string>
     <string name="share_log_copied">Kopyalandı.</string>
-    <string name="entry_report">SORUN BİLDİR</string>
     <string name="about_title">Hakkında</string>
     <string name="star_ask">Sizde iyi çalışıyorsa, GitHub\'da verilecek bir yıldız başkalarının bulmasına yardımcı olur.</string>
     <string name="about_open_github">GITHUB\'DA AÇ</string>
-    <string name="report_problem_title">Sorun bildir</string>
-    <string name="report_problem_detail">Rapor formunu tarayıcında açar; oyun, uygulama sürümü ve cihazın önceden doldurulmuş olur.</string>
-    <string name="report_problem_explained">Rapor için günlük dosyası gerekli.\n\n1. Günlük dosyasını paylaş\'a dokun ve kaydet (Dosyalar, Drive) ya da kendine e-postayla gönder.\n2. Geri dön ve Formu aç\'a dokun.\n3. Formda bu dosyayı Günlük kutusuna ekle.</string>
-    <string name="report_problem_open">Formu aç</string>
     <string name="hud_title">PERFORMANS</string>
     <string name="hud_close">[▲ Kapat]</string>
     <string name="hud_console">[⚡ CMD]</string>

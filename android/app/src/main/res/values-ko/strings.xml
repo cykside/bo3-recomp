@@ -707,14 +707,9 @@
     <string name="share_log_file">로그 파일 공유</string>
     <string name="share_log_copy">로그 끝부분 복사 (채팅용)</string>
     <string name="share_log_copied">복사했어요.</string>
-    <string name="entry_report">문제 신고</string>
     <string name="about_title">앱 정보</string>
     <string name="star_ask">잘 실행된다면 GitHub에서 별을 눌러 주세요. 다른 사람들이 찾는 데 도움이 돼요.</string>
     <string name="about_open_github">GITHUB에서 열기</string>
-    <string name="report_problem_title">문제 신고하기</string>
-    <string name="report_problem_detail">브라우저에서 신고 양식을 열어요. 게임, 앱 버전, 기기 정보가 미리 입력돼 있어요.</string>
-    <string name="report_problem_explained">신고하려면 로그 파일이 필요해요.\n\n1. 로그 파일 공유를 탭하고 파일을 저장(파일, Drive)하거나 내 이메일로 보내세요.\n2. 돌아와서 양식 열기를 탭하세요.\n3. 양식의 로그 칸에 그 파일을 첨부하세요.</string>
-    <string name="report_problem_open">양식 열기</string>
     <string name="hud_title">성능</string>
     <string name="hud_close">[▲ 닫기]</string>
     <string name="hud_console">[⚡ CMD]</string>

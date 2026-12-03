@@ -300,12 +300,6 @@ class MainActivity : AppCompatActivity() {
             showDetail(getString(R.string.view_log), "")
             showLog()
         }
-        // The bug report's form, with what it asks of the app filled in.
-        findViewById<Button>(R.id.entry_report).setOnClickListener {
-            select(it as Button)
-            showDetail(getString(R.string.report_problem_title), getString(R.string.report_problem_detail))
-            LogShare.report(this) { wholeLog() }
-        }
         modsButton.setOnClickListener {
             select(modsButton)
             showDetail(getString(R.string.entry_mods), getString(R.string.mods_detail_phone))

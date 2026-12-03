@@ -710,14 +710,9 @@
     <string name="share_log_file">Udostępnij plik logu</string>
     <string name="share_log_copy">Kopiuj koniec logu (na czat)</string>
     <string name="share_log_copied">Skopiowano.</string>
-    <string name="entry_report">ZGŁOŚ PROBLEM</string>
     <string name="about_title">O aplikacji</string>
     <string name="star_ask">Jeśli działa u Ciebie dobrze, gwiazdka na GitHubie pomaga innym to znaleźć.</string>
     <string name="about_open_github">OTWÓRZ NA GITHUBIE</string>
-    <string name="report_problem_title">Zgłoś problem</string>
-    <string name="report_problem_detail">Otwiera formularz zgłoszenia w przeglądarce z uzupełnioną grą, wersją aplikacji i urządzeniem.</string>
-    <string name="report_problem_explained">Zgłoszenie wymaga pliku logu.\n\n1. Stuknij Udostępnij plik logu i zapisz go (Pliki, Dysk) lub wyślij sobie mailem.\n2. Wróć i stuknij Otwórz formularz.\n3. W formularzu dołącz ten plik w polu Log.</string>
-    <string name="report_problem_open">Otwórz formularz</string>
     <string name="hud_title">WYDAJNOŚĆ</string>
     <string name="hud_close">[▲ Zamknij]</string>
     <string name="hud_console">[⚡ CMD]</string>

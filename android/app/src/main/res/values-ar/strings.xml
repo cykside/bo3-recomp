@@ -712,14 +712,9 @@
     <string name="share_log_file">مشاركة ملف السجل</string>
     <string name="share_log_copy">نسخ نهاية السجل (للدردشة)</string>
     <string name="share_log_copied">تم النسخ.</string>
-    <string name="entry_report">الإبلاغ عن مشكلة</string>
     <string name="about_title">حول التطبيق</string>
     <string name="star_ask">إذا كانت اللعبة تعمل جيدًا معك، فإن نجمة على GitHub تساعد الآخرين على العثور عليها.</string>
     <string name="about_open_github">افتح على GITHUB</string>
-    <string name="report_problem_title">الإبلاغ عن مشكلة</string>
-    <string name="report_problem_detail">يفتح نموذج الإبلاغ في متصفحك، مع تعبئة اللعبة وإصدار التطبيق وجهازك تلقائيًا.</string>
-    <string name="report_problem_explained">يحتاج البلاغ إلى ملف السجل.\n\n1. اضغط على مشاركة ملف السجل واحفظه (الملفات، Drive) أو أرسله إلى بريدك.\n2. ارجع واضغط على افتح النموذج.\n3. في النموذج، أرفق الملف في خانة السجل.</string>
-    <string name="report_problem_open">افتح النموذج</string>
     <string name="hud_title">الأداء</string>
     <string name="hud_close">[▲ إغلاق]</string>
     <string name="hud_console">[⚡ أوامر]</string>

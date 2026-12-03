@@ -709,14 +709,9 @@
     <string name="share_log_file">Partager le fichier journal</string>
     <string name="share_log_copy">Copier la fin du journal (pour un chat)</string>
     <string name="share_log_copied">Copié.</string>
-    <string name="entry_report">SIGNALER UN PROBLÈME</string>
     <string name="about_title">À propos</string>
     <string name="star_ask">Si ça tourne bien chez vous, une étoile sur GitHub aide d\'autres joueurs à le trouver.</string>
     <string name="about_open_github">OUVRIR SUR GITHUB</string>
-    <string name="report_problem_title">Signaler un problème</string>
-    <string name="report_problem_detail">Ouvre le formulaire de signalement dans votre navigateur, avec le jeu, la version de l\'appli et votre appareil déjà remplis.</string>
-    <string name="report_problem_explained">Le signalement nécessite le fichier journal.\n\n1. Touchez Partager le fichier journal et enregistrez-le (Fichiers, Drive) ou envoyez-le-vous par e-mail.\n2. Revenez et touchez Ouvrir le formulaire.\n3. Dans le formulaire, joignez ce fichier dans le champ Journal.</string>
-    <string name="report_problem_open">Ouvrir le formulaire</string>
     <string name="hud_title">PERFORMANCES</string>
     <string name="hud_close">[▲ Fermer]</string>
     <string name="hud_console">[⚡ CMD]</string>

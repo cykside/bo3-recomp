@@ -709,14 +709,9 @@
     <string name="share_log_file">Bagikan file log</string>
     <string name="share_log_copy">Salin bagian akhir log (untuk chat)</string>
     <string name="share_log_copied">Disalin.</string>
-    <string name="entry_report">LAPORKAN MASALAH</string>
     <string name="about_title">Tentang</string>
     <string name="star_ask">Jika berjalan lancar bagi Anda, bintang di GitHub membantu orang lain menemukannya.</string>
     <string name="about_open_github">BUKA DI GITHUB</string>
-    <string name="report_problem_title">Laporkan masalah</string>
-    <string name="report_problem_detail">Membuka formulir laporan di browser Anda, dengan game, versi aplikasi, dan perangkat Anda sudah terisi.</string>
-    <string name="report_problem_explained">Laporan memerlukan file log.\n\n1. Ketuk Bagikan file log dan simpan (File, Drive) atau kirim lewat email ke diri Anda.\n2. Kembali dan ketuk Buka formulir.\n3. Di formulir, lampirkan file itu di kolom Log.</string>
-    <string name="report_problem_open">Buka formulir</string>
     <string name="hud_title">PERFORMA</string>
     <string name="hud_close">[▲ Tutup]</string>
     <string name="hud_console">[⚡ CMD]</string>
