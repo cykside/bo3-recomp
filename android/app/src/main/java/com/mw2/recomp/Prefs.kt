@@ -229,7 +229,7 @@ class Prefs(context: Context) {
      * for two.
      */
     val fpsSteps: List<Int>
-        get() = FrameRates.steps(displayModes)
+        get() = FrameRates.steps(displayModes, FrameRates.adreno6xxGen1Chip)
 
     /**
      * The sun's shadows (MW2_SHADOWS): 0 leaves the choice to the runtime,

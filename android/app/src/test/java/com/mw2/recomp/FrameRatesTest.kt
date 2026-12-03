@@ -1,6 +1,8 @@
 package com.mw2.recomp
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -39,6 +41,37 @@ class FrameRatesTest {
         assertEquals(listOf(120, 60, 30), FrameRates.steps(thor))
         // No mode read: the 60 the screen is taken for.
         assertEquals(listOf(60), FrameRates.steps(emptyList()))
+    }
+
+    @Test
+    fun anAdreno6xxGen1ChipStartsAtSixtyNotTheScreensRate() {
+        // A 120 Hz screen on an Adreno 618 (the Poco X3 NFC's chip): the run
+        // starts at 60 and may go to 30, never at 120 (docs/drafts/older-hardware.md).
+        assertEquals(listOf(60, 30), FrameRates.steps(thor, adreno6xxGen1 = true))
+        // A screen with a 90 Hz mode: its half (45) is still a rate the
+        // display shows evenly, but nothing above 60 is.
+        assertEquals(listOf(60, 45, 30), FrameRates.steps(listOf(60f, 90f, 120f), adreno6xxGen1 = true))
+        // A 60 Hz screen on such a chip is the same as any other.
+        assertEquals(listOf(60, 30), FrameRates.steps(k56, adreno6xxGen1 = true))
+    }
+
+    @Test
+    fun theAdreno6xxGen1ClassIsThe615To619() {
+        // The kgsl node's text, however the device spaces it.
+        assertTrue(FrameRates.adreno6xxGen1("Adreno 618"))
+        assertTrue(FrameRates.adreno6xxGen1("Adreno618"))
+        assertTrue(FrameRates.adreno6xxGen1("Adreno 615"))
+        assertTrue(FrameRates.adreno6xxGen1("Adreno 619\n"))
+        assertTrue(FrameRates.adreno6xxGen1("Adreno616"))
+        // The rest of the Adreno 6xx are not this class.
+        assertFalse(FrameRates.adreno6xxGen1("Adreno 620"))
+        assertFalse(FrameRates.adreno6xxGen1("Adreno620"))
+        assertFalse(FrameRates.adreno6xxGen1("Adreno 650"))
+        assertFalse(FrameRates.adreno6xxGen1("Adreno 610"))
+        assertFalse(FrameRates.adreno6xxGen1("Adreno 730"))
+        assertFalse(FrameRates.adreno6xxGen1("Mali-G57 1 cores"))
+        assertFalse(FrameRates.adreno6xxGen1(""))
+        assertFalse(FrameRates.adreno6xxGen1(null))
     }
 
     @Test
