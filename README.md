@@ -1,7 +1,7 @@
-[![Latest release](https://img.shields.io/github/v/release/yassinsolim/bo3-recomp?label=release)](https://github.com/yassinsolim/bo3-recomp/releases/latest) [![Downloads](https://img.shields.io/github/downloads/yassinsolim/bo3-recomp/total?label=downloads)](https://github.com/yassinsolim/bo3-recomp/releases) [![Join our Discord](https://img.shields.io/badge/Discord-join%20our%20server-5865F2?logo=discord&logoColor=white)](https://yassin.app/discord) **Help, news and requests: [join our Discord](https://yassin.app/discord).**
+[![Latest release](https://img.shields.io/github/v/release/cykside/bo3-recomp?label=release)](https://github.com/cykside/bo3-recomp/releases/latest) [![Downloads](https://img.shields.io/github/downloads/cykside/bo3-recomp/total?label=downloads)](https://github.com/cykside/bo3-recomp/releases) [![Join our Discord](https://img.shields.io/badge/Discord-join%20our%20server-5865F2?logo=discord&logoColor=white)](https://yassin.app/discord) **Help, news and requests: [join our Discord](https://yassin.app/discord).**
 
 # BO3 Recompiled: Call of Duty: Black Ops III on Android
-[![Black Ops III running natively on an AYN Thor: the flyover that opens Shadows of Evil, then the start of a solo game](docs/media/bo3-cutscene.webp)](https://github.com/yassinsolim/bo3-recomp/releases/latest)
+[![Black Ops III running natively on an AYN Thor: the flyover that opens Shadows of Evil, then the start of a solo game](docs/media/bo3-cutscene.webp)](https://github.com/cykside/bo3-recomp/releases/latest)
 
 *Recorded on an AYN Thor, played from the author's own disc: the rainy city flyover that opens Shadows of Evil, then the player's starting alley in a solo Zombies game, 94 FPS on average there (the app's own counter, top left).*
 
@@ -53,7 +53,7 @@ No PC is needed to build, but you need two things off your own Xbox 360:
   downloads these with the update, and the game is built from them.
   [How to copy them off the console](#copying-the-title-update-off-your-console).
 
-1. **Install the app** from [Releases](https://github.com/yassinsolim/bo3-recomp/releases/latest)
+1. **Install the app** from [Releases](https://github.com/cykside/bo3-recomp/releases/latest)
    and open it. It opens on **Set up the game**.
 2. **Pick your disc image.** An `.iso` in Downloads is usually found by
    itself: tap **USE THIS FILE**. Otherwise tap **CHOOSE THE .ISO FILE** and
@@ -94,10 +94,10 @@ the app downloads the tools again and Android asks you to install them.
 
 ## Official downloads
 
-- The only official APKs are on this project's [GitHub releases page](https://github.com/yassinsolim/bo3-recomp/releases).
+- The only official APKs are on this project's [GitHub releases page](https://github.com/cykside/bo3-recomp/releases).
 - APKs re-uploaded elsewhere (file hosts, Reddit, Discord mirrors) are not ours. They may be modified or out of date, so we can't help with problems they cause.
 - The game is never provided. Build it from your own disc image and your own console's title update. We don't link to download sites, and we can't help with downloaded copies.
-- Reporting a problem: [open an issue](https://github.com/yassinsolim/bo3-recomp/issues/new/choose) and attach the log (LOG -> SHARE in the app, or **REPORT A PROBLEM**).
+- Reporting a problem: [open an issue](https://github.com/cykside/bo3-recomp/issues/new/choose) and attach the log (LOG -> SHARE in the app, or **REPORT A PROBLEM**).
 - Help, news and requests: our Discord [yassin.app/discord](https://yassin.app/discord). For bugs, attach your log (LOG -> SHARE).
 - Privacy: nothing about you or your phone is sent anywhere unless you turn on anonymous performance reports, which are off until you say yes. What they hold, and what is never sent: [PRIVACY.md](PRIVACY.md).
 
@@ -124,7 +124,7 @@ a version it does not support, it is not the disc this app is for (see
 
 **It's slow, or the screen is black.** Open the app, tap **LOG**, then
 **SHARE**, and choose **Share the log file**. Then tap **REPORT A PROBLEM**
-(or [open an issue](https://github.com/yassinsolim/bo3-recomp/issues/new/choose))
+(or [open an issue](https://github.com/cykside/bo3-recomp/issues/new/choose))
 and attach that file.
 
 ## What you need

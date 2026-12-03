@@ -905,7 +905,7 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
   is still missing or is no Black Ops III package said by name on the
   screen); the build; the optional map packs. It replaces the old install
   screen (still under **Repair / rebuild**). The app has the others' Log as
-  a file, Report a problem (the form of `yassinsolim/bo3-recomp`), the
+  a file, Report a problem (the form of `cykside/bo3-recomp`), the
   Discord entry, the update check against that repository's releases, and
   performance reports (the relay takes `bo3` and the mode `zombies`).
 - **Our Discord server.** Help, news and requests have a place now:

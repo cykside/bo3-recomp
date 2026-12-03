@@ -10,14 +10,35 @@
 # tools/check_runtime_apk.py reads the APK's libraries symbol by symbol and
 # fails the job if any recompiled code is in them.
 #
-# It runs only in the public repository and only for a tag, and what it makes
-# is a draft: nothing is published until the owner reads the notes and
-# presses Publish. The installed apps look for a published release, find the
-# APK by its name (bo3-recomp-<tag>.apk) and compare the version the tag
-# stands for (v1.2.3 is versionCode 10203) with their own.
+# Focus: low-mid devices on Android 10 to 12. The target is a Snapdragon 7xx
+# with an Adreno 6xx -- the owner's Poco X3 NFC (Snapdragon 732G, Adreno 618,
+# 8 GB RAM, Android 10, upgradable to 12; 6.67" 1080x2400 120 Hz). What that
+# means for this job, and what it checks before drafting:
 #
-# Secrets (repository settings, Secrets and variables, Actions), under the
-# names Modern Warfare 3's repository has them, for the one release keystore:
+#   * The project's own Turnip, built here for API 29 (android/build_turnip.sh)
+#     and bundled as assets/drivers/turnip_api29.zip. It is the only Turnip that
+#     loads on Android 10: every community build imports bionic's LIBC_R
+#     (API 30) and Android 10's linker refuses it (docs/drafts/older-hardware.md).
+#     REQUIRE_TURNIP_API29=1 below makes fetch_deps.sh build it and makes a
+#     failure to build it an error rather than a silently missing driver.
+#   * The community Turnip v27.0.0-R2 (assets/drivers/turnip_v27_r2.zip), which
+#     loads from Android 11 on and carries the Adreno 6xx/7xx entries, and the
+#     Adreno 8xx build (turnip_a8xx.zip). All three are checked into the APK
+#     below, so a low-mid phone on Android 10, 11 or 12 has the driver it needs.
+#   * libadrenotools and its hook libraries, which let an imported driver load
+#     without root; the runtime's own libraries are checked to call into it.
+#
+# It runs only in this repository and only for a tag, and what it makes is a
+# draft: nothing is published until the owner reads the notes and presses
+# Publish. The installed apps look for a published release, find the APK by its
+# name (bo3-recomp-<tag>.apk) and compare the version the tag stands for
+# (v1.2.3 is versionCode 10203) with their own.
+#
+# workflow_dispatch lets the build be run by hand to watch it (the owner's
+# instruction: monitor the workflow and fix it at once when it errors).
+#
+# Secrets (repository settings, Secrets and variables, Actions), for the one
+# release keystore:
 #   MW3_KEYSTORE_BASE64     the release keystore, base64 of the .jks file
 #   MW3_KEYSTORE_PASSWORD   its password
 #   MW3_KEY_ALIAS           the key's alias in it
@@ -28,15 +49,20 @@ on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The version tag to release (leave empty to build and check only)"
+        required: false
 
 permissions:
   contents: write
 
 jobs:
   release:
-    if: github.repository == 'yassinsolim/bo3-recomp'
+    if: github.repository == 'cykside/bo3-recomp'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       # The disc the published app installs and runs (the 2015 disc's own
       # executables, which the runtime patches with the player's title update
@@ -67,7 +93,23 @@ jobs:
 
       - name: The version this tag stands for
         run: |
-          tag="${GITHUB_REF_NAME}"
+          # A push carries the tag in GITHUB_REF_NAME; a manual run names it
+          # with the tag input, or leaves it out to build and check only. With
+          # no tag the job builds and checks the app and drafts nothing.
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            tag="${INPUT_TAG}"
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          if [ -z "${tag}" ]; then
+            echo "MW2_VERSION_NAME=0.0.0-check" >> "${GITHUB_ENV}"
+            echo "MW2_VERSION_CODE=1" >> "${GITHUB_ENV}"
+            echo "MW2_BUILD_SHA=${GITHUB_SHA::7}" >> "${GITHUB_ENV}"
+            echo "MW2_BUILD_STAMP=$(date -u +%Y-%m-%d)" >> "${GITHUB_ENV}"
+            echo "APK_NAME=bo3-recomp-check.apk" >> "${GITHUB_ENV}"
+            echo "RELEASE_TAG=" >> "${GITHUB_ENV}"
+            exit 0
+          fi
           version="${tag#v}"
           IFS=. read -r major minor patch <<< "${version}"
           # Two digits each for minor and patch (MainActivity.kt, versionCodeOfTag).
@@ -75,12 +117,13 @@ jobs:
             echo "minor and patch must be below 100: ${tag}" >&2
             exit 1
           fi
-          {
+          {\
             echo "MW2_VERSION_NAME=${version}"
             echo "MW2_VERSION_CODE=$((major * 10000 + minor * 100 + patch))"
             echo "MW2_BUILD_SHA=${GITHUB_SHA::7}"
             echo "MW2_BUILD_STAMP=$(date -u +%Y-%m-%d)"
             echo "APK_NAME=bo3-recomp-${tag}.apk"
+            echo "RELEASE_TAG=${tag}"
           } >> "${GITHUB_ENV}"
 
       - name: Install the NDK and CMake the app is built with
@@ -91,9 +134,15 @@ jobs:
 
       - name: Fetch the dependencies that are not vendored
         run: |
-          # Mesa's build tools, for the Android 10 Turnip (android/build_turnip.sh).
+          # Mesa's build tools, for the Android 10 Turnip (android/build_turnip.sh):
+          # meson, ninja, bison, flex and glslangValidator. Without meson on the
+          # runner the API 29 driver is never built and the APK has no driver for
+          # Android 10, which is exactly the low-mid target's oldest system.
           sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build bison flex glslang-tools > /dev/null
           python3 -m pip install --quiet meson==1.12.1 mako pyyaml packaging
+          # REQUIRE_TURNIP_API29=1: the project's own Turnip for Android 10 is
+          # built here and a failure to build it stops the job, instead of the
+          # app going out with no driver for the phones that need it most.
           REQUIRE_TURNIP_API29=1 bash android/fetch_deps.sh
 
       - name: The release keystore
@@ -127,6 +176,44 @@ jobs:
           cat "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt"
           [ "$(cut -d' ' -f1 "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt" | sort -u | wc -l)" = 2 ]
 
+      - name: "The low-mid driver coverage: Android 10 to 12"
+        # The three Turnip packages the app carries, and libadrenotools. A
+        # low-mid Snapdragon on Android 10 needs the API 29 build, on Android
+        # 11 or 12 the community v27; an Adreno 8xx gets its own. All three
+        # zips have to be in the APK, each with a meta.json and a library, and
+        # the runtime's libraries have to call into libadrenotools for any of
+        # them to load.
+        run: |
+          python3 - "${RUNNER_TEMP}/${APK_NAME}" <<'PY'
+          import io, json, sys, zipfile
+          apk = sys.argv[1]
+          drivers = {
+              "assets/drivers/turnip_api29.zip": None,   # built here, checked by Mesa commit
+              "assets/drivers/turnip_v27_r2.zip": None,  # community, Android 11+
+              "assets/drivers/turnip_a8xx.zip": None,    # Adreno 8xx
+          }
+          hooks = ("libhook_impl.so", "libmain_hook.so", "libfile_redirect_hook.so", "libgsl_alloc_hook.so")
+          with zipfile.ZipFile(apk) as package:
+              names = set(package.namelist())
+              for name in drivers:
+                  if name not in names:
+                      raise SystemExit(f"gate: {name} is not in the APK")
+                  inner = zipfile.ZipFile(io.BytesIO(package.read(name)))
+                  inside = inner.namelist()
+                  if "meta.json" not in inside or not any(one.endswith(".so") for one in inside):
+                      raise SystemExit(f"gate: {name} has no driver in it: {inside}")
+                  json.loads(inner.read("meta.json"))  # a meta.json that is not JSON is refused
+              for library in hooks:
+                  entry = f"lib/arm64-v8a/{library}"
+                  if entry not in names or package.read(entry)[:4] != b"\x7fELF":
+                      raise SystemExit(f"gate: libadrenotools' {library} is not in the APK")
+              for title in ("bo3", "bo3zm"):
+                  entry = f"lib/arm64-v8a/lib{title}.so"
+                  if entry not in names or b"adrenotools" not in package.read(entry):
+                      raise SystemExit(f"gate: lib{title}.so was built without libadrenotools")
+          print("gate: the three Turnip packages and libadrenotools are in the APK")
+          PY
+
       - name: Refuse an APK with recompiled code or game files in it
         run: python3 tools/check_runtime_apk.py "${RUNNER_TEMP}/${APK_NAME}"
 
@@ -139,9 +226,10 @@ jobs:
           [ "${signed}" = "${RELEASE_CERTIFICATE_SHA256}" ]
 
       - name: Draft the release
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" "${RUNNER_TEMP}/${APK_NAME}" "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt" \
+          gh release create "${RELEASE_TAG}" "${RUNNER_TEMP}/${APK_NAME}" "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt" \
             --repo "${GITHUB_REPOSITORY}" --draft --verify-tag --generate-notes \
-            --title "Call of Duty: Black Ops III for Android ${GITHUB_REF_NAME}"
+            --title "Call of Duty: Black Ops III for Android ${RELEASE_TAG}"

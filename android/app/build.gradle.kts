@@ -528,7 +528,7 @@ android {
             names("BO3", "CoD: Black Ops III")
             // The public repository's releases carry this app, without the
             // recompiled code (.github/workflows/android-release-bo3.yml).
-            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/bo3-recomp\"")
+            buildConfigField("String", "UPDATE_REPO", "\"cykside/bo3-recomp\"")
             if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$bo3ApplicationId.game\"")
             manifestPlaceholders["gamePackage"] = "$bo3ApplicationId.game"
             buildConfigField("String", "LIBRARY_SP", "\"bo3\"")

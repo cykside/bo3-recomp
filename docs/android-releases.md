@@ -16,7 +16,7 @@ a workflow that runs only there:
 | Modern Warfare 2 | `yassinsolim/mw2-recomp` | `android-release-mw2.yml` | `com.mw2.recomp` (`assembleMw2Tu0Release`) | `mw2-recomp-<tag>.apk`, `mw2-recomp-<tag>-game-abi.txt` |
 | Call of Duty 4: Modern Warfare | `yassinsolim/cod4-recomp` | `android-release-cod4.yml` | `com.cod4.recomp` (`assembleCod4Tu0Release`) | `cod4-recomp-<tag>.apk`, `cod4-recomp-<tag>-game-abi.txt` |
 | Call of Duty: Advanced Warfare | `yassinsolim/aw-recomp` | `android-release-aw.yml` | `com.aw.recomp` (`assembleAwTu0Release`) | `aw-recomp-<tag>.apk`, `aw-recomp-<tag>-game-abi.txt` |
-| Call of Duty: Black Ops III | `yassinsolim/bo3-recomp` | `android-release-bo3.yml` | `com.bo3.recomp` (`assembleBo3Tu0Release`) | `bo3-recomp-<tag>.apk`, `bo3-recomp-<tag>-game-abi.txt` |
+| Call of Duty: Black Ops III | `cykside/bo3-recomp` | `android-release-bo3.yml` | `com.bo3.recomp` (`assembleBo3Tu0Release`) | `bo3-recomp-<tag>.apk`, `bo3-recomp-<tag>-game-abi.txt` |
 | Call of Duty: World at War | `yassinsolim/waw-recomp` | `android-release-waw.yml` | `com.waw.recomp` (`assembleWawTu0Release`) | `waw-recomp-<tag>.apk`, `waw-recomp-<tag>-game-abi.txt` |
 | Call of Duty: Black Ops | `yassinsolim/bo1-recomp` | `android-release-bo1.yml` | `com.bo1.recomp` (`assembleBo1Tu0Release`) | `bo1-recomp-<tag>.apk`, `bo1-recomp-<tag>-game-abi.txt` |
 
@@ -530,7 +530,7 @@ all the same:
 
 Black Ops III's source, merged into `android` before its own release, is
 in every mirror as code too (the owner's decision, 27 November 2026, its
-repository `yassinsolim/bo3-recomp` being prepared); its game's own folders
+repository `cykside/bo3-recomp` being prepared); its game's own folders
 (`bo3/`, `ppc_bo3/`, `ppc_bo3_zm/`) are git-ignored, refused by
 `tools/check_no_game_files.py` and dropped by the filter:
 

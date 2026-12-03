@@ -1032,7 +1032,7 @@ syscalls a job) stand.
   kept, and the tool needs two on each side. Not fixed.
 - Not released publicly yet. Its code is in the four public mirrors, but its
   game data (`bo3/`, `ppc_bo3*`) is not. Its
-  own repository, `yassinsolim/bo3-recomp`, is private until the owner
+  own repository, `cykside/bo3-recomp`, is private until the owner
   releases it. Its first public release is v0.1.1 (a v0.1.0 was published
   inside the private repository on 27 November for the owner to review).
   The README (`README-BO3.md`) and the notes (`docs/releases/bo3-v0.1.1.txt`)
