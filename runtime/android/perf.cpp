@@ -235,6 +235,21 @@ uint32_t android::perf::MaliCores()
 
 bool android::perf::Adreno6xx() { return std::strncmp(AdrenoModel(), "Adreno6", 7) == 0; }
 
+bool android::perf::Adreno6xxGen1()
+{
+    const char* model = AdrenoModel();
+    // The a6xx gen1 table's entries: 615, 616, 618, 619. The model names
+    // them without a vendor suffix and with the number wherever the device
+    // puts the space ("Adreno 618" or "Adreno618"); the first digits after
+    // "Adreno6" are the number.
+    const char* at = model;
+    while (*at && (*at < '0' || *at > '9')) at++;
+    if (*at < '0' || *at > '9') return false;
+    unsigned number = 0;
+    while (*at >= '0' && *at <= '9') { number = number * 10 + unsigned(*at - '0'); at++; }
+    return number >= 615 && number <= 619;
+}
+
 double android::perf::AdrenoClockShare()
 {
     static const double most = [] {
@@ -265,7 +280,12 @@ void android::perf::PrewarmBudget(uint32_t& maxSync, uint32_t& deadlineMs)
 {
     std::call_once(g_cpusOnce, FindCores);
     const uint32_t totalMB = TotalMemoryMB();
-    if (totalMB >= 8000 && g_bigCoreCount >= 4) { maxSync = 40; deadlineMs = 600; }
+    // An Adreno 6xx gen1 (615-619) keeps about a quarter of a Snapdragon
+    // 865's graphics chip: its shaders compile slower and its driver throttles
+    // sooner, so the conservative tier is the right one whatever its RAM.
+    // The tier is sized by what the device can hold, not by its memory alone.
+    if (Adreno6xxGen1())                        { maxSync = 15; deadlineMs = 250; }
+    else if (totalMB >= 8000 && g_bigCoreCount >= 4) { maxSync = 40; deadlineMs = 600; }
     else if (totalMB >= 6000)                   { maxSync = 25; deadlineMs = 400; }
     else                                        { maxSync = 15; deadlineMs = 250; }
     const uint64_t overrideMax = env::Number("MW2_PREWARM_MAX");

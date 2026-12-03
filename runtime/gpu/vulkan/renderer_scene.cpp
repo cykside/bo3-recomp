@@ -123,7 +123,11 @@ namespace vk::renderer::detail
         // How far down it steps: to 58% of its width, and on a Mali to 42%
         // while the chip is still half a frame and more behind at that (the
         // one measured, a Mali-G57 with one shader core, takes four frames'
-        // time over Call of Duty 4's at 58%).
+        // time over Call of Duty 4's at 58%). An Adreno 6xx gen1 (615-619,
+        // a quarter of a Snapdragon 865's graphics chip) goes to 50%: its
+        // heaviest views are 25 to 35 ms of the chip at 58%, near the whole
+        // of a 30 fps frame's time, so the further step is what keeps them
+        // even (docs/drafts/older-hardware.md).
         {
             constexpr uint32_t kArm = 0x13B5;
             VkPhysicalDeviceProperties device{};
@@ -131,8 +135,14 @@ namespace vk::renderer::detail
             // Not under a small chip's frame (render::kSmallFrame), whose
             // scene is smaller to begin with: 58% of it is the pixels 42%
             // of the console's is.
-            const uint64_t floor = env::Number("MW2_SCENE_FLOOR",
-                                               device.vendorID == kArm && frame != render::kSmallFrame ? 42 : 58);
+            uint64_t defaultFloor = 58;
+#ifdef MW2_ANDROID
+            if (android::perf::Adreno6xxGen1()) defaultFloor = 50;
+            else if (device.vendorID == kArm && frame != render::kSmallFrame) defaultFloor = 42;
+#else
+            if (device.vendorID == kArm && frame != render::kSmallFrame) defaultFloor = 42;
+#endif
+            const uint64_t floor = env::Number("MW2_SCENE_FLOOR", defaultFloor);
             scene.levels = 1;
             while (scene.levels < State::Scene::kLevels &&
                    uint64_t(std::lround(State::Scene::kShares[scene.levels] * 100.0f)) >= floor)

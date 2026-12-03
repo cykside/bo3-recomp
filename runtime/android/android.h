@@ -315,6 +315,13 @@ namespace android::perf
     // titles that take another size (render_size.cpp). Everything else a
     // device is given follows what it is measured to sustain (adaptive.h).
     bool Adreno6xx();
+    // Whether it is of the 6xx gen1 class (Adreno 615/616/618/619: the
+    // Snapdragon 710/712/720G/730/732G of 2019-21, a quarter of a Snapdragon
+    // 865's graphics chip). Their adaptive run starts at 60 rather than the
+    // screen's rate (FrameRates.steps), their shader prewarm is the
+    // conservative tier (PrewarmBudget), and their scene can step further
+    // down than the rest of the 6xx (renderer_scene.cpp).
+    bool Adreno6xxGen1();
     // The shader cores of the Mali the kernel's driver names ("Mali-G57 1
     // cores r0p1 0x9091" in its gpuinfo), or 0 where there is no Mali or
     // the kernel does not say. Known before Vulkan is, as the Adreno's
