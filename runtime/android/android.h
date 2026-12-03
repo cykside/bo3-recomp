@@ -287,6 +287,11 @@ namespace android::perf
     // decoder or feed XAudio2 (Bink's sound thread), above that one: what
     // they do is short, and late it is heard.
     void RaiseAudioPriority(int tid = 0);
+    // The scheduler's utilization clamp (uClamp) on the calling thread, as
+    // sched_setattr asks it: MW2_UCLAMP opts in, MW2_UCLAMP_MIN/MAX set the
+    // bounds in percent. Where the kernel has no task uclamp the syscall
+    // fails and the run is unchanged.
+    void ApplyUclamp();
     // How much RAM the device has, in MB, and how much is free right now.
     uint32_t TotalMemoryMB();
     uint32_t AvailableMemoryMB();

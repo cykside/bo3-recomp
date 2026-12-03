@@ -130,6 +130,18 @@ class Prefs(context: Context) {
         set(value) = store.edit().putBoolean(KEY_MSAA, value).apply()
 
     /**
+     * The scheduler's utilization clamp on the game thread (uClamp,
+     * MW2_UCLAMP). Off by default, and only shown on a device whose kernel
+     * has it: a clamp keeps the frame loop's frequency up instead of letting
+     * the scheduler drop it when it estimates the thread's load is light,
+     * which is what keeps a 30 or 60 fps run even on a low-mid phone. Where
+     * the kernel has no task uclamp the runtime's syscall fails harmlessly.
+     */
+    var uclampEnabled: Boolean
+        get() = store.getBoolean(KEY_UCLAMP, false)
+        set(value) = store.edit().putBoolean(KEY_UCLAMP, value).apply()
+
+    /**
      * Modern Warfare 2, detail at distance: how many times nearer than on
      * the console a model changes to its coarser meshes, one of
      * DETAIL_BIASES (MW2_LOD_BIAS, runtime/model_detail.cpp). The console's
@@ -1060,6 +1072,7 @@ class Prefs(context: Context) {
         private const val KEY_TWICE_FAILED = "bestLookingTwiceFailed."
         private const val KEY_SHARPENING = "sharpening"
         private const val KEY_MSAA = "multisampling"
+        private const val KEY_UCLAMP = "uclamp"
         private const val KEY_DETAIL_BIAS = "detailBias"
         /** As on the console, reduced, low: what the slider stops at. */
         val DETAIL_BIASES = intArrayOf(1, 2, 4)

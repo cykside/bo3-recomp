@@ -223,6 +223,8 @@
     <string name="reset_graphics_hint">Puts everything on this page back as a newly installed app has it, and the preset to Automatic.</string>
     <string name="reset_graphics_done">These settings are automatic again.</string>
     <string name="msaa">Smooth edges (multisampling)</string>
+    <string name="uclamp">Scheduler frequency clamp (uClamp)</string>
+    <string name="uclamp_hint">Keeps the game thread\'s CPU frequency up instead of letting the scheduler drop it when it expects idle. Helps hold a steady 30 or 60 fps. Off by default; on devices with a kernel that lacks it, the runtime ignores this and the game runs normally.</string>
     <string name="detail">Detail at distance: %1$s</string>
     <string-array name="detail_biases">
         <item>As on the console</item>

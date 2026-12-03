@@ -178,6 +178,7 @@ namespace
         // the title's frame loop, and everything else waits on it.
         android::perf::PinToBigCores();
         android::perf::RaiseThreadPriority();
+        android::perf::ApplyUclamp();
 
         char image[1024], root[1024], program[] = "mw2";
         std::snprintf(image, sizeof image, "%s", launch->image.c_str());

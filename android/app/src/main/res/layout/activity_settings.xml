@@ -220,6 +220,29 @@
                     android:layout_height="wrap_content"
                     android:text="@string/msaa" />
 
+                <!-- uClamp: the scheduler's utilization clamp on the game thread,
+                     shown only on an Adreno 6xx gen1 (SettingsActivity). -->
+                <LinearLayout
+                    android:id="@+id/uclamp_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/uclamp"
+                        style="@style/SettingSwitch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/uclamp" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/uclamp_hint" />
+                </LinearLayout>
+
                 <!-- Modern Warfare 2 only (SettingsActivity shows it). -->
                 <LinearLayout
                     android:id="@+id/detail_group"

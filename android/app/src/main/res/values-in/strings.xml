@@ -195,6 +195,8 @@
     <string name="reset_graphics_hint">Mengembalikan semua yang ada di halaman ini seperti saat aplikasi baru dipasang, dan preset ke Otomatis.</string>
     <string name="reset_graphics_done">Pengaturan ini kembali otomatis.</string>
     <string name="msaa">Tepi halus (multisampling)</string>
+    <string name="uclamp">Batas frekuensi scheduler (uClamp)</string>
+    <string name="uclamp_hint">Menjaga frekuensi CPU thread game tetap tinggi, bukan membiarkan scheduler menurunkannya saat mengharapkan kondisi idle. Membantu menjaga 30 atau 60 fps tetap stabil. Nonaktif bawaan; pada perangkat dengan kernel yang tidak memilikinya, runtime mengabaikan ini dan game berjalan normal.</string>
     <string name="detail">Detail jarak jauh: %1$s</string>
     <string-array name="detail_biases">
         <item>Seperti di konsol</item>

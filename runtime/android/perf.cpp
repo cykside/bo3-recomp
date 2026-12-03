@@ -27,6 +27,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -188,6 +189,69 @@ void android::perf::RaiseAudioPriority(int tid)
     if (!tid) tid = int(syscall(SYS_gettid));
     if (setpriority(PRIO_PROCESS, id_t(tid), -16) != 0) RaiseThreadPriority(tid);
     LOGI("perf: an audio thread (%d) runs at priority %d", tid, getpriority(PRIO_PROCESS, id_t(tid)));
+}
+
+// The scheduler's utilization clamp (uClamp, kernel 5.3 and up): a per-task
+// lower and upper bound on the performance point the scheduler runs it at,
+// in 0..1024 (1024 = 100%). A thread with a high uclamp_min asks the
+// scheduler to keep its frequency up rather than letting the frame loop
+// drift onto a slow core's clock, which is what keeps a 60 or 30 fps run
+// even on a phone that would otherwise let the hot thread's frequency fall
+// and rise with the scheduler's estimate of its load. It is the kernel's
+// own knob, asked of the calling thread by sched_setattr, and where the
+// kernel has no CONFIG_UCLAMP_TASK the syscall fails harmlessly and the run
+// is exactly as it was. Opt-in (MW2_UCLAMP), for a device whose kernel has
+// it; MW2_UCLAMP_MIN / MW2_UCLAMP_MAX set the bounds in percent of 100.
+void android::perf::ApplyUclamp()
+{
+    if (!env::Flag("MW2_UCLAMP")) return;
+
+    uint32_t minPct = uint32_t(env::Number("MW2_UCLAMP_MIN", 85));
+    uint32_t maxPct = uint32_t(env::Number("MW2_UCLAMP_MAX", 100));
+    minPct = std::clamp(minPct, 0u, 100u);
+    maxPct = std::clamp(maxPct, 0u, 100u);
+    if (minPct > maxPct)
+    {
+        LOGW("perf: uClamp min %u is over max %u; uClamp is left alone", minPct, maxPct);
+        return;
+    }
+
+    // struct sched_attr as include/uapi/linux/sched/types.h defines it, the
+    // VER1 form with the utilization hints (SCHED_ATTR_SIZE_VER1, 56 bytes):
+    // size, policy, flags, nice, priority, runtime, deadline, period, then
+    // util_min, util_max. The flags are SCHED_FLAG_UTIL_CLAMP_MIN (0x20) and
+    // SCHED_FLAG_UTIL_CLAMP_MAX (0x40). The field order and widths are the
+    // kernel ABI and must not be rearranged.
+    struct Attr
+    {
+        uint32_t size;       // 0
+        uint32_t policy;     // 4
+        uint64_t flags;      // 8
+        int32_t nice;        // 16  (sched_nice, SCHED_OTHER/BATCH)
+        uint32_t priority;   // 20  (sched_priority, must be 0 for SCHED_OTHER)
+        uint64_t runtime;    // 24  (SCHED_DEADLINE only)
+        uint64_t deadline;   // 32  (SCHED_DEADLINE only)
+        uint64_t period;     // 40  (SCHED_DEADLINE only)
+        uint32_t utilMin;    // 48  (sched_util_min)
+        uint32_t utilMax;    // 52  (sched_util_max)
+    } attr = {};
+    attr.size = uint32_t(sizeof attr);        // 56, the VER1 size
+    attr.policy = 0;                           // SCHED_OTHER
+    attr.flags = 0x20 | 0x40;                  // util clamp min | max
+    attr.utilMin = minPct * 1024 / 100;        // percent to 0..1024
+    attr.utilMax = maxPct * 1024 / 100;
+
+    // pid 0 is the calling thread; the flags argument is 0 (sched_flags in
+    // the structure carries the util-clamp flags).
+    const long rc = syscall(__NR_sched_setattr, 0, &attr, 0);
+    if (rc != 0)
+    {
+        LOGW("perf: uClamp was not applied (errno %d): this kernel has no task"
+             " uclamp (CONFIG_UCLAMP_TASK); the run is as it was", errno);
+        return;
+    }
+    LOGI("perf: uClamp on the game thread: min %u%%, max %u%% (util %u/%u)",
+         minPct, maxPct, attr.utilMin, attr.utilMax);
 }
 
 uint32_t android::perf::TotalMemoryMB() { return uint32_t(MemInfoKB("MemTotal") / 1024); }

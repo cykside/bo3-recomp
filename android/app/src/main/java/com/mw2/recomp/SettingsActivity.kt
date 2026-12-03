@@ -154,6 +154,13 @@ class SettingsActivity : AppCompatActivity() {
         showGraphics()
 
         switch(R.id.msaa, prefs.multisampling) { prefs.multisampling = it }
+        // uClamp: the scheduler's utilization clamp on the game thread.
+        // Shown only on an Adreno 6xx gen1, the class it is meant for and
+        // whose kernel the player's custom build has it in; elsewhere the
+        // switch is hidden, since the runtime's syscall would fail there.
+        switch(R.id.uclamp, prefs.uclampEnabled) { prefs.uclampEnabled = it }
+        findViewById<android.view.View>(R.id.uclamp_group).visibility =
+            if (FrameRates.adreno6xxGen1Chip) android.view.View.VISIBLE else android.view.View.GONE
         // Detail at distance is Modern Warfare 2's, the only title with the hook.
         if (Title.hasDetailBias) {
             findViewById<android.view.View>(R.id.detail_group).visibility = android.view.View.VISIBLE
