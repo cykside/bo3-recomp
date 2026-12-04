@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- What the mw2 flavour (the one app, published without the game code)
-         says in place of Modern Warfare 3's: setup is told which game. -->
-    <string name="setup_command" translatable="false">setup\\setup.cmd -Game mw2</string>
-    <string name="game_code_refused">The game code on this device does not match this version of the app: %1$s.\n\nBuild it again: on your PC, update the project folder (git pull) and run setup\\setup.cmd -Game mw2 -GameOnly with this device connected over USB. If you built it online: in your private repository, Actions, Build my game package, Run workflow. Your game files and saves are kept.</string>
-</resources>

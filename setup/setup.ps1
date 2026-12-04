@@ -1,9 +1,7 @@
 <#
 .SYNOPSIS
-Builds Modern Warfare 3 for Android (APK) and/or Windows from your own disc image;
-with -Game mw2, Modern Warfare 2 from that game's disc image; with
--Game cod4, Call of Duty 4: Modern Warfare from its;
-with -Game aw, Call of Duty: Advanced Warfare from its two (docs/AW-BRINGUP.md).
+Builds Call of Duty: Black Ops III for Android (APK) and/or Windows from your
+own disc image.
 
 .DESCRIPTION
 One command for a Windows PC: setup\setup.cmd (or this script). It
@@ -14,49 +12,32 @@ One command for a Windows PC: setup\setup.cmd (or this script). It
      install them with winget, and stops if you say no;
   2. asks for your disc image (.iso) and reads the two executables out of it
      (the image is only ever opened for reading);
-  3. checks each executable's SHA-256 against the disc builds this port
-     supports (tools/check_mw3_xex.py, tools/check_cod4_xex.py; Modern Warfare 2's one disc) and
-     refuses any other;
+  3. checks each executable's SHA-256 against the disc's, which the app and
+     the installer both name (CMakeLists.txt, the kit), and refuses any other;
   4. recompiles them to C++ (XenonRecomp) and builds the game code for
-     Android (a package of its own, with no screen: the campaign's, Special
-     Ops' and the multiplayer's) and, if asked, the Windows game;
+     Android (a package of its own, with no screen: the multiplayer's and the
+     zombies') and, if asked, the Windows game;
   5. installs the game code and the app on a phone connected over USB, if
      asked. The app is the published one, downloaded from the project's
      releases: it contains none of the game, finds the game code you built
      beside it, and updates itself from then on (docs/game-library.md).
-Everything it makes is in the git-ignored out\, mw3\ (mw2\, cod4\, aw\), ppc_*\ and
+Everything it makes is in the git-ignored out\, bo3\, ppc_*\ and
 XenonRecomp\ folders: it contains code made from your copy of the game and is
 for your own devices only. Never upload or share it.
 Re-runnable: finished steps are skipped. A first run takes one to several
 hours and about 40 GB of disk (60 GB with the Windows game).
 
 .PARAMETER Game
-mw3 (default), mw2, cod4 or aw. Modern Warfare 2 is built for Android and
-Windows as Modern Warfare 3 is: from the disc's own executables (no title
-update), with the published app (com.mw2.recomp); docs/MW2-ANDROID.md.
-Call of Duty 4 (docs/COD4-BRINGUP.md) is built for Android and Windows as
-Modern Warfare 3 is, with the published app (com.cod4.recomp).
-Advanced Warfare (docs/AW-BRINGUP.md) is built for Android and Windows too,
-with the published app (com.aw.recomp).
+bo3 (the only one): Call of Duty: Black Ops III, built for Android and Windows
+from the disc's own two executables (the multiplayer's default.xex and the
+zombies' default_zm.xex), which the runtime patches with the player's title
+update 5 at every start (docs/BO3-BRINGUP.md), with the published app
+(com.bo3.recomp).
 .PARAMETER Iso
 The disc image. Asked for when not given.
-.PARAMETER InstallIso
-Advanced Warfare's second disc, the install disc, whose two content packages
-the game mounts as a console does after installing them to its hard disk.
-Asked for when they are not yet in aw\install.
-.PARAMETER Dlc
-The folder with your own downloadable content, copied off your console's
-hard disk: Content\0000000000000000\<the game's number> (415608CB for Modern
-Warfare 3, 41560817 for Modern Warfare 2, 415607E6 for Call of Duty 4,
-41560914 for Advanced Warfare), which holds the map packs in 00000002;
-docs/dlc.md. The packages are copied to the phone's app, and the Windows game
-is told where they are. Advanced Warfare's packs need its title update too
-(000B0000 in that folder): its multiplayer is then built a second time, as
-the update makes it, which is the one the map packs and Exo Zombies are for.
-The folder is only read.
 .PARAMETER Title
-both (default), sp (campaign and Special Ops) or mp (multiplayer): which
-Windows executables to build. The Android app always holds both.
+both (default), sp (the multiplayer) or mp (the zombies): which Windows
+executables to build. The Android app always holds both.
 .PARAMETER Build
 android (default), pc, or both. Asked for when not given.
 .PARAMETER Install
@@ -66,10 +47,6 @@ Build only: nothing is installed on or copied to any phone, whatever is
 connected.
 .PARAMETER PushIso
 Copy the disc image to the phone's Download folder, for the app's installer.
-.PARAMETER Instance
-2..9 with -Title mp: instead of the app, a copy of the multiplayer alone
-(com.mw3.recomp.mp2) to run beside it on one phone, for testing two players
-on one device.
 .PARAMETER Recomp
 Recompile even when a recompiled tree is already there.
 A tree made with an older recompiler or configuration than this checkout's is
@@ -86,7 +63,7 @@ is signed with this PC's debug key, so it does not update from the published
 app; -Suffix puts it beside that one.
 .PARAMETER Suffix
 With -Dev or -GameOnly: a suffix for the app's package name and the game
-code's (.dev gives com.mw3.recomp.dev and com.mw3.recomp.dev.game), so a
+code's (.dev gives com.bo3.recomp.dev and com.bo3.recomp.dev.game), so a
 development build lives beside the published app, with its own game folder.
 .PARAMETER Check
 Read-only: report which prerequisites are present and what would be
@@ -105,24 +82,17 @@ phone is not connected.
 Where the tools go (default: .toolchain\ in the repository).
 .PARAMETER CamoPacks
 A folder of PC camouflage mods you downloaded (zip, rar, 7z, iwd, or loose
-.iwi pictures, in any layout): each becomes a camouflage pack of the
-multiplayer, listed below Gold beside the game's own (docs/textures.md).
-Without it, the folder setup\camo-packs is used when it is there.
+.iwi pictures, in any layout): each becomes a camouflage pack, listed in the
+app beside the game's own (docs/textures.md). Without it, the folder
+setup\camo-packs is used when it is there.
 
 .EXAMPLE
 setup\setup.cmd
 .EXAMPLE
-setup\setup.cmd -Iso "D:\Games\MW3.iso" -Build both -Install
-.EXAMPLE
-setup\setup.cmd -Check
-.EXAMPLE
-setup\setup.cmd -GameOnly
-.EXAMPLE
-setup\setup.cmd -Game mw2 -Iso "D:\Games\MW2.iso" -Install
-#>
+setup\setup.cmd -Iso "D:\Games\BO3.iso" -Build both -Install
 [CmdletBinding()]
 param(
-    [ValidateSet('mw3', 'mw2', 'cod4', 'aw', 'waw', 'bo1', 'ghosts')][string]$Game = 'mw3',
+    [ValidateSet('bo3')][string]$Game = 'bo3',
     [string]$Iso,
     [string]$InstallIso,
     [string]$Dlc,
@@ -174,8 +144,8 @@ $Pins = @{
     Git       = @{ File = 'PortableGit-2.56.1.7z.exe'; Sha = '9dd04a608ceb5f6ab32a73709e0ecb159d211da71b697c45ff81f6dd0c6b49c7'
                    Url = 'https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/PortableGit-2.56.1-64-bit.7z.exe' }
 }
-$XenonCommit  = 'ddd128bcca99fe8bfbb99bea583c972351fa6ace'   # as build.sh and tools/recomp_mw3.sh
-$ReleaseRepo  = "yassinsolim/$Game-recomp"   # where the Android app is published (android/app/build.gradle.kts, UPDATE_REPO)
+$XenonCommit  = 'ddd128bcca99fe8bfbb99bea583c972351fa6ace'   # as build.sh
+$ReleaseRepo  = "cykside/bo3-recomp"   # where the Android app is published (android/app/build.gradle.kts, UPDATE_REPO)
 $AdrenoRemote = 'https://github.com/bylaws/libadrenotools.git'
 # The community Turnip packages the apps bundle, as android/fetch_deps.sh and THIRD_PARTY.md:
 # the Adreno 6xx/7xx's and the Adreno 8xx's (DriverStore.bundledAssetFor).
@@ -207,72 +177,22 @@ $AnalyseExe = Join-Path $Xenon 'build\XenonAnalyse\XenonAnalyse.exe'
 # What differs between the disc's two executables (win_build.ps1's table), for
 # each game. Modern Warfare 2's are the disc's version (tu0): its trees,
 # configs and tables carry that in their names (tools/title.py).
-$Mw2 = $Game -eq 'mw2'
-$Cod4 = $Game -eq 'cod4'
-# Ghosts is built and set up as Advanced Warfare is (two discs, the install
-# disc's package beside the game), so it is $Aw too: $Ghosts says what is its
-# own (docs/GHOSTS-BRINGUP.md).
-$Ghosts = $Game -eq 'ghosts'
-$Aw = $Game -eq 'aw' -or $Ghosts
-$Waw = $Game -eq 'waw'
-$Bo1 = $Game -eq 'bo1'
-$GameName = if ($Mw2) { 'Modern Warfare 2' } elseif ($Cod4) { 'Call of Duty 4: Modern Warfare' } elseif ($Ghosts) { 'Call of Duty: Ghosts' } elseif ($Aw) { 'Call of Duty: Advanced Warfare' } elseif ($Waw) { 'Call of Duty: World at War' } elseif ($Bo1) { 'Call of Duty: Black Ops' } else { 'Modern Warfare 3' }
+# Black Ops III only: the repo carries its two executables, the multiplayer's
+# (default.xex) and the zombies' (default_zm.xex), which title update 5 patches
+# at every start (docs/BO3-BRINGUP.md).
+$GameName = 'Call of Duty: Black Ops III'
 $Disc = "$Game/tu0"
 # Name is what the build calls the title (MW2_TITLE), Lib its library's name
-# (CMakeLists.txt, MW2_LIBRARY_NAME).
-$Titles = if ($Mw2) { @{
-    sp = @{ Name = 'sp'; Lib = 'mw2'; Label = 'campaign and Special Ops'; Xex = 'default'; Ppc = 'ppc_tu0'; Toml = 'MW2.tu0.toml'
-            Tables = 'mw2_switch_tables.tu0.toml'; Files = 113; Jump = 100
-            Sha = '990e640d3a92544f9d585e71faf1ab65082d37ec6f5865b2599335fa123bf6ff' }
-    mp = @{ Name = 'mp'; Lib = 'mw2mp'; Label = 'multiplayer'; Xex = 'default_mp'; Ppc = 'ppc_mp_tu0'; Toml = 'MW2MP.tu0.toml'
-            Tables = 'mw2mp_switch_tables.tu0.toml'; Files = 117; Jump = 121
-            Sha = 'aacc47aff3221f3bd9129e80827fd3bcd74aa43bf74bb5c5ddbd0597c0d5fcde' }
-} } elseif ($Cod4) { @{
-    # Stepped: the instructions the recompiler does not know and the
-    # configuration steps over (config/COD4.toml), which it still reports.
-    sp = @{ Name = 'cod4'; Lib = 'cod4'; Label = 'campaign'; Xex = 'default'; Ppc = 'ppc_cod4'; Toml = 'COD4.toml'
-            Tables = 'cod4_switch_tables.toml'; Files = 76; Jump = 181; Stepped = 9 }
-    mp = @{ Name = 'cod4mp'; Lib = 'cod4mp'; Label = 'multiplayer'; Xex = 'default_mp'; Ppc = 'ppc_cod4_mp'; Toml = 'COD4MP.toml'
-            Tables = 'cod4mp_switch_tables.toml'; Files = 77; Jump = 179; Stepped = 9 }
-} } elseif ($Waw) { @{
-    # The recompiler knows every instruction of these two (docs/WAW-BRINGUP.md).
-    sp = @{ Name = 'waw'; Lib = 'waw'; Label = 'campaign and Nazi Zombies'; Xex = 'default'; Ppc = 'ppc_waw'; Toml = 'WAW.toml'
-            Tables = 'waw_switch_tables.toml'; Files = 90; Jump = 265 }
-    mp = @{ Name = 'wawmp'; Lib = 'wawmp'; Label = 'multiplayer'; Xex = 'default_mp'; Ppc = 'ppc_waw_mp'; Toml = 'WAWMP.toml'
-            Tables = 'wawmp_switch_tables.toml'; Files = 86; Jump = 244 }
-} } elseif ($Bo1) { @{
-    # Stepped: eight instructions of three kinds in each executable, which the
-    # configuration steps over (config/BO1.toml, tools/extra_instructions.py).
-    sp = @{ Name = 'bo1'; Lib = 'bo1'; Label = 'campaign and Zombies'; Xex = 'default'; Ppc = 'ppc_bo1'; Toml = 'BO1.toml'
-            Tables = 'bo1_switch_tables.toml'; Files = 116; Jump = 190; Stepped = 8 }
-    mp = @{ Name = 'bo1mp'; Lib = 'bo1mp'; Label = 'multiplayer'; Xex = 'default_mp'; Ppc = 'ppc_bo1_mp'; Toml = 'BO1MP.toml'
-            Tables = 'bo1mp_switch_tables.toml'; Files = 125; Jump = 207; Stepped = 8 }
-} } elseif ($Ghosts) { @{
-    # Stepped: 412 instructions of nine kinds in each executable, which the
-    # configuration steps over (config/GHOSTS.toml, tools/extra_instructions.py).
-    sp = @{ Name = 'ghosts'; Lib = 'ghosts'; Label = 'campaign'; Xex = 'default'; Ppc = 'ppc_ghosts'; Toml = 'GHOSTS.toml'
-            Tables = 'ghosts_switch_tables.toml'; Files = 188; Jump = 182; Stepped = 412 }
-    mp = @{ Name = 'ghostsmp'; Lib = 'ghostsmp'; Label = 'multiplayer and Extinction'; Xex = 'default_mp'; Ppc = 'ppc_ghosts_mp'; Toml = 'GHOSTSMP.toml'
-            Tables = 'ghostsmp_switch_tables.toml'; Files = 209; Jump = 218; Stepped = 412 }
-} } elseif ($Aw) { @{
-    # Stepped: 415 instructions of twelve kinds in each executable, which the
-    # configuration steps over (config/AW.toml, tools/extra_instructions.py).
-    sp = @{ Name = 'aw'; Lib = 'aw'; Label = 'campaign'; Xex = 'default'; Ppc = 'ppc_aw'; Toml = 'AW.toml'
-            Tables = 'aw_switch_tables.toml'; Files = 207; Jump = 210; Stepped = 415 }
-    mp = @{ Name = 'awmp'; Lib = 'awmp'; Label = 'multiplayer'; Xex = 'default_mp'; Ppc = 'ppc_aw_mp'; Toml = 'AWMP.toml'
-            Tables = 'awmp_switch_tables.toml'; Files = 204; Jump = 230; Stepped = 415 }
-    # The multiplayer as title update 17 makes it, for a player's own map
-    # packs (-Dlc): its executable is made here from the disc's and the
-    # update's patch, in a folder of its own.
-    mp17 = @{ Name = 'awmp17'; Lib = 'awmp17'; Label = 'multiplayer with the title update (map packs, Exo Zombies)'; Xex = 'default_mp'
-              Folder = 'aw/tu17'; Ppc = 'ppc_aw_mp_tu17'; Toml = 'AWMP.tu17.toml'
-              Tables = 'awmp_switch_tables.tu17.toml'; Files = 213; Jump = 137; Stepped = 415 }
-} } else { @{
-    sp = @{ Name = 'mw3'; Lib = 'mw3'; Label = 'campaign and Special Ops'; Xex = 'default'; Ppc = 'ppc_mw3'; Toml = 'MW3.toml'
-            Tables = 'mw3_switch_tables.toml'; Files = 146; Jump = 128 }
-    mp = @{ Name = 'mw3mp'; Lib = 'mw3mp'; Label = 'multiplayer'; Xex = 'default_mp'; Ppc = 'ppc_mw3_mp'; Toml = 'MW3MP.toml'
-            Tables = 'mw3mp_switch_tables.toml'; Files = 153; Jump = 156 }
-} }
+# (CMakeLists.txt, MW2_LIBRARY_NAME). Both are the disc's executables, which a
+# player has; the kit names their SHA-256 (the app checks a disc against them).
+$Titles = @{
+    sp = @{ Name = 'bo3'; Lib = 'bo3'; Label = 'multiplayer'; Xex = 'default'; Ppc = 'ppc_bo3'; Toml = 'BO3.toml'
+            Tables = 'bo3_switch_tables.toml'; Files = 0; Jump = 0
+            Sha = 'e64ed5fa25ca8c97d3970efc9b0d17bc32253cc43dbf9f5f96637aada064d8bb' }
+    mp = @{ Name = 'bo3zm'; Lib = 'bo3zm'; Label = 'zombies'; Xex = 'default_zm'; Ppc = 'ppc_bo3_zm'; Toml = 'BO3ZM.toml'
+            Tables = 'bo3zm_switch_tables.toml'; Files = 0; Jump = 0
+            Sha = 'd0eb63c97f69cf14ecaf5171429fa4afcce6f0fd5ca3d774c7a0af343f33fe4e' }
+}
 
 $Clock = [Diagnostics.Stopwatch]::StartNew()
 function Step($text) { Write-Host ("[{0:hh\:mm\:ss}] {1}" -f $Clock.Elapsed, $text) -ForegroundColor Cyan }
@@ -369,22 +289,16 @@ function Test-Tree($t) {
 function XexOf($t) { "$(if ($t.Folder) { $t.Folder } else { $Disc })/$($t.Xex).xex" }
 
 # Whether an extracted executable is a disc build this port supports, as one
-# line of text; throws when it is not. Modern Warfare 3's builds are listed by
-# tools/check_mw3_xex.py, Call of Duty 4's by tools/check_cod4_xex.py,
-# Advanced Warfare's by tools/check_aw_xex.py, World at War's by
-# tools/check_waw_xex.py and Black Ops' by tools/check_bo1_xex.py;
-# Modern Warfare 2 has the one disc (CMakeLists.txt, MW2_XEX_SHA256_SP/MP).
+# line of text; throws when it is not. Black Ops III's two are the disc's own
+# executables, which the runtime patches with the player's title update 5 at
+# every start; the app checks a disc against their SHA-256 (CMakeLists.txt,
+# android/app/build.gradle.kts's kit), and the setup checks the file it
+# extracted against the same.
 function Test-Xex($python, $t) {
     $xexRel = XexOf $t
-    if ($Cod4) { return Exec $python @('tools/check_cod4_xex.py', $xexRel) -Cwd $Repo }
-    if ($Ghosts) { return Exec $python @('tools/check_ghosts_xex.py', $xexRel) -Cwd $Repo }
-    if ($Aw) { return Exec $python @('tools/check_aw_xex.py', $xexRel) -Cwd $Repo }
-    if ($Waw) { return Exec $python @('tools/check_waw_xex.py', $xexRel) -Cwd $Repo }
-    if ($Bo1) { return Exec $python @('tools/check_bo1_xex.py', $xexRel) -Cwd $Repo }
-    if (-not $Mw2) { return Exec $python @('tools/check_mw3_xex.py', $xexRel) -Cwd $Repo }
     $sha = Sha256Of (Join-Path $Repo $xexRel)
-    if ($sha -ne $t.Sha) { throw "${xexRel}: SHA-256 $sha is not the Modern Warfare 2 disc's ($($t.Sha))" }
-    "${xexRel}: the Modern Warfare 2 disc's (1.0.557)"
+    if ($sha -ne $t.Sha) { throw "${xexRel}: SHA-256 $sha is not the Black Ops III disc's ($($t.Sha))" }
+    "${xexRel}: the Black Ops III disc's"
 }
 
 # MSVC/Windows SDK include and library paths, for this process only.
@@ -550,7 +464,7 @@ function Install-Package($serial, $item) {
         # a quota of its own), so a move out of it is a copy of every game
         # file (6 to 8 GB, minutes), and one within it a rename. Uninstalling
         # takes the package's own folder alone.
-        $keep = "/sdcard/Android/data/mw3-recomp-keep-$($item.Package)"
+        $keep = "/sdcard/Android/data/bo3-recomp-keep-$($item.Package)"
         $moved = "$(Exec $Adb @('-s', $serial, 'shell', "if [ -e $keep ]; then echo busy; elif [ -d $data/files ]; then mv $data/files $keep && echo moved; else echo none; fi"))"
         if ($moved -notmatch 'moved|none') {
             Warn "$keep is on the phone from a replacement that did not finish. Move it back to $data/files (or delete it), then run setup again."
@@ -601,7 +515,7 @@ function Install-CamoPacks($dest) {
             $env:PYTHONPATH = $PyLibs
         }
         Step "camouflage packs into $dest"
-        Exec $Python @('tools/camo_gen.py', '--pack', (Join-Path $dest 'mw3-recomp-originals')) -Cwd $Repo -Log 'camo_pack.log' -Quiet
+        Exec $Python @('tools/camo_gen.py', '--pack', (Join-Path $dest "$Game-recomp-originals")) -Cwd $Repo -Log 'camo_pack.log' -Quiet
     } catch {
         Warn "no camouflage packs: $($_.Exception.Message)"
         return
@@ -652,7 +566,7 @@ function Install-CamoPacks($dest) {
 # ---- 0. preflight ------------------------------------------------------------
 if (-not [Environment]::Is64BitOperatingSystem) { throw 'A 64-bit Windows is needed.' }
 if (-not (Test-Path $Tar)) { throw "$Tar is missing (Windows 10 1803 or later has it)." }
-if ($Repo -match '\s') { Warn "the repository's path has a space in it ($Repo); the Android NDK build may fail. A path such as C:\mw3 is safest." }
+if ($Repo -match '\s') { Warn "the repository's path has a space in it ($Repo); the Android NDK build may fail. A path such as C:\bo3 is safest." }
 $drive = (Get-Item $Repo).PSDrive
 $freeGb = [math]::Floor($drive.Free / 1GB)
 $memGb = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
@@ -709,7 +623,6 @@ if ($freeGb -lt 40) { Warn "only $freeGb GB free on ${drive}: about 40 GB is wan
 if ($memGb -lt 16) { Warn "$memGb GB of memory: the recompiled code is large, and the build may run out below 16 GB." }
 
 # ---- 1. what to build --------------------------------------------------------
-if ($Mw2 -and $Instance -gt 1) { throw '-Instance is for Modern Warfare 3.' }
 if (-not $Title) { $Title = Choose 'Which part of the game for Windows: both, sp (campaign and Special Ops) or mp (multiplayer)? The Android app always holds both.' @('both', 'sp', 'mp') 'both' }
 if (-not $Build) { $Build = Choose 'Build for android, pc (Windows) or both?' @('android', 'pc', 'both') 'android' }
 if ($Instance -gt 1 -and $Title -ne 'mp') { throw '-Instance is for -Title mp' }
@@ -730,14 +643,9 @@ $AppPackage = "com.$Game.recomp$Suffix"
 # multiplayer test copy (-Instance) needs only its own.
 $PcKeys = if ($Title -eq 'both') { @('sp', 'mp') } else { @($Title) }
 $Keys = if ($ForAndroid -and -not $TestCopy) { @('sp', 'mp') } else { $PcKeys }
-# With the player's map packs, the multiplayer the title update makes as well.
-# (@(): one key alone is a string, and += would append to its text.)
-if ($Dlc -and $Aw -and 'mp' -in $Keys) { $Keys = @($Keys) + 'mp17' }
-if ($Dlc -and $Aw -and 'mp' -in $PcKeys) { $PcKeys = @($PcKeys) + 'mp17' }
-
 # Each game's Windows game has a folder of its own: the disc's files are copied
 # into its game\, and two games' discs there would mix.
-$PcFolder = Join-Path $Out $(if ($Cod4) { 'pc-cod4' } elseif ($Ghosts) { 'pc-ghosts' } elseif ($Aw) { 'pc-aw' } elseif ($Waw) { 'pc-waw' } elseif ($Bo1) { 'pc-bo1' } elseif ($Mw2) { 'pc-mw2' } else { 'pc' })
+$PcFolder = Join-Path $Out 'pc'
 $needIso = ($ForPc -and -not (Test-Path (Join-Path $PcFolder 'game\default.xex'))) -or
            @($Keys | Where-Object { -not $Titles[$_].Folder -and -not (Test-Path (Join-Path $Repo "$Disc\$($Titles[$_].Xex).xex")) }).Count -gt 0 -or $PushIso
 while ($needIso -and -not ($Iso -and (Test-Path -LiteralPath $Iso -PathType Leaf))) {
@@ -746,32 +654,17 @@ while ($needIso -and -not ($Iso -and (Test-Path -LiteralPath $Iso -PathType Leaf
     $Iso = (Read-Answer "Path to your $GameName disc image (.iso; you can drag the file into this window)").Trim('"')
 }
 if ($Iso) { $Iso = (Resolve-Path -LiteralPath $Iso).Path }
-# Advanced Warfare's install disc holds two content packages, which a console
-# copies to its hard disk before the game disc will start; here they are read
-# out of the image once, into the git-ignored aw\install, and mounted from
-# there (docs/AW-BRINGUP.md).
-$InstallFolder = Join-Path $Repo 'aw\install'
-$InstallPackages = @('41560914051BF3C0', '4156091407406280')
-# Its language folders other than English's (the voice languages,
-# docs/languages.md): about 60 MB, read out of the image when it is given,
-# into the git-ignored aw\languages, and copied into the game folder.
-$LanguageFolder = Join-Path $Repo 'aw\languages'
-$Languages = @('french', 'german', 'italian', 'polish', 'portuguese', 'russian', 'spanish', 'spanishna')
-$InstallPath = 'content/0000000000000000/41560914/00000002/'
-# Ghosts' install disc has the one package (docs/GHOSTS-BRINGUP.md).
-if ($Ghosts) {
-    $InstallFolder = Join-Path $Repo 'ghosts\install'
-    $InstallPackages = @('8C7CB7BEC20F69AFB35D9D2461CD7C528BD1714141')
-    $InstallPath = 'content/0000000000000000/415608FC/00000002/'
-    $LanguageFolder = Join-Path $Repo 'ghosts\languages'
-}
-$needInstallIso = $Aw -and -not $GameOnly -and
-                  @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) }).Count -gt 0
-while ($needInstallIso -and -not ($InstallIso -and (Test-Path -LiteralPath $InstallIso -PathType Leaf))) {
-    if ($InstallIso) { Warn "no file at $InstallIso" }
-    if (-not $Interactive) { throw 'Give the install disc''s image with -InstallIso <path>.' }
-    $InstallIso = (Read-Answer "Path to the image of $GameName's install disc (.iso)").Trim('"')
-}
+# Black Ops III's disc has no separate install disc and no voice languages to
+# read out of an image: its two executables are the disc's own, patched with the
+# player's title update 5 at every start (docs/BO3-BRINGUP.md). The variables
+# the install-disc and language flows use are left empty for the paths that
+# read them.
+$InstallFolder = $null
+$InstallPackages = @()
+$LanguageFolder = $null
+$Languages = @()
+$InstallPath = ''
+$needInstallIso = $false
 if ($InstallIso) { $InstallIso = (Resolve-Path -LiteralPath $InstallIso).Path }
 # A player's own downloadable content (docs/dlc.md): the packages are read
 # where they lie. $DlcRoot is the folder that holds them all, $DlcFiles the
@@ -850,16 +743,6 @@ if ($ForAndroid) {
 }
 
 # ---- 3. the executables, out of the disc image -------------------------------
-if ($needInstallIso) {
-    Step 'copy the content packages from the install disc''s image (read-only; 2 to 4 GB)'
-    Exec $Python @('tools/xdvdfs.py', $InstallIso, $InstallFolder, $InstallPath) -Cwd $Repo -Log 'extract_install_packages.log' -Quiet
-    $missing = @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) })
-    if ($missing.Count) { throw "that image has no package $($missing -join ', '): is it $GameName's install disc?" }
-}
-if ($Aw -and $InstallIso) {
-    Step 'copy the install disc''s language folders from its image (read-only; about 60 MB)'
-    Exec $Python (@('tools/xdvdfs.py', $InstallIso, $LanguageFolder) + @($Languages | ForEach-Object { "$_/" })) -Cwd $Repo -Log 'extract_languages.log' -Quiet
-}
 foreach ($key in @($Keys)) {
     $t = $Titles[$key]
     # One an update makes is made in step 4, with the recompiler's patcher.
@@ -878,35 +761,11 @@ foreach ($key in @($Keys)) {
         } else { throw "$($t.Xex).xex is not a disc build this port supports: $($_.Exception.Message)" }
     }
 }
-if ('mp' -notin $Keys) { $Keys = @($Keys | Where-Object { $_ -ne 'mp17' }) }
 $PcKeys = @($PcKeys | Where-Object { $_ -in $Keys })
-if ($Dlc) {
-    Step 'look at the downloadable content (read-only)'
-    $dlcTitle = if ($Ghosts) { '415608FC' } elseif ($Aw) { '41560914' } elseif ($Cod4) { '415607E6' } elseif ($Waw) { '4156081C' } elseif ($Bo1) { '41560855' } elseif ($Mw2) { '41560817' } else { '415608CB' }
-    foreach ($line in @(Exec $Python @('tools/aw_dlc.py', $Dlc, '--title', $dlcTitle) -Cwd $Repo)) {
-        if ("$line" -match '^root (.+)$') { $DlcRoot = $Matches[1] }
-        elseif ("$line" -match '^update (.+)$') { if (-not $DlcUpdate) { $DlcUpdate = $Matches[1] } }
-        elseif ("$line" -match '^pack ([^\t]+)\t(.*)$') {
-            if ((Split-Path -Leaf $Matches[1]) -notin $InstallPackages) { $DlcFiles += $Matches[1]; Note "$($Matches[2])" }
-        }
-        # A package that is damaged, stopped part-way or another game's: the
-        # game would call it a corrupt content pack, so it is left out and said.
-        elseif ("$line" -match '^bad ([^\t]+)\t(.*)$') { Warn "$($Matches[2]). It is not copied or used ($($Matches[1]))." }
-    }
-    if ($Aw) {
-        if (-not $DlcUpdate) {
-            throw "No title update is in $Dlc. The map packs are for the updated game: copy Content\0000000000000000\41560914\000B0000 off the console as well (docs\dlc.md)."
-        }
-        Note "title update: $(Split-Path -Leaf $DlcUpdate)"
-        $DlcFiles += $DlcUpdate
-    } else {
-        # The other three games play the disc's executables, which read the
-        # packs themselves; a title update's files are for the executable
-        # it makes.
-        if (-not $DlcFiles.Count) { throw "No map pack of $GameName is in ${Dlc}: its packages are in Content\0000000000000000\$dlcTitle\00000002 on the console's hard disk (docs\dlc.md)." }
-        if ($DlcUpdate) { Note "title update $(Split-Path -Leaf $DlcUpdate): not used, the game is played as the disc has it" }
-    }
-}
+# Black Ops III has no downloadable content to set up: its two executables are
+# the disc's own, patched with the player's title update 5 at every start, and
+# the game is played as the disc has it (docs/BO3-BRINGUP.md). -Dlc is not
+# taken; $DlcRoot, $DlcFiles and $DlcUpdate stay empty.
 if ($ForAndroid -and -not $TestCopy -and $Keys.Count -lt 2) {
     throw 'The Android app holds the campaign and the multiplayer, and needs both executables to be disc builds this port supports.'
 }
@@ -977,40 +836,6 @@ if ($toRecompile.Count -and -not ((Test-Path $XenonExe) -and (Test-Path $Analyse
     Exec $CMake @('--build', "$Xenon\build", '--target', 'XenonAnalyse', 'XenonRecomp') -Log 'xenon_build.log' -Quiet
 }
 
-# The executable the title update makes of the disc's multiplayer: the
-# update's own patch applied to it by XenonRecomp's patcher (tools/xexpatch.cpp),
-# as a console does when it starts an updated game. Kept in the git-ignored
-# aw\tu17, for the recompiler; the game itself makes it again at every start.
-if ('mp17' -in $Keys) {
-    $t = $Titles['mp17']
-    $updated = Join-Path $Repo (XexOf $t)
-    if (-not (Test-Path $updated)) {
-        Step 'apply the title update''s patch to default_mp.xex'
-        New-Item -ItemType Directory -Force (Split-Path -Parent $updated) | Out-Null
-        $patcher = Join-Path $Xenon 'build\xexpatch.exe'
-        if (-not (Test-Path $patcher)) {
-            $libraries = @((Join-Path $Xenon 'build\XenonUtils\XenonUtils.lib'), (Join-Path $Xenon 'build\thirdparty\disasm\disasm.lib'))
-            $vcvars = Find-VsTools
-            if (-not $vcvars -or @($libraries | Where-Object { -not (Test-Path $_) }).Count -or -not (Test-Path "$Llvm\bin\clang-cl.exe")) {
-                throw 'The patcher is built with the recompiler''s libraries, which are not here: run setup once with -Recomp, then again with -Dlc.'
-            }
-            Use-VsTools $vcvars
-            Exec "$Llvm\bin\clang-cl.exe" (@('/nologo', '/std:c++20', '/O1', '/EHsc', '/MT', '/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH',
-                                              "/I$Xenon\XenonUtils", "/I$Xenon\thirdparty\simde", (Join-Path $Repo 'tools\xexpatch.cpp')) + $libraries +
-                                            @("/Fe$patcher", "/Fo$Xenon\build\")) -Log 'xexpatch_build.log' -Quiet
-        }
-        $patch = Join-Path (Split-Path -Parent $updated) 'default_mp.xexp'
-        Exec $Python @('tools/aw_dlc.py', $Dlc, '--patch', $patch) -Cwd $Repo -Log 'extract_update_patch.log' -Quiet
-        Exec $patcher @((Join-Path $Repo "$Disc\default_mp.xex"), $patch, "$updated.part") -Log 'xexpatch.log' -Quiet
-        Move-Item -Force "$updated.part" $updated
-    }
-    try { Test-Xex $Python $t }
-    catch {
-        Remove-Item -Force $updated
-        throw "That title update does not make the executable this port is for (title update 17's): $($_.Exception.Message)"
-    }
-}
-
 foreach ($key in @($Keys)) {
     $t = $Titles[$key]
     $xexRel = XexOf $t
@@ -1026,7 +851,9 @@ foreach ($key in @($Keys)) {
         # Call of Duty 4 has a kind of jump table the analyser does not
         # recognise. Its own alone: the other games' tables are part of what
         # their game code is checked against, and stay as the analyser writes them.
-        if ($Cod4 -or $Aw -or $Waw -or $Bo1) { Exec $Python @('tools/intext_switch_tables.py') -Cwd $Repo -Log "$($t.Name)_intext_tables.log" -Quiet }
+        # Black Ops III's jump tables the analyser does not find are added
+        # (tools/intext_switch_tables.py, InTextTables.kt).
+        Exec $Python @('tools/intext_switch_tables.py') -Cwd $Repo -Log "$($t.Name)_intext_tables.log" -Quiet
         # XenonRecomp crashes, rather than complaining, when its output directory is missing.
         # The tree of the run before is kept beside it until this one is
         # whole, to tell which files come out as they were; a tree without
@@ -1096,7 +923,7 @@ if ($ForAndroid) {
     # Whether the app is built here: always, but for the app with the whole
     # game, which is the published one unless -Dev asks. World at War, Black
     # Ops and Ghosts have no published app.
-    $BuildApp = -not $Split -or $Dev -or $Waw -or $Bo1 -or $Ghosts
+    $BuildApp = -not $Split -or $Dev
 
     if ($Split) {
         # ---- the game code: a library for each title, in a package ----------
@@ -1113,8 +940,8 @@ if ($ForAndroid) {
             $t = $Titles[$key]
             $buildDir = Join-Path $Out "build-game-$($t.Lib)"
             Step "build the game code: $($t.Label) (log: out\logs\game_$($t.Lib).log)"
-            # Modern Warfare 3's titles configure only with these two.
-            $titleArgs = if ($Mw2) { @() } else { @('-DMW3_RECOMP_ONLY=ON', '-DMW3_LINK_PROBE=ON') }
+            # Black Ops III's titles configure only with these two.
+            $titleArgs = @('-DMW3_RECOMP_ONLY=ON', '-DMW3_LINK_PROBE=ON')
             Exec $ndkCMake (@('-S', $Repo, '-B', $buildDir, '-G', 'Ninja', "-DCMAKE_MAKE_PROGRAM=$(& $fwd $ndkNinja)",
                               "-DCMAKE_TOOLCHAIN_FILE=$(& $fwd (Join-Path $Sdk 'ndk\28.2.13676358\build\cmake\android.toolchain.cmake'))",
                               '-DANDROID_ABI=arm64-v8a', '-DANDROID_PLATFORM=android-26', '-DANDROID_STL=c++_static',
@@ -1152,7 +979,7 @@ if ($ForAndroid) {
                 if ($abi) {
                     $wanted = @((Exec 'curl.exe' @('-fsSL', '--retry', '3', $abi.browser_download_url)) | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
                     if (@($built | Where-Object { $_ -notin $wanted }).Count) {
-                        Warn "the game code just built is not what the published app $($release.tag_name) was built for (this folder is newer or older than that release). The app will say so and not start the game. Either wait for the next release, or build the game code of that one: git checkout $($release.tag_name), then setup\setup.cmd$(if ($Game -ne 'mw3') { " -Game $Game" }) -GameOnly."
+                        Warn "the game code just built is not what the published app $($release.tag_name) was built for (this folder is newer or older than that release). The app will say so and not start the game. Either wait for the next release, or build the game code of that one: git checkout $($release.tag_name), then setup\setup.cmd -GameOnly."
                     }
                 }
             } else {
@@ -1192,34 +1019,11 @@ if ($ForAndroid) {
                 Remove-Item -Force -ErrorAction SilentlyContinue $turnip, "$turnip.part"
             }
         }
-        # Modern Warfare 3's app carries the multiplayer's camouflage packs as
-        # assets and copies them into the game folder when it starts
-        # (CamoPacks.kt), and the list of known packs, by which it credits a
-        # mod the player adds and fetches the ones the project hosts.
-        if ($Game -eq 'mw3' -and @($Keys) -contains 'mp') {
-            $assets = Join-Path $Repo 'android\app\src\mw3\assets'
-            Install-CamoPacks (Join-Path $assets 'camos')
-            Copy-Item -Force $CamoPackList (Join-Path $assets 'camo-packs.json')
-        }
-        # One app with both titles: the campaign's build makes the
-        # multiplayer's library as well (cmake/android.cmake, MW2_BOTH_TITLES).
-        $apps = if ($TestCopy) {
-            @(@{ Label = "multiplayer test copy $Instance"; Task = 'assembleMw3mpTu0Debug'; Variant = 'mw3mpTu0'; Apk = "mw3mp$Instance-debug.apk"; Package = "com.mw3.recomp.mp$Instance" })
-        } elseif ($Ghosts) {
-            @(@{ Label = 'app, without the game code'; Task = 'assembleGhostsTu0Debug'; Variant = 'ghostsTu0'; Apk = "ghosts$Suffix-debug.apk"; Package = $AppPackage })
-        } elseif ($Aw) {
-            @(@{ Label = 'app, without the game code'; Task = 'assembleAwTu0Debug'; Variant = 'awTu0'; Apk = "aw$Suffix-debug.apk"; Package = $AppPackage })
-        } elseif ($Cod4) {
-            @(@{ Label = 'app, without the game code'; Task = 'assembleCod4Tu0Debug'; Variant = 'cod4Tu0'; Apk = "cod4$Suffix-debug.apk"; Package = $AppPackage })
-        } elseif ($Waw) {
-            @(@{ Label = 'app, without the game code'; Task = 'assembleWawTu0Debug'; Variant = 'wawTu0'; Apk = "waw$Suffix-debug.apk"; Package = $AppPackage })
-        } elseif ($Bo1) {
-            @(@{ Label = 'app, without the game code'; Task = 'assembleBo1Tu0Debug'; Variant = 'bo1Tu0'; Apk = "bo1$Suffix-debug.apk"; Package = $AppPackage })
-        } elseif ($Mw2) {
-            @(@{ Label = 'app, without the game code'; Task = 'assembleMw2Tu0Debug'; Variant = 'mw2Tu0'; Apk = "mw2$Suffix-debug.apk"; Package = $AppPackage })
-        } else {
-            @(@{ Label = 'app, without the game code'; Task = 'assembleMw3Tu0Debug'; Variant = 'mw3Tu0'; Apk = "mw3$Suffix-debug.apk"; Package = $AppPackage })
-        }
+        # Black Ops III's app carries both titles in one build (the multiplayer
+        # and the zombies; cmake/android.cmake, MW2_BOTH_TITLES), so one app
+        # is built, without the game code (the player builds that from their
+        # disc). The variant is bo3Tu0, as the release workflow builds.
+        $apps = @(@{ Label = 'app, without the game code'; Task = 'assembleBo3Tu0Debug'; Variant = 'bo3Tu0'; Apk = "bo3$Suffix-debug.apk"; Package = $AppPackage })
         foreach ($app in $apps) {
             Step "build the $($app.Label) (gradle $($app.Task); log: out\logs\gradle_$($app.Variant).log)"
             Exec (Join-Path $Repo 'android\gradlew.bat') ($gradleArgs + ":app:$($app.Task)") -Cwd (Join-Path $Repo 'android') -Log "gradle_$($app.Variant).log" -Quiet
@@ -1247,47 +1051,30 @@ if ($ForPc) {
         Step 'copy the game files from the disc image (read-only; about 7.4 GB)'
         Exec $Python @('tools/xdvdfs.py', $Iso, $pcGame) -Cwd $Repo -Log 'extract_pc_game.log' -Quiet
     }
-    if ($Aw -and (Test-Path $LanguageFolder)) {
-        Step 'copy the install disc''s language folders into the game folder'
-        Copy-Item (Join-Path $LanguageFolder '*') $pcGame -Recurse -Force
-    } elseif ($Aw) { Note 'no -InstallIso this time: the voice languages need the install disc''s language folders (run again with -InstallIso).' }
     $fwd = { param($p) $p -replace '\\', '/' }
     foreach ($key in @($PcKeys)) {
         $t = $Titles[$key]
         $buildDir = Join-Path $Out "build-pc-$($t.Name)"
         Step "build the Windows $($t.Label) (log: out\logs\pc_$($t.Name).log)"
         $env:MW2_TITLE = $t.Name; $env:MW2_VERSION = 'tu0'
-        # The version and the title's kind are options of the configure, which
-        # does not read them from the environment: Modern Warfare 2 is the
-        # disc's executable (tu0, where the desktop default is tu6) with its
-        # own runtime; the other games configure as Modern Warfare 3 does.
-        $titleArgs = if ($Mw2) { @('-DMW2_VERSION=tu0') } else { @('-DMW3_RECOMP_ONLY=ON', '-DMW3_LINK_PROBE=ON') }
+        # Black Ops III configures as Modern Warfare 3 does: its two
+        # executables are the disc's, which the runtime patches at every start.
+        $titleArgs = @('-DMW3_RECOMP_ONLY=ON', '-DMW3_LINK_PROBE=ON')
         # A diagnostics build, as tested: its log is what a bug report needs.
         Exec $CMake (@('-S', $Repo, '-B', $buildDir, '-G', 'Ninja', "-DCMAKE_MAKE_PROGRAM=$(& $fwd $Ninja)",
                        '-DCMAKE_BUILD_TYPE=Release', "-DCMAKE_TOOLCHAIN_FILE=$(& $fwd (Join-Path $Repo 'cmake\mingw-w64.cmake'))",
                        "-DLLVM_MINGW=$(& $fwd $MingwDir)", "-DMW2_TITLE=$($t.Name)",
                        '-DMW2_DIAGNOSTICS=ON', '-DMW2_PORTABLE=OFF', '-DMW2_LTO=OFF') + $titleArgs) -Log "pc_$($t.Name)_configure.log" -Quiet
         Exec $CMake @('--build', $buildDir, '--target', 'mw2') -Log "pc_$($t.Name).log" -Quiet
-        # Modern Warfare 2's executable is mw2.exe for either title (CMakeLists.txt,
-        # MW2_LIBRARY_NAME); beside each other they are named as their libraries.
-        $built = if ($Mw2) { 'mw2.exe' } else { "$($t.Name).exe" }
+        # The executable is named as its library (CMakeLists.txt, MW2_LIBRARY_NAME).
+        $built = "$($t.Name).exe" 
         $exe = "$($t.Lib).exe"
         Copy-Item (Join-Path $buildDir $built) (Join-Path $pc $exe) -Force
-        $launcher = if ($key -eq 'mp17') { 'Multiplayer with map packs.cmd' } elseif ($key -eq 'mp') { 'Multiplayer.cmd' } else { 'Campaign.cmd' }
+        $launcher = if ($key -eq 'mp') { 'Zombies.cmd' } else { 'Multiplayer.cmd' }
         $lines = '@echo off', "rem Settings are in .env beside this file (docs/switches.md); the log is $Game.log.",
                  'cd /d "%~dp0"', "$exe game\$($t.Xex).xex game"
         [IO.File]::WriteAllText((Join-Path $pc $launcher), (($lines -join "`r`n") + "`r`n"))
-        if ($key -eq 'mp17') {
-            # Exo Zombies is the same executable in another mode, which the
-            # updated campaign's menu names in the launch data: 0x3F8 bytes,
-            # the first word 11 and the mode, 5, at 0x3D8 (docs/AW-BRINGUP.md).
-            $data = '0000000b' + ('00' * 0x3D4) + '00000005' + ('00' * 0x1C)
-            $lines = '@echo off', 'rem Exo Zombies: the multiplayer with the title update, started in its zombies mode.',
-                     'cd /d "%~dp0"', "set MW2_LAUNCH_DATA=$data", "$exe game\$($t.Xex).xex game"
-            [IO.File]::WriteAllText((Join-Path $pc 'Exo Zombies.cmd'), (($lines -join "`r`n") + "`r`n"))
-        }
     }
-    if ($Game -eq 'mw3' -and @($Keys) -contains 'mp') { Install-CamoPacks (Join-Path $pcGame 'camos') }
     $envFile = Join-Path $pc '.env'
     if (-not (Test-Path $envFile)) {
         # The name every PC starts with is its own, as every phone's is
@@ -1302,29 +1089,11 @@ if ($ForPc) {
         if (-not $name) { $name = $own }
         if ($name.Length -gt 15) { $name = $name.Substring(0, 15) }
         $online = "MW2_NETWORK=server`nMW2_SERVER=$DefaultRelay`nMW2_NAME=$name`nMW2_FULLSCREEN=0`n"
-        # World at War is given no relay: its play over one has not been run
-        # (docs/WAW-BRINGUP.md).
-        # Advanced Warfare is told where the install disc's packages are
-        # rather than given a copy of their 4 GB. Each has a log of its own
-        # name.
-        $settings = if ($Cod4) { $online + "MW2_LOG_FILE=cod4.log`n" }
-                    elseif ($Waw) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=waw.log`n" }
-                    elseif ($Bo1) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=bo1.log`n" }
-                    # No relay: its play over one has not been run.
-                    elseif ($Ghosts) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=ghosts.log`nMW2_DLC_DIR=$InstallFolder`n" }
-                    elseif ($Aw) { $online + "MW2_LOG_FILE=aw.log`nMW2_DLC_DIR=$InstallFolder`n" }
-                    elseif ($Mw2) { $online + "MW2_LOG_FILE=mw2.log`n" }
-                    else { $online + "MW2_LOG_FILE=mw3.log`n" }
+        # Black Ops III plays over the relay, with a log of its own name.
+        $settings = $online + "MW2_LOG_FILE=bo3.log`n"
         # Every game with everything unlocked (docs/unlocks.md): the game has
         # it on without the line too, which is here to be seen and set to 0.
         [IO.File]::WriteAllText($envFile, "MW2_UNLOCK_ALL=1`n" + $settings)
-    }
-    # The player's packs are read where they lie too: their folder is named
-    # after the install disc's (runtime/kernel/content.cpp takes several).
-    if ($DlcRoot) {
-        $lines = @([IO.File]::ReadAllLines($envFile) | Where-Object { $_ -notmatch '^MW2_DLC_DIR=' })
-        $folders = if ($Aw) { "$InstallFolder;$DlcRoot" } else { $DlcRoot }
-        [IO.File]::WriteAllText($envFile, (($lines + "MW2_DLC_DIR=$folders") -join "`n") + "`n")
     }
 }
 
@@ -1350,77 +1119,6 @@ if ($ForAndroid -and $Apks.Count -and $NoInstall) {
     } else {
         if ($Install -or (Ask "Install on $serial now?" $true)) {
             foreach ($item in $Apks) { Install-Package $serial $item }
-            # The camouflage packs that are not in the published app, which
-            # carries the project's own alone -- the ones fetched and the
-            # player's own mods -- go into the game folder, where the app
-            # leaves a pack it did not put there as it is (CamoPacks.kt).
-            if ($Split -and $Game -eq 'mw3' -and -not $GameOnly -and -not $BuildApp) {
-                $packs = Join-Path $Out 'camos'
-                Install-CamoPacks $packs
-                $gameFolder = "/sdcard/Android/data/$AppPackage/files/game"
-                try {
-                    # An if, not `[ -d ] &&`: a folder that is not there must not be a failed command.
-                    if ("$(Exec $Adb @('-s', $serial, 'shell', "if [ -d $gameFolder ]; then echo there; fi"))" -match 'there') {
-                        Exec $Adb @('-s', $serial, 'push', $packs, "$gameFolder/") | Out-Null
-                        Note 'camouflage packs copied into the game folder.'
-                    } else { Note 'the game files are not installed on the phone yet: run setup again afterwards for the camouflage packs of other authors.' }
-                } catch { Warn "could not copy the camouflage packs: $($_.Exception.Message)" }
-            }
-            # Each title used to be an app of its own (Modern Warfare 3's
-            # multiplayer; Modern Warfare 2's campaign and multiplayer). Its
-            # profile, saves and rank are that app's saves folder, which the
-            # app keeps as saves for the campaign and mp\saves for the
-            # multiplayer (Title.home); an app cannot read another's folder on
-            # a current Android, adb can. Never over saves already there, and
-            # the old app and its files are left as they are.
-            if ($Split -and -not $Suffix -and -not $Cod4 -and -not $Aw -and -not $Waw -and -not $Bo1) {
-                $files = "/sdcard/Android/data/$AppPackage/files"
-                $oldApps = if ($Mw2) {
-                    @(@{ Package = 'cod.modern.warfare2.sp'; Home = $files; Label = 'campaign' },
-                      @{ Package = 'cod.modern.warfare2.mp'; Home = "$files/mp"; Label = 'multiplayer' })
-                } else {
-                    @(@{ Package = 'com.mw3.recomp.mp'; Home = "$files/mp"; Label = 'multiplayer' })
-                }
-                foreach ($old in $oldApps) {
-                    $oldSaves = "/sdcard/Android/data/$($old.Package)/files/saves"
-                    try {
-                        $moved = Exec $Adb @('-s', $serial, 'shell', "if [ -d $oldSaves ] && [ ! -e $($old.Home)/saves ]; then mkdir -p $($old.Home) && cp -r $oldSaves $($old.Home)/saves && echo copied; fi")
-                        if ("$moved" -match 'copied') { Note "the old $($old.Label) app's saves were copied into the app." }
-                        if ("$(Exec $Adb @('-s', $serial, 'shell', 'pm', 'list', 'packages', $old.Package))" -match "$([regex]::Escape($old.Package))(\s|$)") {
-                            Note "the old $($old.Label) app ($($old.Package)) is no longer needed: uninstalling it on the phone frees its copy of the game files."
-                        }
-                    } catch { Warn "could not look for the old $($old.Label) app's saves: $($_.Exception.Message)" }
-                }
-            }
-            # Advanced Warfare's install disc, and a player's own map packs
-            # (-Dlc): the packages go beside the game folder, where the
-            # runtime looks for a title's installed content
-            # (runtime/kernel/content.cpp). Files of the same size are skipped.
-            if (($Aw -and -not $GameOnly) -or $DlcFiles.Count) {
-                $dlc = "/sdcard/Android/data/$AppPackage/files/dlc"
-                Exec $Adb @('-s', $serial, 'shell', "mkdir -p $dlc") | Out-Null
-                $packages = @($DlcFiles | ForEach-Object { Get-Item -LiteralPath $_ })
-                if ($Aw -and -not $GameOnly) {
-                    Step 'adb push the install disc''s packages (4 GB) to the app''s dlc folder'
-                    $packages = @(Get-ChildItem -Recurse -File $InstallFolder) + $packages
-                }
-                if ($DlcFiles.Count) { Step ("adb push your map packs{0} ({1:N1} GB) to the app's dlc folder" -f $(if ($DlcUpdate -and $Aw) { ' and the title update' } else { '' }), ((($DlcFiles | ForEach-Object { (Get-Item -LiteralPath $_).Length }) | Measure-Object -Sum).Sum / 1GB)) }
-                foreach ($package in $packages) {
-                    $there = "$(Exec $Adb @('-s', $serial, 'shell', "stat -c %s $dlc/$($package.Name) 2>/dev/null || echo 0"))".Trim()
-                    if ($there -ne "$($package.Length)") { Exec $Adb @('-s', $serial, 'push', $package.FullName, "$dlc/$($package.Name)") | Out-Null }
-                }
-            }
-            # Advanced Warfare's language folders go into the game folder,
-            # where the title looks for a voice language's (docs/languages.md).
-            if ($Aw -and -not $GameOnly -and (Test-Path $LanguageFolder)) {
-                $gameFolder = "/sdcard/Android/data/$AppPackage/files/game"
-                try {
-                    if ("$(Exec $Adb @('-s', $serial, 'shell', "if [ -d $gameFolder ]; then echo there; fi"))" -match 'there') {
-                        Step 'adb push the install disc''s language folders (60 MB) into the game folder'
-                        foreach ($language in Get-ChildItem -Directory $LanguageFolder) { Exec $Adb @('-s', $serial, 'push', $language.FullName, "$gameFolder/") | Out-Null }
-                    } else { Note 'the game files are not installed on the phone yet: run setup again afterwards for the voice languages.' }
-                } catch { Warn "could not copy the language folders: $($_.Exception.Message)" }
-            }
         }
         if ($Iso -and ($PushIso -or (Ask 'Copy the disc image to the phone''s Download folder for the app''s installer (7-8 GB, several minutes)?' $false))) {
             Step 'adb push the disc image to /sdcard/Download/'
@@ -1433,15 +1131,11 @@ if ($ForAndroid -and $Apks.Count -and $NoInstall) {
 Step 'done'
 foreach ($item in $Apks) { Note "APK: $($item.Apk)" }
 if ($ForPc) {
-    Note "Windows game: $PcFolder (start Campaign.cmd or Multiplayer.cmd; settings in .env)"
-    if ('mp' -in $PcKeys) { Note "Split screen: two controllers (the keyboard and mouse are the first one's), Multiplayer.cmd, then $(if ($Aw) { 'LOCAL PLAY' } else { 'SPLIT SCREEN' }) in its menu and A at each controller." }
-    if ('mp17' -in $PcKeys) { Note 'With your map packs: "Multiplayer with map packs.cmd" and "Exo Zombies.cmd" (docs\dlc.md).' }
-    elseif ($DlcRoot) { Note 'Your map packs are read from where they are (MW2_DLC_DIR in .env; docs\dlc.md).' }
+    Note "Windows game: $PcFolder (start Multiplayer.cmd or Zombies.cmd; settings in .env)"
 }
 if ($GameOnly) { Note 'The game code is built for this state of the folder. If the app on the phone still refuses it, the app is older or newer than this folder: update the app (it offers to) or the folder (git pull).' }
 elseif ($ForAndroid) {
-    # Advanced Warfare's README is the front page of its own repository, where
-    # it is README.md; here it lies beside the other games'.
-    $guide = if ($Mw2) { 'docs\MW2-ANDROID.md' } elseif ($Cod4) { 'docs\COD4-BRINGUP.md' } elseif ($Waw) { 'docs\WAW-BRINGUP.md' } elseif ($Bo1) { 'docs\BO1-BRINGUP.md' } elseif ($Ghosts) { 'docs\GHOSTS-BRINGUP.md' } elseif ($Aw -and (Test-Path (Join-Path $Repo 'README-AW.md'))) { 'README-AW.md' } else { 'README.md' }
+    # The bring-up doc is the guide for what the app does on the phone.
+    $guide = 'docs\BO3-BRINGUP.md'
     Note "On the phone: open the app, `"Install the game files`", choose the disc image. See $guide."
 }

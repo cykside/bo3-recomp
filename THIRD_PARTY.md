@@ -9,7 +9,7 @@ time and are not stored here.
 
 | component | where | licence |
 |---|---|---|
-| [XenonRecomp](https://github.com/hedge-dev/XenonRecomp) (and its submodules) | fetched into `XenonRecomp/` by `build.sh`, `tools/recomp_mw3.sh` and `setup/setup.ps1`; our changes are `patches/xenonrecomp-mw2.patch` | MIT |
+| [XenonRecomp](https://github.com/hedge-dev/XenonRecomp) (and its submodules) | fetched into `XenonRecomp/` by `build.sh` and `setup/setup.ps1`; our changes are `patches/xenonrecomp-mw2.patch` | MIT |
 | [SDL 3](https://github.com/libsdl-org/SDL) | fetched by CMake | zlib |
 | [Dear ImGui](https://github.com/ocornut/imgui) | fetched by CMake (desktop launcher) | MIT |
 | [zlib](https://github.com/madler/zlib) | fetched by CMake | zlib |

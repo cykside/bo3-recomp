@@ -12,9 +12,9 @@
 # the Turnip driver in it (android/fetch_deps.sh). RELEASE_WORK is the folder
 # docs/android-releases.md names: keys/mw3-release.properties and the SDK and
 # JDK in mw3-android/.toolchain are taken from it. PACKAGE_SUFFIX is .ug unless
-# set. The environment is the release workflows' (.github/workflows), which is
-# why Modern Warfare 3 gets its disc's executable hash: without it the app
-# refuses the player's own disc, as it did the first time this was tried.
+# set. The environment is the release workflows' (.github/workflows). Black
+# Ops III's disc executables are named by CMakeLists.txt's defaults for a
+# build with no bo3/tu0 folder, so no executable hash has to be told here.
 set -euo pipefail
 worktree=$1 out=$2
 shift 2
@@ -27,7 +27,7 @@ done < "$keys"
 toolchain="$RELEASE_WORK/mw3-android/.toolchain"
 export JAVA_HOME="$toolchain/jdk17" ANDROID_HOME="$toolchain/android-sdk" ANDROID_SDK_ROOT="$toolchain/android-sdk"
 export GRADLE_USER_HOME="$toolchain/gradle-home"
-export MW2_LTO=OFF MW3_XEX_SHA256=e94de720373d668a2bd592dfc74339bfbbc98cca993176fcd055b1449633bcd1
+export MW2_LTO=OFF
 export MW2_BUILD_STAMP="$(date -u +%Y-%m-%d)" MW2_BUILD_SHA="$(git -C "$worktree" rev-parse --short=7 HEAD)"
 mkdir -p "$out"
 cd "$worktree/android"

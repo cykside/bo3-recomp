@@ -29,7 +29,6 @@
 #include "guest.h"
 #include "log.h"
 #include "kernel/kernel.h"
-#include "mw3_dlc_maps.h"
 #if defined(AW_TITLE)
 #include "aw_game_type.h"
 #include "aw_zombie_bots.h"

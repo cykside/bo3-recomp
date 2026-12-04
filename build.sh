@@ -1,9 +1,9 @@
 #!/bin/bash
-# End-to-end MW2 (Xbox 360) -> native x86-64 recompilation.
+# End-to-end Black Ops III (Xbox 360) -> native x86-64 recompilation.
 #   Prereqs: cmake ninja-build clang-18 lld-18   (apt)
 #   Input:   the retail ISO; everything else is derived.
-#   TITLE=sp (default) builds default.xex, the campaign and special ops, into
-#   build/; TITLE=mp builds default_mp.xex, the multiplayer, into build-mp/.
+#   TITLE=sp (default) builds default.xex, the multiplayer, into
+#   build/; TITLE=mp builds default_mp.xex, the zombies, into build-mp/.
 #   The two share the runtime and nothing else: each has its own recompiled
 #   tree (ppc/, ppc_mp/), switch tables and build directory.
 #   RELEASE_TAG=<tag> is the release the build is published as (v0.3.0): the

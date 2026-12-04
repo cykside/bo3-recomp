@@ -28,70 +28,35 @@ val repositoryRoot = file("../..")
 //   MW2_KEYSTORE and friends  a signing key, so the apk is installable
 fun setting(name: String): String? = System.getenv(name)?.trim()?.ifEmpty { null }
 
-// The Modern Warfare 3 discs the published app installs and runs: the
-// executables the release workflow and tools/release/update_test_apks.sh give
-// as MW3_XEX_SHA256 and CMakeLists.txt falls back to. The app's own check of a
-// disc (kitGames) and the installer built into its runtime take the same
-// executable, chosen as CMakeLists.txt chooses it: the build machine's
-// MW3_XEX_SHA256 (_MP), else the executable in mw3/tu0, else this one. So a
-// disc is never accepted by the one and refused by the other. The bring-up's
-// other packaging of the campaign's executable (tools/check_mw3_xex.py) is
-// accepted only by a build made with it in mw3/tu0.
-val mw3ReleaseExecutableSha256 = "e94de720373d668a2bd592dfc74339bfbbc98cca993176fcd055b1449633bcd1"
-val mw3ReleaseExecutableMpSha256 = "0d7669844122b8f94e29ec87baf6bf0a7b84ab4abad8a82b43aa444682f90f7c"
-fun mw3Executable(variable: String, file: String, release: String): String = setting(variable)
-    ?: File(repositoryRoot, "mw3/tu0/$file").takeIf { it.isFile }?.let { found ->
-        MessageDigest.getInstance("SHA-256").digest(found.readBytes()).joinToString("") { "%02x".format(it) }
-    }
-    ?: release
-val mw3ExecutableSha256 = mw3Executable("MW3_XEX_SHA256", "default.xex", mw3ReleaseExecutableSha256)
-val mw3ExecutableMpSha256 = mw3Executable("MW3_XEX_SHA256_MP", "default_mp.xex", mw3ReleaseExecutableMpSha256)
+// The app is Black Ops III only: the executables each player's own disc and
+// title update make (default.xex for the multiplayer, default_zm.xex for the
+// zombies) are recompiled on the device from their own disc, so this app
+// carries no recompiled code and no disc hash of its own.
 
-// -PmpInstance=2: a copy of Modern Warfare 3's multiplayer alone, as an app
-// of its own beside the game (com.mw3.recomp.mp2, "CoD: MW3 Multiplayer (2)"),
-// so that two can play each other on one device (docs/MW3-MP-BRINGUP.md).
-// Debug builds only. It is the game's libmw3mp.so; the copy has its own
-// settings, game folder and saves.
-val mpInstance = (findProperty("mpInstance") as String?)?.toIntOrNull()?.coerceIn(1, 9) ?: 1
-// Where the native build of an app that carries both titles (the mw3 and mw2
-// flavours) leaves the multiplayer's library (cmake/android.cmake,
-// MW2_MP_LIBRARY_DIRECTORY), under the ABI's name as jniLibs folders are.
-val mw3mpLibraries = layout.buildDirectory.dir("mw3mp-jni").get().asFile
-val mw2mpLibraries = layout.buildDirectory.dir("mw2mp-jni").get().asFile
-val cod4mpLibraries = layout.buildDirectory.dir("cod4mp-jni").get().asFile
-val wawmpLibraries = layout.buildDirectory.dir("wawmp-jni").get().asFile
-val bo1mpLibraries = layout.buildDirectory.dir("bo1mp-jni").get().asFile
-val ghostsmpLibraries = layout.buildDirectory.dir("ghostsmp-jni").get().asFile
-val awmpLibraries = layout.buildDirectory.dir("awmp-jni").get().asFile
+// Where the native build of an app that carries both titles leaves the
+// zombies' library (cmake/android.cmake, MW2_MP_LIBRARY_DIRECTORY), under the
+// ABI's name as jniLibs folders are.
 val bo3zmLibraries = layout.buildDirectory.dir("bo3zm-jni").get().asFile
-// The app with the whole game (the mw3 and mw2 flavours) is published without
-// the recompiled code, which each player builds from their own disc into a
-// package of its own (android/game, docs/game-library.md) that this app loads
-// it from. MW2_SPLIT=OFF builds the app the old way instead, with the code in
-// its own libraries: for telling a fault of the split from a fault of the game.
+// The app is published without the recompiled code, which each player builds
+// from their own disc into a package of its own (android/game,
+// docs/game-library.md) that this app loads it from. MW2_SPLIT=OFF builds the
+// app the old way instead, with the code in its own libraries: for telling a
+// fault of the split from a fault of the game.
 val gameSplit = (setting("MW2_SPLIT") ?: "runtime") != "OFF"
 // -PappSuffix=.dev: the app and its game package under other names
-// (com.mw3.recomp.dev, com.mw3.recomp.dev.game), so that a build signed with
+// (com.bo3.recomp.dev, com.bo3.recomp.dev.game), so that a build signed with
 // this machine's debug key installs beside the published app instead of being
 // refused as an update of it. Its game folder and saves are its own.
 val appSuffix = (findProperty("appSuffix") as String?).orEmpty()
-val mw3ApplicationId = "com.mw3.recomp$appSuffix"
-val mw2ApplicationId = "com.mw2.recomp$appSuffix"
-val cod4ApplicationId = "com.cod4.recomp$appSuffix"
-val wawApplicationId = "com.waw.recomp$appSuffix"
-val bo1ApplicationId = "com.bo1.recomp$appSuffix"
-val ghostsApplicationId = "com.ghosts.recomp$appSuffix"
-val awApplicationId = "com.aw.recomp$appSuffix"
 val bo3ApplicationId = "com.bo3.recomp$appSuffix"
 
-// The two names of each app. app_name is the one under its icon: the game's
-// short name and "Port" ("MW3 Port"), the same for every game and short enough
-// for a home screen not to cut it; a build under another package says its
-// suffix in place of "Port" ("MW3 (.vq)"), so it is told from the published
-// app at a glance. game_title is the game's full name, which the app itself
-// shows (its notification, the update's download, a report). The icons are
-// each title's res/drawable, drawn by tools/app_icons.py; main's is Modern
-// Warfare 2's, which the campaign and multiplayer flavours have too.
+// The two names of the app. app_name is the one under its icon: the game's
+// short name and "Port" ("BO3 Port"), short enough for a home screen not to
+// cut it; a build under another package says its suffix in place of "Port"
+// ("BO3 (.vq)"), so it is told from the published app at a glance. game_title
+// is the game's full name, which the app itself shows (its notification, the
+// update's download, a report). The icon is the title's res/drawable, drawn by
+// tools/app_icons.py.
 fun com.android.build.api.dsl.VariantDimension.names(short: String, title: String) {
     val suffix = if (appSuffix.isEmpty()) "" else " ($appSuffix)"
     resValue("string", "app_name", if (appSuffix.isEmpty()) "$short Port" else "$short$suffix")
@@ -181,11 +146,10 @@ android {
         buildConfigField("String", "BUILD_STAMP", "\"${setting("MW2_BUILD_STAMP") ?: "unstamped"}\"")
         buildConfigField("int", "MP_INSTANCE", "1")
         // The package the recompiled code is loaded from, for an app that is
-        // built without it (the mw3 and mw2 flavours); the app asks the
-        // system where that package is, which it may only when the manifest
-        // names it.
+        // built without it; the app asks the system where that package is,
+        // which it may only when the manifest names it.
         buildConfigField("String", "GAME_PACKAGE", "\"\"")
-        manifestPlaceholders["gamePackage"] = "$mw3ApplicationId.game"
+        manifestPlaceholders["gamePackage"] = "$bo3ApplicationId.game"
         // Where the releases are listed, for a build that tests updating
         // against a server of its own (docs/android-releases.md); empty for
         // GitHub's list of UPDATE_REPO's.
@@ -261,267 +225,27 @@ android {
         buildConfigField("String", "LIBRARY_MP_UPDATE", "\"\"")
     }
 
-    // The disc carries two executables and each is recompiled into a tree of
-    // its own (build.sh TITLE=sp|mp). Each game is one app with both (the mw3
-    // and mw2 flavours). Modern Warfare 2's were separate apps first, each
-    // with its recompiled code inside, and still build that way (campaign,
-    // multiplayer): it is how title update 6 is built (docs/MW2-ANDROID.md).
+    // The app is Black Ops III. Its disc carries two executables -- the
+    // multiplayer's (default.xex) and the zombies' (default_zm.xex) -- each
+    // recompiled into a tree of its own; both are the executables title
+    // update 5 makes of the disc's, which the runtime makes at every start
+    // from the player's disc and update (docs/BO3-BRINGUP.md), without the
+    // recompiled code, which is in the player's own game package.
     //
     // LIBRARY_SP and LIBRARY_MP are what System.loadLibrary is given for the
-    // campaign and for the multiplayer; empty for a title the app does not
-    // carry (Title.kt).
-    //
-    // Each title comes in two game versions that never interoperate (TU0 plays
-    // only with TU0, TU6 only with TU6): the second dimension. TU0 keeps the
-    // original packages (com.mw2.recomp.sp/.mp) so updates install over it;
-    // TU6 rides beside them as .sp.tu6/.mp.tu6. Variant tasks are therefore
-    // assembleCampaignTu0Release, assembleCampaignTu6Release,
-    // assembleMultiplayerTu0Release and assembleMultiplayerTu6Release
-    // (see .github/workflows/build-apk.yml).
+    // multiplayer and for the zombies (Title.kt).
     flavorDimensions += "title"
     flavorDimensions += "tu"
     productFlavors {
-        create("campaign") {
-            dimension = "title"
-            applicationIdSuffix = ".sp"
-            resValue("string", "app_name", "MW2 SP Port")
-            resValue("string", "game_title", "CoD: Modern Warfare 2")
-            buildConfigField("String", "UPDATE_REPO", "\"flavinxs0/mw2-android\"")
-            buildConfigField("String", "LIBRARY_SP", "\"mw2\"")
-            buildConfigField("String", "LIBRARY_MP", "\"\"")
-            externalNativeBuild { cmake { arguments += listOf("-DMW2_TITLE=sp", "-DMW2_ONLINE=none") } }
-        }
-        create("multiplayer") {
-            dimension = "title"
-            applicationIdSuffix = ".mp"
-            versionNameSuffix = "-multiplayer"
-            resValue("string", "app_name", "MW2 MP Port")
-            resValue("string", "game_title", "CoD: MW2 Multiplayer")
-            buildConfigField("String", "UPDATE_REPO", "\"flavinxs0/mw2-android\"")
-            buildConfigField("String", "LIBRARY_SP", "\"\"")
-            buildConfigField("String", "LIBRARY_MP", "\"mw2\"")
-            // LAN backend: plain UDP system-link between phones/PCs. Steam
-            // makes no sense on Android (no Steam client), and "none" would
-            // leave MP with system-link on one device only.
-            externalNativeBuild { cmake { arguments += listOf("-DMW2_TITLE=mp", "-DMW2_ONLINE=lan") } }
-        }
-        // Modern Warfare 3, the whole game in one app: the disc's two
-        // executables, the campaign's (default.xex, with Special Ops;
-        // ppc_mw3/) and the multiplayer's (default_mp.xex; ppc_mw3_mp/,
-        // docs/MW3-MP-BRINGUP.md), as two libraries. The launcher offers
-        // both, the run's process loads the one chosen (Title.kt), and both
-        // read the one folder of game files. -DMW2_BOTH_TITLES=ON is what
+        // Call of Duty: Black Ops III: on this console it has no campaign, so
+        // the first library is the multiplayer's (libbo3.so, default.xex) and
+        // the second the zombies' (libbo3zm.so, default_zm.xex). The launcher
+        // offers both, the run's process loads the one chosen (Title.kt), and
+        // both read the one folder of game files. -DMW2_BOTH_TITLES=ON is what
         // makes the second library (cmake/android.cmake). The disc's version
-        // only (mw3Tu0*; the tu6 variants are switched off below). The two
-        // libraries are the runtime alone: the recompiled code is in the
-        // player's own game package (gameSplit above). The
-        // multiplayer's network is what the player chooses in Settings,
-        // NETWORK (GameActivity sets MW2_NETWORK): a relay, the local
-        // network, or none.
-        create("mw3") {
-            dimension = "title"
-            applicationId = mw3ApplicationId
-            names("MW3", "CoD: Modern Warfare 3")
-            // The public repository's releases carry this app, without the
-            // recompiled code (.github/workflows/android-release.yml).
-            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/mw3-recomp\"")
-            if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$mw3ApplicationId.game\"")
-            buildConfigField("String", "LIBRARY_SP", "\"mw3\"")
-            buildConfigField("String", "LIBRARY_MP", "\"mw3mp\"")
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DMW2_TITLE=mw3", "-DMW3_RECOMP_ONLY=ON", "-DMW3_LINK_PROBE=ON",
-                        "-DMW2_ONLINE=none", "-DMW2_BOTH_TITLES=ON",
-                        "-DMW2_MP_LIBRARY_DIRECTORY=${File(mw3mpLibraries, "arm64-v8a").invariantSeparatorsPath}",
-                    )
-                    setting("MW3_XEX_SHA256")?.let { arguments += listOf("-DMW3_XEX_SHA256_SP=$it") }
-                    setting("MW3_XEX_SHA256_MP")?.let { arguments += listOf("-DMW3_XEX_SHA256_MP=$it") }
-                    if (gameSplit) arguments += listOf("-DMW2_SPLIT=runtime")
-                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
-                }
-            }
-        }
-        // Modern Warfare 2, the whole game in one app, as Modern Warfare 3's
-        // is: the campaign's library (libmw2.so, with Special Ops) and the
-        // multiplayer's (libmw2mp.so), without the recompiled code, which is
-        // in the player's own game package (com.mw2.recomp.game). The disc's
-        // version only (mw2Tu0*): title update 6 is the campaign and
-        // multiplayer flavours'.
-        create("mw2") {
-            dimension = "title"
-            applicationId = mw2ApplicationId
-            names("MW2", "CoD: Modern Warfare 2")
-            // The public repository's releases carry this app, without the
-            // recompiled code (.github/workflows/android-release-mw2.yml).
-            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/mw2-recomp\"")
-            if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$mw2ApplicationId.game\"")
-            manifestPlaceholders["gamePackage"] = "$mw2ApplicationId.game"
-            buildConfigField("String", "LIBRARY_SP", "\"mw2\"")
-            buildConfigField("String", "LIBRARY_MP", "\"mw2mp\"")
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DMW2_TITLE=sp", "-DMW2_BOTH_TITLES=ON",
-                        "-DMW2_MP_LIBRARY_DIRECTORY=${File(mw2mpLibraries, "arm64-v8a").invariantSeparatorsPath}",
-                    )
-                    if (gameSplit) arguments += listOf("-DMW2_SPLIT=runtime")
-                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
-                }
-            }
-        }
-        // Call of Duty 4: Modern Warfare, the whole game in one app as the
-        // two above: the campaign's library (libcod4.so) and the
-        // multiplayer's (libcod4mp.so), without the recompiled code, which is
-        // in the player's own game package (com.cod4.recomp.game). The disc's
-        // version only (docs/COD4-BRINGUP.md).
-        create("cod4") {
-            dimension = "title"
-            applicationId = cod4ApplicationId
-            names("CoD4", "CoD 4: Modern Warfare")
-            // The public repository's releases carry this app, without the
-            // recompiled code (.github/workflows/android-release-cod4.yml).
-            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/cod4-recomp\"")
-            if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$cod4ApplicationId.game\"")
-            manifestPlaceholders["gamePackage"] = "$cod4ApplicationId.game"
-            buildConfigField("String", "LIBRARY_SP", "\"cod4\"")
-            buildConfigField("String", "LIBRARY_MP", "\"cod4mp\"")
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DMW2_TITLE=cod4", "-DMW3_RECOMP_ONLY=ON", "-DMW3_LINK_PROBE=ON",
-                        "-DMW2_ONLINE=none", "-DMW2_BOTH_TITLES=ON",
-                        "-DMW2_MP_LIBRARY_DIRECTORY=${File(cod4mpLibraries, "arm64-v8a").invariantSeparatorsPath}",
-                    )
-                    if (gameSplit) arguments += listOf("-DMW2_SPLIT=runtime")
-                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
-                }
-            }
-        }
-        // Call of Duty: World at War, the same shape: the campaign's library
-        // with Nazi Zombies (libwaw.so) and the multiplayer's (libwawmp.so),
-        // without the recompiled code, which is in the player's own game
-        // package (com.waw.recomp.game). The disc's version only
-        // (docs/WAW-BRINGUP.md).
-        create("waw") {
-            dimension = "title"
-            applicationId = wawApplicationId
-            names("WaW", "CoD: World at War")
-            // Its own repository's releases carry this app, without the
-            // recompiled code (.github/workflows/android-release-waw.yml).
-            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/waw-recomp\"")
-            if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$wawApplicationId.game\"")
-            manifestPlaceholders["gamePackage"] = "$wawApplicationId.game"
-            buildConfigField("String", "LIBRARY_SP", "\"waw\"")
-            buildConfigField("String", "LIBRARY_MP", "\"wawmp\"")
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DMW2_TITLE=waw", "-DMW3_RECOMP_ONLY=ON", "-DMW3_LINK_PROBE=ON",
-                        "-DMW2_ONLINE=none", "-DMW2_BOTH_TITLES=ON",
-                        "-DMW2_MP_LIBRARY_DIRECTORY=${File(wawmpLibraries, "arm64-v8a").invariantSeparatorsPath}",
-                    )
-                    if (gameSplit) arguments += listOf("-DMW2_SPLIT=runtime")
-                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
-                }
-            }
-        }
-        // Call of Duty: Black Ops, the same shape: the campaign's library with
-        // Zombies (libbo1.so) and the multiplayer's (libbo1mp.so), without the
-        // recompiled code, which is in the player's own game package
-        // (com.bo1.recomp.game). The disc's version only (docs/BO1-BRINGUP.md).
-        create("bo1") {
-            dimension = "title"
-            applicationId = bo1ApplicationId
-            names("BO1", "CoD: Black Ops")
-            // Its own repository's releases carry this app, without the
-            // recompiled code (.github/workflows/android-release-bo1.yml).
-            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/bo1-recomp\"")
-            if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$bo1ApplicationId.game\"")
-            manifestPlaceholders["gamePackage"] = "$bo1ApplicationId.game"
-            buildConfigField("String", "LIBRARY_SP", "\"bo1\"")
-            buildConfigField("String", "LIBRARY_MP", "\"bo1mp\"")
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DMW2_TITLE=bo1", "-DMW3_RECOMP_ONLY=ON", "-DMW3_LINK_PROBE=ON",
-                        "-DMW2_ONLINE=none", "-DMW2_BOTH_TITLES=ON",
-                        "-DMW2_MP_LIBRARY_DIRECTORY=${File(bo1mpLibraries, "arm64-v8a").invariantSeparatorsPath}",
-                    )
-                    if (gameSplit) arguments += listOf("-DMW2_SPLIT=runtime")
-                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
-                }
-            }
-        }
-        // Call of Duty: Ghosts, the same shape: the campaign's library
-        // (libghosts.so) and the multiplayer's with Extinction
-        // (libghostsmp.so), without the recompiled code, which is in the
-        // player's own game package (com.ghosts.recomp.game). The game disc's
-        // version only, with the install disc's package beside the game
-        // folder (docs/GHOSTS-BRINGUP.md).
-        create("ghosts") {
-            dimension = "title"
-            applicationId = ghostsApplicationId
-            names("Ghosts", "CoD: Ghosts")
-            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/ghosts-recomp\"")
-            if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$ghostsApplicationId.game\"")
-            manifestPlaceholders["gamePackage"] = "$ghostsApplicationId.game"
-            buildConfigField("String", "LIBRARY_SP", "\"ghosts\"")
-            buildConfigField("String", "LIBRARY_MP", "\"ghostsmp\"")
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DMW2_TITLE=ghosts", "-DMW3_RECOMP_ONLY=ON", "-DMW3_LINK_PROBE=ON",
-                        "-DMW2_ONLINE=none", "-DMW2_BOTH_TITLES=ON",
-                        "-DMW2_MP_LIBRARY_DIRECTORY=${File(ghostsmpLibraries, "arm64-v8a").invariantSeparatorsPath}",
-                    )
-                    if (gameSplit) arguments += listOf("-DMW2_SPLIT=runtime")
-                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
-                }
-            }
-        }
-        // Call of Duty: Advanced Warfare, the same shape: the campaign's
-        // library (libaw.so) and the multiplayer's (libawmp.so), without the
-        // recompiled code, which is in the player's own game package
-        // (com.aw.recomp.game). The game disc's version only, with the
-        // install disc's two packages beside the game folder
-        // (docs/AW-BRINGUP.md).
-        create("aw") {
-            dimension = "title"
-            applicationId = awApplicationId
-            names("AW", "CoD: Advanced Warfare")
-            // The public repository's releases carry this app, without the
-            // recompiled code (.github/workflows/android-release-aw.yml).
-            buildConfigField("String", "UPDATE_REPO", "\"yassinsolim/aw-recomp\"")
-            if (gameSplit) buildConfigField("String", "GAME_PACKAGE", "\"$awApplicationId.game\"")
-            manifestPlaceholders["gamePackage"] = "$awApplicationId.game"
-            buildConfigField("String", "LIBRARY_SP", "\"aw\"")
-            buildConfigField("String", "LIBRARY_MP", "\"awmp\"")
-            // The multiplayer as title update 17 makes it, which a player's
-            // own map packs are for: a third library (cmake/android.cmake),
-            // started in place of the disc's while the update's package is
-            // beside the packs (Title.kt, docs/dlc.md).
-            buildConfigField("String", "LIBRARY_MP_UPDATE", "\"awmp17\"")
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DMW2_TITLE=aw", "-DMW3_RECOMP_ONLY=ON", "-DMW3_LINK_PROBE=ON",
-                        "-DMW2_ONLINE=none", "-DMW2_BOTH_TITLES=ON",
-                        "-DMW2_MP_LIBRARY_DIRECTORY=${File(awmpLibraries, "arm64-v8a").invariantSeparatorsPath}",
-                    )
-                    if (gameSplit) arguments += listOf("-DMW2_SPLIT=runtime")
-                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
-                }
-            }
-        }
-        // Call of Duty: Black Ops III, the same shape with other halves: on
-        // this console it has no campaign, so the first library is the
-        // multiplayer's (libbo3.so, default.xex) and the second the zombies'
-        // (libbo3zm.so, default_zm.xex). Both are the executables title
-        // update 5 makes of the disc's, which the runtime makes at every
-        // start from the player's disc and update (docs/BO3-BRINGUP.md),
-        // without the recompiled code, which is in the player's own game
-        // package (com.bo3.recomp.game).
+        // only (bo3Tu0*). The two libraries are the runtime alone: the
+        // recompiled code is in the player's own game package (gameSplit
+        // above).
         create("bo3") {
             dimension = "title"
             applicationId = bo3ApplicationId
@@ -545,104 +269,33 @@ android {
                 }
             }
         }
-        // The multiplayer alone, as an app beside the game: the test harness
-        // for two players on one device (-PmpInstance above), not something
-        // a player installs.
-        create("mw3mp") {
-            dimension = "title"
-            applicationId = "com.mw3.recomp.mp" + if (mpInstance > 1) "$mpInstance" else ""
-            versionNameSuffix = "-multiplayer"
-            // Not appSuffix's: the copy's number is its suffix.
-            resValue("string", "app_name", "MW3 MP" + if (mpInstance > 1) " ($mpInstance)" else " Port")
-            resValue("string", "game_title", "CoD: MW3 Multiplayer" + if (mpInstance > 1) " ($mpInstance)" else "")
-            // A green ring on Modern Warfare 3's icon (src/mw3/res), so it
-            // and the game tell apart at a glance.
-            resValue("color", "icon_accent", "#3FCF8E")
-            buildConfigField("String", "UPDATE_REPO", "\"\"")
-            buildConfigField("int", "MP_INSTANCE", "$mpInstance")
-            buildConfigField("String", "LIBRARY_SP", "\"\"")
-            buildConfigField("String", "LIBRARY_MP", "\"mw3mp\"")
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DMW2_TITLE=mw3mp", "-DMW3_RECOMP_ONLY=ON", "-DMW3_LINK_PROBE=ON",
-                        "-DMW2_ONLINE=none",
-                    )
-                    setting("MW3_XEX_SHA256_MP")?.let { arguments += listOf("-DMW3_XEX_SHA256_MP=$it") }
-                    setting("MW2_LTO")?.let { arguments += listOf("-DMW2_LTO=$it") }
-                }
-            }
-        }
         create("tu0") {
             dimension = "tu"
             buildConfigField("String", "MW2_TU", "\"tu0\"")
             buildConfigField("String", "MW2_TU6_URL", "\"\"")
-        }
-        create("tu6") {
-            dimension = "tu"
-            applicationIdSuffix = ".tu6"
-            versionNameSuffix = "-tu6"
-            buildConfigField("String", "MW2_TU", "\"tu6\"")
-            // Title update 6, downloaded at install time like the PC launcher
-            // does (launcher/setup.cpp kUpdateUrl): a public archive of title
-            // updates, pinned to a commit so the file cannot change. Game
-            // files never ride in the APK itself.
-            buildConfigField(
-                "String", "MW2_TU6_URL",
-                "\"https://raw.githubusercontent.com/codxenon/xbox360-title-updates/25de2389ce214dae6159fcd45a9581cb3b640bd9/games/Call%20of%20Duty%20-%20Modern%20Warfare%202%20%28USA%2C%20Europe%29/TU6/TU_10LC20N_0000018000000.00000000001GA\"",
-            )
-            externalNativeBuild { cmake { arguments += listOf("-DMW2_VERSION=tu6") } }
         }
     }
 
     androidComponents {
         beforeVariants { variant ->
             val flavors = variant.productFlavors.toMap()
-            if (flavors["title"] in setOf("mw3", "mw3mp", "mw2", "cod4", "aw", "bo3", "waw", "bo1", "ghosts") && flavors["tu"] == "tu6") variant.enable = false
-            // A second copy is a test harness, never a release.
-            if (mpInstance > 1 && flavors["title"] == "mw3mp" && variant.buildType != "debug") variant.enable = false
+            // Black Ops III's disc is title update 5: the tu6 variant has no
+            // meaning for it, so it is never built.
+            if (flavors["title"] == "bo3" && flavors["tu"] == "tu6") variant.enable = false
         }
     }
 
-    // The MW3 wording and the bundled driver (src/mw3) are for both MW3
-    // flavours. The second library of an app with both titles, the
-    // multiplayer's, comes out of the native build as a file rather than as
-    // one of its targets, so it is packaged from the folder that build leaves
-    // it in.
+    // The zombies' library (bo3zm) comes out of the native build as a file
+    // rather than as one of its targets, so it is packaged from the folder
+    // that build leaves it in.
     sourceSets {
-        getByName("mw3mp") {
-            res.srcDir("src/mw3/res")
-            assets.srcDir("src/mw3/assets")
-        }
-        getByName("mw3") {
-            jniLibs.srcDir(mw3mpLibraries)
-        }
-        getByName("mw2") {
-            jniLibs.srcDir(mw2mpLibraries)
-        }
-        getByName("cod4") {
-            jniLibs.srcDir(cod4mpLibraries)
-        }
-        getByName("waw") {
-            jniLibs.srcDir(wawmpLibraries)
-        }
-        getByName("bo1") {
-            jniLibs.srcDir(bo1mpLibraries)
-        }
-        getByName("ghosts") {
-            jniLibs.srcDir(ghostsmpLibraries)
-        }
-        getByName("aw") {
-            jniLibs.srcDir(awmpLibraries)
-        }
         getByName("bo3") {
             jniLibs.srcDir(bo3zmLibraries)
         }
-        // Modern Warfare 2's, Call of Duty 4's, Advanced Warfare's and Black
-        // Ops III's apps carry the same Turnip driver and nothing else of
-        // src/mw3/assets (the camouflage packs are MW3's): a copy of the
-        // drivers folder alone, made by bundledDriverAssets below.
-        listOf("campaign", "multiplayer", "mw2", "cod4", "aw", "bo3", "waw", "bo1", "ghosts").forEach { getByName(it) { assets.srcDir(mw2DriverAssets) } }
+        // The app carries the bundled Turnip driver (src/mw3/assets, fetched
+        // by android/fetch_deps.sh) and nothing else of it; a copy of the
+        // drivers folder alone is made by bundledDriverAssets below.
+        getByName("bo3") { assets.srcDir(mw2DriverAssets) }
         // Every app carries the driver catalog it was built with (android/drivers/catalog.json).
         getByName("main") { assets.srcDir(driverCatalogAssets) }
     }
@@ -710,39 +363,37 @@ android {
     }
 }
 
-// The multiplayer's library is in its folder only once the native build has
-// run, and Gradle does not know the folder is that build's output: say so, or
-// the packaging could read it first and leave the multiplayer out.
+// The zombies' library is in its folder only once the native build has run,
+// and Gradle does not know the folder is that build's output: say so, or the
+// packaging could read it first and leave the zombies out.
 tasks.configureEach {
-    Regex("merge((?:Mw[23]|Cod4|Aw|Bo3|Waw|Bo1|Ghosts)Tu0\\w+)JniLibFolders").matchEntire(name)?.let {
+    Regex("merge(Bo3Tu0\\w+)JniLibFolders").matchEntire(name)?.let {
         dependsOn("externalNativeBuild${it.groupValues[1]}")
     }
 }
 
 // The bundled Turnip package (android/fetch_deps.sh puts it under src/mw3),
-// for the MW2 flavours' assets; empty when the download was skipped, and the
-// app then has no bundled driver (DriverStore.installBundledDefault).
+// for the app's assets; empty when the download was skipped, and the app then
+// has no bundled driver (DriverStore.installBundledDefault).
 val bundledDriverAssets = tasks.register<Sync>("bundledDriverAssets") {
     from("src/mw3/assets") { include("drivers/**") }
     into(mw2DriverAssets)
 }
 tasks.configureEach {
-    // Every task that reads the MW2 flavours' assets: merging them, and in a
-    // release build lint's model and analysis, which read the source folders
-    // (the v0.1.0 release jobs of the MW2 repo failed on each undeclared one).
-    val forMw2 = listOf("Campaign", "Multiplayer", "Mw2", "Cod4", "Aw", "Bo3", "Waw", "Bo1", "Ghosts").any { name.contains(it) }
-    if (forMw2 && (name.contains("Assets") || name.contains("lint", ignoreCase = true))) dependsOn(bundledDriverAssets)
+    // Every task that reads the app's assets: merging them, and in a release
+    // build lint's model and analysis, which read the source folders (the
+    // v0.1.0 release jobs failed on each undeclared one).
+    if (name.contains("Bo3") && (name.contains("Assets") || name.contains("lint", ignoreCase = true))) dependsOn(bundledDriverAssets)
 }
 
 // The driver catalog (android/drivers/catalog.json), as assets/drivers/catalog.json
-// of every app (DriverAuto.catalog).
+// of the app (DriverAuto.catalog).
 val driverCatalog = tasks.register<Sync>("driverCatalogAssets") {
     from("../drivers") { include("catalog.json") }
     into(File(driverCatalogAssets, "drivers"))
 }
 tasks.configureEach {
-    val forAnApp = listOf("Campaign", "Multiplayer", "Mw3", "Mw2", "Cod4", "Aw", "Bo3", "Waw", "Bo1", "Ghosts").any { name.contains(it) }
-    if (forAnApp && (name.contains("Assets") || name.contains("lint", ignoreCase = true))) dependsOn(driverCatalog)
+    if (name.contains("Bo3") && (name.contains("Assets") || name.contains("lint", ignoreCase = true))) dependsOn(driverCatalog)
 }
 
 // ---- the build kit (docs/ondevice-build.md) ----------------------------------
@@ -797,99 +448,12 @@ class KitGame(
     /** The jump tables the analyser does not find are added (tools/intext_switch_tables.py, InTextTables.kt). */
     val inTextTables: Boolean = false,
 )
-// The executables' hashes are setup/setup.ps1's (Modern Warfare 2), those
-// tools/check_cod4_xex.py, tools/check_aw_xex.py, tools/check_waw_xex.py, tools/check_bo1_xex.py and tools/check_ghosts_xex.py name, and Modern Warfare 3's
-// as chosen above: in each case the ones the runtime installs (CMakeLists.txt;
-// tests/xex_hashes_test.cmake compares the two).
+// The executables' hashes are the ones the runtime installs (CMakeLists.txt;
+// tests/xex_hashes_test.cmake compares the two). Black Ops III's disc
+// executables are run nowhere: the runtime makes both of the player's title
+// update 5 at every start, so what the kit names is the SHA-256 of the disc's
+// executable each is made from, which the build takes from the player's disc.
 val kitGames = mapOf(
-    "mw2" to KitGame(
-        "mw2/tu0",
-        listOf(
-            KitTitle("mw2", "default.xex", listOf("990e640d3a92544f9d585e71faf1ab65082d37ec6f5865b2599335fa123bf6ff"),
-                "MW2.tu0.toml", "mw2_switch_tables.tu0.toml", "ppc_tu0", listOf("MW2_VERSION_TU0=1"), versions = listOf(10)),
-            KitTitle("mw2mp", "default_mp.xex", listOf("aacc47aff3221f3bd9129e80827fd3bcd74aa43bf74bb5c5ddbd0597c0d5fcde"),
-                "MW2MP.tu0.toml", "mw2mp_switch_tables.tu0.toml", "ppc_mp_tu0", listOf("MW2_TITLE_MP=1", "MW2_VERSION_TU0=1"), versions = listOf(10)),
-        ),
-    ),
-    "mw3" to KitGame(
-        "mw3/tu0",
-        listOf(
-            // The header version of the release's executable is the one the refusal names
-            // beside what was found; another executable's has not been read.
-            KitTitle("mw3", "default.xex", listOf(mw3ExecutableSha256),
-                "MW3.toml", "mw3_switch_tables.toml", "ppc_mw3", listOf("MW3_TITLE=1"),
-                versions = if (mw3ExecutableSha256 == mw3ReleaseExecutableSha256) listOf(2) else emptyList()),
-            KitTitle("mw3mp", "default_mp.xex", listOf(mw3ExecutableMpSha256),
-                "MW3MP.toml", "mw3mp_switch_tables.toml", "ppc_mw3_mp", listOf("MW3_TITLE=1", "MW3_TITLE_MP=1"),
-                versions = if (mw3ExecutableMpSha256 == mw3ReleaseExecutableMpSha256) listOf(2) else emptyList()),
-        ),
-    ),
-    "cod4" to KitGame(
-        "cod4/tu0",
-        listOf(
-            KitTitle("cod4", "default.xex", listOf("f6b848ac4ecf2b12881223e4c3cd63c49ae36e1fadc6f2179428033274602739"),
-                "COD4.toml", "cod4_switch_tables.toml", "ppc_cod4", listOf("COD4_TITLE=1", "MW3_TITLE=1"), versions = listOf(1)),
-            KitTitle("cod4mp", "default_mp.xex", listOf("9aae8db5b38f0b394f9052d1ee9c8b1f18038ff86fc5f4110f173f66043a0cc6"),
-                "COD4MP.toml", "cod4mp_switch_tables.toml", "ppc_cod4_mp", listOf("COD4_TITLE=1", "COD4_TITLE_MP=1", "MW3_TITLE=1"), versions = listOf(1)),
-        ),
-        // The two instructions the configuration replaces by calls (CMakeLists.txt).
-        listOf("runtime/recomp/ppc_extra_instructions.cpp"),
-        inTextTables = true,
-    ),
-    "waw" to KitGame(
-        "waw/tu0",
-        listOf(
-            KitTitle("waw", "default.xex", listOf("a2ab3112c97c6e41203e557cef8f30fe4e58aeee3dc77e6804a7426013a53954"),
-                "WAW.toml", "waw_switch_tables.toml", "ppc_waw", listOf("WAW_TITLE=1", "MW3_TITLE=1"), versions = listOf(8)),
-            KitTitle("wawmp", "default_mp.xex", listOf("d0559721e86aabb9ca38720504719d36b4873827960a7efb0e87cc562d6abce9"),
-                "WAWMP.toml", "wawmp_switch_tables.toml", "ppc_waw_mp", listOf("WAW_TITLE=1", "WAW_TITLE_MP=1", "MW3_TITLE=1"), versions = listOf(8)),
-        ),
-        inTextTables = true,
-    ),
-    "bo1" to KitGame(
-        "bo1/tu0",
-        listOf(
-            KitTitle("bo1", "default.xex", listOf("6027bd4fa4edc750fc60f544ef51feca766290f8a2785e91ebdda6368f281851"),
-                "BO1.toml", "bo1_switch_tables.toml", "ppc_bo1", listOf("BO1_TITLE=1", "MW3_TITLE=1"), versions = listOf(3)),
-            KitTitle("bo1mp", "default_mp.xex", listOf("b76de77a5b29994579f01d8bfd1f14bc902505dff366ced150851a0c8a7b17f5"),
-                "BO1MP.toml", "bo1mp_switch_tables.toml", "ppc_bo1_mp", listOf("BO1_TITLE=1", "BO1_TITLE_MP=1", "MW3_TITLE=1"), versions = listOf(3)),
-        ),
-        // The instructions the configuration replaces by calls (CMakeLists.txt).
-        listOf("runtime/recomp/ppc_extra_instructions.cpp"),
-        inTextTables = true,
-    ),
-    "aw" to KitGame(
-        "aw/tu0",
-        listOf(
-            KitTitle("aw", "default.xex", listOf("a8b1e99c27d6d03a0b0700e6eada1e7d24ee4b194e3c9fa844f16c25f8376a73"),
-                "AW.toml", "aw_switch_tables.toml", "ppc_aw", listOf("AW_TITLE=1", "MW3_TITLE=1"), versions = listOf(10)),
-            KitTitle("awmp", "default_mp.xex", listOf("3ef96359f96ee7994e43de70f56a9c2a019d5b841f11318ca2dffdb717b265f8"),
-                "AWMP.toml", "awmp_switch_tables.toml", "ppc_aw_mp", listOf("AW_TITLE=1", "AW_TITLE_MP=1", "MW3_TITLE=1"), versions = listOf(10)),
-            KitTitle("awmp17", "default_mp.xex", emptyList(),
-                "AWMP.tu17.toml", "awmp_switch_tables.tu17.toml", "ppc_aw_mp_tu17",
-                listOf("AW_TITLE=1", "AW_TITLE_MP=1", "AW_TITLE_TU17=1", "MW3_TITLE=1"), updateFolder = "aw/tu17"),
-        ),
-        // The instructions the configuration replaces by calls (CMakeLists.txt).
-        listOf("runtime/recomp/ppc_extra_instructions.cpp"),
-        inTextTables = true,
-    ),
-    "ghosts" to KitGame(
-        "ghosts/tu0",
-        listOf(
-            KitTitle("ghosts", "default.xex", listOf("3e6f27984e295394abb16d9e24662c73162ccc98c09161e5fcfa39a2c9c363f0"),
-                "GHOSTS.toml", "ghosts_switch_tables.toml", "ppc_ghosts", listOf("AW_TITLE=1", "GHOSTS_TITLE=1", "MW3_TITLE=1"), versions = listOf(5)),
-            KitTitle("ghostsmp", "default_mp.xex", listOf("342ac383bdcee178666c5f1cab39e32b51744bf2e8d06c5a6741da45164b8c1c"),
-                "GHOSTSMP.toml", "ghostsmp_switch_tables.toml", "ppc_ghosts_mp",
-                listOf("AW_TITLE=1", "AW_TITLE_MP=1", "GHOSTS_TITLE=1", "GHOSTS_TITLE_MP=1", "MW3_TITLE=1"), versions = listOf(5)),
-        ),
-        // The instructions the configuration replaces by calls (CMakeLists.txt).
-        listOf("runtime/recomp/ppc_extra_instructions.cpp"),
-        inTextTables = true,
-    ),
-    // Both titles are what title update 5 makes of the disc's executables
-    // (docs/BO3-BRINGUP.md): the build takes those from the disc and the
-    // update from the dlc folder. The hashes are the disc's, as
-    // CMakeLists.txt has them.
     "bo3" to KitGame(
         "bo3/tu0",
         listOf(
@@ -931,7 +495,6 @@ kitGames.forEach { (game, kit) ->
     val task = tasks.register("gameBuildKit${game.replaceFirstChar { it.uppercase() }}") {
         inputs.files(hashed.map { File(repositoryRoot, it) })
         inputs.file("build.gradle.kts")
-        inputs.property("mw3Executables", "$mw3ExecutableSha256 $mw3ExecutableMpSha256")
         outputs.dir(into)
         doLast {
             into.deleteRecursively()
@@ -1032,7 +595,6 @@ tasks.withType<Test>().configureEach {
     inputs.file("../drivers/catalog.json").withPropertyName("driverCatalog")
     kitGames.keys.forEach { dependsOn("gameBuildKit${it.replaceFirstChar { first -> first.uppercase() }}") }
     systemProperty("buildKitDirectory", layout.buildDirectory.dir("build-kit").get().asFile.path)
-    inputs.property("mw3Executables", "$mw3ExecutableSha256 $mw3ExecutableMpSha256")
 }
 
 dependencies {

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- French, translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
-<resources>
-    <string name="title_campaign">CAMPAGNE</string>
-    <string name="game_code_refused">Le code du jeu sur cet appareil ne correspond pas à cette version de l\'application : %1$s.\n\nCompilez-le à nouveau : sur votre PC, mettez à jour le dossier du projet (git pull) et lancez setup\\setup.cmd -Game bo1 -GameOnly avec cet appareil branché en USB. Vos fichiers de jeu et vos sauvegardes sont conservés.</string>
-    <string name="entry_zombies">ZOMBIES</string>
-    <string name="zombies_detail">Les Zombies de votre disque : Kino der Toten, « Five » et Dead Ops Arcade. Sur console, ils se trouvent dans l\'entrée Zombies du menu principal, les deux derniers une fois débloqués ; ici, vous en choisissez un depuis cette entrée. Votre progression dans la campagne n\'est pas modifiée.</string>
-    <string name="disclaimer">NON OFFICIEL. SANS LIEN AVEC ACTIVISION, TREYARCH OU MICROSOFT.</string>
-</resources>

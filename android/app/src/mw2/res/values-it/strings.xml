@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Italian, translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
-<resources>
-    <string name="game_code_refused">Il codice di gioco su questo dispositivo non corrisponde a questa versione dell\'app: %1$s.\n\nCompilalo di nuovo: sul PC aggiorna la cartella del progetto (git pull) ed esegui setup\\setup.cmd -Game mw2 -GameOnly con questo dispositivo collegato via USB. Se l\'hai compilato online: nel tuo repository privato, Actions, Build my game package, Run workflow. I file di gioco e i salvataggi restano.</string>
-</resources>

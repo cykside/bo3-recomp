@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Spanish (Spain and Latin America, neutral), translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
-<resources>
-    <string name="title_campaign">CAMPAÑA</string>
-    <string name="game_code_refused">El código del juego de este dispositivo no coincide con esta versión de la app: %1$s.\n\nVuelve a compilarlo: en tu PC, actualiza la carpeta del proyecto (git pull) y ejecuta setup\\setup.cmd -Game bo1 -GameOnly con este dispositivo conectado por USB. Tus archivos del juego y partidas guardadas se conservan.</string>
-    <string name="entry_zombies">ZOMBIES</string>
-    <string name="zombies_detail">Zombis de tu disco: Kino der Toten, «Five» y Dead Ops Arcade. En una consola están en la entrada Zombis del menú principal, los dos últimos una vez desbloqueados; aquí eliges uno desde esta entrada. Tu progreso en la campaña no cambia.</string>
-    <string name="disclaimer">NO OFICIAL. SIN RELACIÓN CON ACTIVISION, TREYARCH NI MICROSOFT.</string>
-</resources>

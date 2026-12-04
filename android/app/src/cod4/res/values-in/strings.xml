@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Indonesian, translated from values/strings.xml: the same names, format placeholders and escapes (LocaleResourcesTest checks them). -->
-<resources>
-    <string name="title_campaign">KAMPANYE</string>
-    <string name="game_code_refused">Kode game di perangkat ini tidak cocok dengan versi aplikasi ini: %1$s.\n\nBuild ulang: di PC Anda, perbarui folder proyek (git pull) lalu jalankan setup\\setup.cmd -Game cod4 -GameOnly dengan perangkat ini terhubung lewat USB. Jika Anda mem-build secara online: di repositori pribadi Anda, buka Actions, Build my game package, Run workflow. File game dan simpanan Anda tetap aman.</string>
-</resources>

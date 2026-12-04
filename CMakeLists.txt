@@ -61,38 +61,9 @@ if(BUILD_TESTING)
     mw3_runtime_test(kernel_objects_test runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_files_test runtime/kernel/files.cpp runtime/kernel/volume.cpp runtime/kernel/objects.cpp
                      runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
-    # The same as Advanced Warfare's runtimes have it: with its language
-    # folders (runtime/kernel/files.cpp, LanguageName), the campaign's and
-    # the multiplayer's.
-    foreach(awTest aw awmp)
-        add_executable(kernel_files_${awTest}_test tests/kernel_files_test.cpp runtime/kernel/files.cpp runtime/kernel/volume.cpp
-                       runtime/kernel/objects.cpp runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
-        target_include_directories(kernel_files_${awTest}_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
-        target_compile_definitions(kernel_files_${awTest}_test PRIVATE AW_TITLE=1)
-        if(Threads_FOUND)
-            target_link_libraries(kernel_files_${awTest}_test PRIVATE Threads::Threads)
-        endif()
-        add_test(NAME kernel_files_${awTest}_test COMMAND kernel_files_${awTest}_test)
-        set_tests_properties(kernel_files_${awTest}_test PROPERTIES TIMEOUT 60)
-    endforeach()
-    target_compile_definitions(kernel_files_awmp_test PRIVATE AW_TITLE_MP=1)
-    # Which of Advanced Warfare's executables is given which of a player's
-    # packages: the rules alone, on packages the test names.
-    mw3_runtime_test(content_route_test)
     # The program of each of a title's two executables, Black Ops III's
     # zombies among them, which its main menu starts by name.
     mw3_runtime_test(next_title_test)
-    # Which game type Advanced Warfare's multiplayer is loading, and that the
-    # port's Exo Zombies bots' script is loaded in that mode's matches alone
-    # (C0022).
-    mw3_runtime_test(aw_game_type_test)
-    # What Call of Duty 4's menus read while everything is unlocked
-    # (MW2_UNLOCK_ALL): never less than the player has, and no write that
-    # would keep an item unlocked with the switch off.
-    mw3_runtime_test(iw3_unlocks_test)
-    # MW2_UNLOCK_ALL in Advanced Warfare: which rows of the stats table are put
-    # in the player's inventory.
-    mw3_runtime_test(aw_unlock_items_test)
     mw3_runtime_test(kernel_dpc_test runtime/kernel/dpc.cpp runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp runtime/kernel/objects.cpp runtime/kernel/dirty_disc.cpp)
     mw3_runtime_test(kernel_sync_test runtime/kernel/sync.cpp runtime/kernel/objects.cpp)
@@ -168,38 +139,18 @@ else()
 endif()
 
 # ---- which executable ------------------------------------------------------
-# The disc carries two: default.xex (the campaign and special ops) and
-# default_mp.xex (the multiplayer). Each is recompiled into its own tree by
-# build.sh (TITLE=sp|mp), and the runtime names the title's functions through
-# runtime/title.h, which this definition selects.
-set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, cod4, cod4mp, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, or ghostsmp")
-# Modern Warfare 3's two executables are titles of their own: mw3 is its
-# campaign (default.xex) and mw3mp its multiplayer (default_mp.xex,
-# docs/MW3-MP-BRINGUP.md). MW2_IS_MW3 is set for both.
-# Call of Duty 4's are cod4 and cod4mp (docs/COD4-BRINGUP.md). They are built
-# the way Modern Warfare 3's are -- the disc's executable, a hook only where
+# Black Ops III's disc carries two: default.xex (the multiplayer) and
+# default_zm.xex (the zombies). Each is recompiled into its own tree by
+# build.sh (TITLE=bo3|bo3zm), and the runtime names the title's functions
+# through runtime/title.h, which this definition selects.
+set(MW2_TITLE "bo3" CACHE STRING "Which executable to build: bo3 (default.xex, the multiplayer) or bo3zm (default_zm.xex, the zombies)")
+# Black Ops III's two executables are titles of their own: bo3 is its
+# multiplayer (default.xex) and bo3zm its zombies (default_zm.xex;
+# docs/BO3-BRINGUP.md), as title update 5 patches them. They are built the
+# way Modern Warfare 3's are -- the disc's executable, a hook only where
 # runtime/title.h has an entry for it -- so MW2_IS_MW3 and MW3_TITLE are set
-# for them too, and MW2_IS_COD4 and COD4_TITLE say what is their own.
-# Advanced Warfare's are aw and awmp (docs/AW-BRINGUP.md), built the same way,
-# with MW2_IS_AW and AW_TITLE for what is their own. awmp17 is its multiplayer
-# as title update 17 makes it, which the downloadable content needs
-# (AW_TITLE_TU17 beside AW_TITLE_MP; docs/dlc.md).
-# Black Ops III's are bo3 (default.xex, which on this console is the
-# multiplayer) and bo3zm (default_zm.xex, the zombies; docs/BO3-BRINGUP.md),
-# as title update 5 patches them, built the same way, with MW2_IS_BO3 and
-# BO3_TITLE (BO3_TITLE_ZM).
-# World at War's are waw (default.xex: the campaign and Nazi Zombies) and
-# wawmp (default_mp.xex; docs/WAW-BRINGUP.md), the disc's, built the same
-# way, with MW2_IS_WAW and WAW_TITLE (WAW_TITLE_MP).
-# Black Ops' are bo1 (default.xex: the campaign and Zombies) and bo1mp
-# (default_mp.xex; docs/BO1-BRINGUP.md), the disc's, built the same way, with
-# MW2_IS_BO1 and BO1_TITLE (BO1_TITLE_MP).
-# Ghosts' are ghosts (default.xex: the campaign) and ghostsmp (default_mp.xex:
-# the multiplayer and Extinction; docs/GHOSTS-BRINGUP.md), the game disc's.
-# Advanced Warfare's Xbox 360 build is a later build of this engine (the D3D9,
-# the sound and the content code match it function for function), so they are
-# built as Advanced Warfare's are, AW_TITLE and all, with MW2_IS_GHOSTS and
-# GHOSTS_TITLE (GHOSTS_TITLE_MP) for what is their own.
+# for them too, and MW2_IS_BO3 and BO3_TITLE (BO3_TITLE_ZM) say what is
+# their own.
 set(MW2_IS_MW3 OFF)
 set(MW2_IS_COD4 OFF)
 set(MW2_IS_AW OFF)
@@ -207,54 +158,12 @@ set(MW2_IS_BO3 OFF)
 set(MW2_IS_WAW OFF)
 set(MW2_IS_BO1 OFF)
 set(MW2_IS_GHOSTS OFF)
-if(MW2_TITLE STREQUAL "sp")
-    set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc")
-elseif(MW2_TITLE STREQUAL "mp")
-    set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_mp")
-    add_compile_definitions(MW2_TITLE_MP=1)
-elseif(MW2_TITLE STREQUAL "mw3" OR MW2_TITLE STREQUAL "mw3mp")
-    set(MW2_IS_MW3 ON)
-    if(NOT MW3_RECOMP_ONLY)
-        message(FATAL_ERROR "MW3 runtime integration is incomplete; configure with -DMW3_RECOMP_ONLY=ON to validate generated PPC code")
-    endif()
-    add_compile_definitions(MW3_TITLE=1)
-    if(MW2_TITLE STREQUAL "mw3mp")
-        # Not MW2_TITLE_MP: that selects MW2's multiplayer fixes and network.
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_mw3_mp")
-        add_compile_definitions(MW3_TITLE_MP=1)
-    else()
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_mw3")
-    endif()
-elseif(MW2_TITLE STREQUAL "cod4" OR MW2_TITLE STREQUAL "cod4mp")
-    set(MW2_IS_MW3 ON)
-    set(MW2_IS_COD4 ON)
-    if(NOT MW3_RECOMP_ONLY)
-        message(FATAL_ERROR "Call of Duty 4 configures as Modern Warfare 3 does: -DMW3_RECOMP_ONLY=ON -DMW3_LINK_PROBE=ON")
-    endif()
-    add_compile_definitions(MW3_TITLE=1 COD4_TITLE=1)
-    if(MW2_TITLE STREQUAL "cod4mp")
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_cod4_mp")
-        add_compile_definitions(COD4_TITLE_MP=1)
-    else()
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_cod4")
-    endif()
-elseif(MW2_TITLE STREQUAL "aw" OR MW2_TITLE STREQUAL "awmp" OR MW2_TITLE STREQUAL "awmp17")
-    set(MW2_IS_MW3 ON)
-    set(MW2_IS_AW ON)
-    if(NOT MW3_RECOMP_ONLY)
-        message(FATAL_ERROR "Advanced Warfare configures as Modern Warfare 3 does: -DMW3_RECOMP_ONLY=ON -DMW3_LINK_PROBE=ON")
-    endif()
-    add_compile_definitions(MW3_TITLE=1 AW_TITLE=1)
-    if(MW2_TITLE STREQUAL "awmp17")
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_aw_mp_tu17")
-        add_compile_definitions(AW_TITLE_MP=1 AW_TITLE_TU17=1)
-    elseif(MW2_TITLE STREQUAL "awmp")
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_aw_mp")
-        add_compile_definitions(AW_TITLE_MP=1)
-    else()
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_aw")
-    endif()
-elseif(MW2_TITLE STREQUAL "bo3" OR MW2_TITLE STREQUAL "bo3zm")
+# Black Ops III's two executables: bo3 (default.xex, the multiplayer) and
+# bo3zm (default_zm.xex, the zombies), as title update 5 patches them
+# (docs/BO3-BRINGUP.md). They are built the way Modern Warfare 3's are, with
+# MW2_IS_MW3 and MW2_IS_BO3 set and MW3_TITLE (BO3_TITLE, BO3_TITLE_ZM for
+# the zombies) beside it.
+if(MW2_TITLE STREQUAL "bo3" OR MW2_TITLE STREQUAL "bo3zm")
     set(MW2_IS_MW3 ON)
     set(MW2_IS_BO3 ON)
     if(NOT MW3_RECOMP_ONLY)
@@ -267,48 +176,8 @@ elseif(MW2_TITLE STREQUAL "bo3" OR MW2_TITLE STREQUAL "bo3zm")
     else()
         set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_bo3")
     endif()
-elseif(MW2_TITLE STREQUAL "waw" OR MW2_TITLE STREQUAL "wawmp")
-    set(MW2_IS_MW3 ON)
-    set(MW2_IS_WAW ON)
-    if(NOT MW3_RECOMP_ONLY)
-        message(FATAL_ERROR "World at War configures as Modern Warfare 3 does: -DMW3_RECOMP_ONLY=ON -DMW3_LINK_PROBE=ON")
-    endif()
-    add_compile_definitions(MW3_TITLE=1 WAW_TITLE=1)
-    if(MW2_TITLE STREQUAL "wawmp")
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_waw_mp")
-        add_compile_definitions(WAW_TITLE_MP=1)
-    else()
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_waw")
-    endif()
-elseif(MW2_TITLE STREQUAL "bo1" OR MW2_TITLE STREQUAL "bo1mp")
-    set(MW2_IS_MW3 ON)
-    set(MW2_IS_BO1 ON)
-    if(NOT MW3_RECOMP_ONLY)
-        message(FATAL_ERROR "Black Ops configures as Modern Warfare 3 does: -DMW3_RECOMP_ONLY=ON -DMW3_LINK_PROBE=ON")
-    endif()
-    add_compile_definitions(MW3_TITLE=1 BO1_TITLE=1)
-    if(MW2_TITLE STREQUAL "bo1mp")
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_bo1_mp")
-        add_compile_definitions(BO1_TITLE_MP=1)
-    else()
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_bo1")
-    endif()
-elseif(MW2_TITLE STREQUAL "ghosts" OR MW2_TITLE STREQUAL "ghostsmp")
-    set(MW2_IS_MW3 ON)
-    set(MW2_IS_AW ON)
-    set(MW2_IS_GHOSTS ON)
-    if(NOT MW3_RECOMP_ONLY)
-        message(FATAL_ERROR "Ghosts configures as Modern Warfare 3 does: -DMW3_RECOMP_ONLY=ON -DMW3_LINK_PROBE=ON")
-    endif()
-    add_compile_definitions(MW3_TITLE=1 AW_TITLE=1 GHOSTS_TITLE=1)
-    if(MW2_TITLE STREQUAL "ghostsmp")
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_ghosts_mp")
-        add_compile_definitions(AW_TITLE_MP=1 GHOSTS_TITLE_MP=1)
-    else()
-        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_ghosts")
-    endif()
 else()
-    message(FATAL_ERROR "MW2_TITLE must be sp, mp, mw3, mw3mp, cod4, cod4mp, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, or ghostsmp, not '${MW2_TITLE}'")
+    message(FATAL_ERROR "MW2_TITLE must be bo3 or bo3zm, not '${MW2_TITLE}'")
 endif()
 # And which version of it: the one title update 6 makes of the disc's (tu6),
 # or the disc's own (tu0), recompiled into ppc_tu0/ and ppc_mp_tu0/.
@@ -491,8 +360,7 @@ if(NOT MW2_SPLIT STREQUAL "runtime")
 endif()
 if((MW2_IS_COD4 OR MW2_IS_AW OR MW2_IS_BO3 OR MW2_IS_BO1) AND NOT MW2_SPLIT STREQUAL "runtime")
     # The instructions the recompiler's configuration replaces by calls
-    # (config/COD4.toml, config/AW.toml, config/BO3.toml), beside the code
-    # that calls them.
+    # (config/BO3.toml), beside the code that calls them.
     target_sources(ppc_recomp PRIVATE "${CMAKE_SOURCE_DIR}/runtime/recomp/ppc_extra_instructions.cpp")
 endif()
 if(NOT MW2_LOGGING)
@@ -584,7 +452,7 @@ if(MW3_RECOMP_ONLY AND NOT MW3_LINK_PROBE)
 endif()
 
 if(MW3_LINK_PROBE AND NOT MW2_IS_MW3)
-    message(FATAL_ERROR "MW3_LINK_PROBE requires -DMW2_TITLE=mw3 or mw3mp")
+    message(FATAL_ERROR "MW3_LINK_PROBE requires a Black Ops III build (-DMW2_TITLE=bo3 or bo3zm)")
 endif()
 
 # ---- runtime ---------------------------------------------------------------
@@ -771,61 +639,28 @@ function(mw2_sha256 variable path)
     set(${variable} "${hash}" PARENT_SCOPE)
 endfunction()
 if(MW2_IS_MW3)
-    # An MW3 build runs the executable it was recompiled from, and the app
-    # that carries both titles installs and checks both: each is the one in
-    # mw3/tu0 when it is there (tools/check_mw3_xex.py has already accepted it
-    # before any code was generated), -DMW3_XEX_SHA256_SP/MP for a build that
-    # has the generated sources but not the disc, or else the disc the
-    # published app installs (the USA/Europe disc's, as the release workflow
-    # and tools/release/update_test_apks.sh give it), so that a test build
-    # takes the disc a release takes. The Android app's own check of a disc
-    # (android/app/build.gradle.kts, kitGames) is made from the same three,
-    # in the same order; tests/xex_hashes_test.cmake holds the two together.
-    # The other packaging tools/check_mw3_xex.py lists (the bring-up's) is
-    # installed only by a build that has it in mw3/tu0. MW2_XEX_SHA256_SP/MP
-    # are not read here: the Android build always passes MW2's.
-    if(MW2_IS_COD4)
-        set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/cod4/tu0")
-        set(mw3_xex_hash_SP "f6b848ac4ecf2b12881223e4c3cd63c49ae36e1fadc6f2179428033274602739")
-        set(mw3_xex_hash_MP "9aae8db5b38f0b394f9052d1ee9c8b1f18038ff86fc5f4110f173f66043a0cc6")
-    elseif(MW2_IS_WAW)
-        set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/waw/tu0")
-        set(mw3_xex_hash_SP "a2ab3112c97c6e41203e557cef8f30fe4e58aeee3dc77e6804a7426013a53954")
-        set(mw3_xex_hash_MP "d0559721e86aabb9ca38720504719d36b4873827960a7efb0e87cc562d6abce9")
-    elseif(MW2_IS_BO1)
-        set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/bo1/tu0")
-        set(mw3_xex_hash_SP "6027bd4fa4edc750fc60f544ef51feca766290f8a2785e91ebdda6368f281851")
-        set(mw3_xex_hash_MP "b76de77a5b29994579f01d8bfd1f14bc902505dff366ced150851a0c8a7b17f5")
-    elseif(MW2_IS_GHOSTS)
-        set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/ghosts/tu0")
-        set(mw3_xex_hash_SP "3e6f27984e295394abb16d9e24662c73162ccc98c09161e5fcfa39a2c9c363f0")
-        set(mw3_xex_hash_MP "342ac383bdcee178666c5f1cab39e32b51744bf2e8d06c5a6741da45164b8c1c")
-    elseif(MW2_IS_AW)
-        set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/aw/tu0")
-        set(mw3_xex_hash_SP "a8b1e99c27d6d03a0b0700e6eada1e7d24ee4b194e3c9fa844f16c25f8376a73")
-        set(mw3_xex_hash_MP "3ef96359f96ee7994e43de70f56a9c2a019d5b841f11318ca2dffdb717b265f8")
-    elseif(MW2_IS_BO3)
-        # Its two executables are the multiplayer (default.xex) and the
-        # zombies (default_zm.xex): the first has the place the other titles'
-        # campaign has here, the second the multiplayer's. These are the
-        # disc's, which a player has; the runtime applies title update 5's
-        # patches to them at every start and runs what that makes, which is
-        # what was recompiled (runtime/install/install.cpp,
-        # docs/BO3-BRINGUP.md).
-        set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/bo3/tu0")
-        set(mw3_xex_hash_SP "e64ed5fa25ca8c97d3970efc9b0d17bc32253cc43dbf9f5f96637aada064d8bb")
-        set(mw3_xex_hash_MP "d0eb63c97f69cf14ecaf5171429fa4afcce6f0fd5ca3d774c7a0af343f33fe4e")
-    else()
-        set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/mw3/tu0")
-        set(mw3_xex_hash_SP "e94de720373d668a2bd592dfc74339bfbbc98cca993176fcd055b1449633bcd1")
-        set(mw3_xex_hash_MP "0d7669844122b8f94e29ec87baf6bf0a7b84ab4abad8a82b43aa444682f90f7c")
-    endif()
+    # A Black Ops III build runs the two executables it was recompiled from,
+    # and the app installs and checks both: each is the one in bo3/tu0 when it
+    # is there, -DMW3_XEX_SHA256_SP/MP for a build that has the generated
+    # sources but not the disc, or else the disc the published app installs
+    # (the USA/Europe disc's, as the release workflow and
+    # tools/release/update_test_apks.sh give it), so that a test build takes
+    # the disc a release takes. The Android app's own check of a disc
+    # (android/app/build.gradle.kts, kitGames) is made from the same three, in
+    # the same order; tests/xex_hashes_test.cmake holds the two together.
+    # MW2_XEX_SHA256_SP/MP are not read here: the Android build always passes
+    # MW2's.
+    # Its two executables are the multiplayer (default.xex) and the zombies
+    # (default_zm.xex): the first has the place the other titles' campaign has
+    # here, the second the multiplayer's. These are the disc's, which a player
+    # has; the runtime applies title update 5's patches to them at every start
+    # and runs what that makes, which is what was recompiled
+    # (runtime/install/install.cpp, docs/BO3-BRINGUP.md).
+    set(mw3_xex_dir "${CMAKE_SOURCE_DIR}/bo3/tu0")
+    set(mw3_xex_hash_SP "e64ed5fa25ca8c97d3970efc9b0d17bc32253cc43dbf9f5f96637aada064d8bb")
+    set(mw3_xex_hash_MP "d0eb63c97f69cf14ecaf5171429fa4afcce6f0fd5ca3d774c7a0af343f33fe4e")
     set(mw3_xex_file_SP "default.xex")
-    if(MW2_IS_BO3)
-        set(mw3_xex_file_MP "default_zm.xex")
-    else()
-        set(mw3_xex_file_MP "default_mp.xex")
-    endif()
+    set(mw3_xex_file_MP "default_zm.xex")
     foreach(which SP MP)
         if(MW3_XEX_SHA256_${which})
             set(mw3_xex_hash_${which} "${MW3_XEX_SHA256_${which}}")
@@ -1251,13 +1086,9 @@ endif()
 # Warfare's multiplayer as title update 17 makes it uses the same loader for
 # the Exo Zombies bots' script (runtime/aw_zombie_bots.cpp), with gsc-tool's
 # Xbox 360 build of S1 (its instruction numbers; the built-in functions' are
-# runtime/aw_gsc_builtins.h).
+# runtime/aw_gsc_builtins.h). Black Ops III's two executables have no GSC
+# script engine of their own, so this stays empty for it.
 set(MW2_GSC_ENGINE "")
-if(MW2_IS_MW3 AND NOT MW2_IS_COD4 AND NOT MW2_IS_AW AND NOT MW2_IS_BO3 AND NOT MW2_IS_WAW AND NOT MW2_IS_BO1)
-    set(MW2_GSC_ENGINE iw5_xb)
-elseif(MW2_TITLE STREQUAL "awmp17")
-    set(MW2_GSC_ENGINE s1_xb)
-endif()
 if(MW2_GSC_ENGINE)
     include(FetchContent)
     FetchContent_Declare(gsc_tool

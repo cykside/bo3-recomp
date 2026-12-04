@@ -180,10 +180,6 @@ function(pwl_readback_title name expected)
     target_include_directories(pwl-readback-${name} PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
     target_compile_definitions(pwl-readback-${name} PRIVATE PWL_EXPECT_READBACK=${expected} ${ARGN})
 endfunction()
-pwl_readback_title(mw2 1)
-pwl_readback_title(mw3 1 PWL_AS_MW3=1)
-pwl_readback_title(cod4 0 PWL_AS_COD4=1)
-pwl_readback_title(aw 0 PWL_AS_AW=1)
 pwl_readback_title(bo3 0 PWL_AS_BO3=1)
 add_executable(pwl-readback-shader-test
     "${CMAKE_CURRENT_SOURCE_DIR}/pwl_readback_shader_test.cpp"
@@ -273,16 +269,6 @@ add_executable(demonware-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 add_test(NAME demonware COMMAND demonware-test)
-# The same as Advanced Warfare's title update 17 builds it, which asks for the
-# publisher's files under names of its own (social_tu20.cfg,
-# playlists_tu20.aggr).
-add_executable(demonware-aw17-test
-    "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
-    "${MW2_RUNTIME}/online/demonware.cpp"
-    "${MW2_RUNTIME}/kernel/durable.cpp")
-target_include_directories(demonware-aw17-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
-target_compile_definitions(demonware-aw17-test PRIVATE AW_TITLE_MP=1 AW_TITLE_TU17=1)
-add_test(NAME demonware-aw17 COMMAND demonware-aw17-test)
 # And as Black Ops III builds it: the stream, and the public profile the title
 # asks for before it opens Calling Cards, which is one that is not kept.
 add_executable(demonware-bo3-test
@@ -404,29 +390,10 @@ add_executable(unlock-raised-test
 target_include_directories(unlock-raised-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME unlock-raised COMMAND unlock-raised-test)
 
-# ---- the field of view where the aim assist keeps the turn rate's scale ----
-# Black Ops' two executables (runtime/field_of_view.cpp with their entries of
-# runtime/title.h) against stand-ins for the title's three functions: the
-# view widens by MW2_FOV / 65 and stops at 170, the hip's turn rate and
-# sensitivity scales stay 1, a state not in use is not written, 65 changes
-# nothing.
-function(field_of_view_title name)
-    add_executable(field-of-view-${name}-test
-        "${CMAKE_CURRENT_SOURCE_DIR}/field_of_view_test.cpp"
-        "${MW2_RUNTIME}/field_of_view.cpp")
-    target_include_directories(field-of-view-${name}-test PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/stubs/fov" "${MW2_RUNTIME}")
-    target_compile_definitions(field-of-view-${name}-test PRIVATE ${ARGN})
-    if(WIN32)
-        target_link_options(field-of-view-${name}-test PRIVATE -static)
-    endif()
-endfunction()
-field_of_view_title(bo1 MW3_TITLE=1 BO1_TITLE=1)
-field_of_view_title(bo1mp MW3_TITLE=1 BO1_TITLE=1 BO1_TITLE_MP=1)
-# Registered here, not in the function: the workflow's count of add_test lines
-# is of lines, and a function's one line would register two checks.
-add_test(NAME field-of-view-bo1 COMMAND field-of-view-bo1-test)
-add_test(NAME field-of-view-bo1mp COMMAND field-of-view-bo1mp-test)
+# (The field-of-view check of runtime/field_of_view.cpp needs a title that
+# reads cg_fov through the T_CG_ViewFov / T_CG_CullZoom hooks of
+# runtime/title.h. Black Ops III's block has neither, so its hooks compile to
+# nothing and there is nothing of it to check.)
 
 if(WIN32)
     # The same rule the game is linked with: no C++ runtime beside the
@@ -445,7 +412,6 @@ if(WIN32)
     target_link_options(pwl-readback-shader-test PRIVATE -static)
     target_link_options(adaptive-test PRIVATE -static)
     target_link_options(demonware-test PRIVATE -static)
-    target_link_options(demonware-aw17-test PRIVATE -static)
     target_link_options(pipeline-cache-test PRIVATE -static)
     target_link_options(exit-guard-test PRIVATE -static)
     target_link_options(copy-lock-test PRIVATE -static)
