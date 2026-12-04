@@ -267,7 +267,22 @@ object GameBuild {
     /** Whether the player's executables are here already, each a build this app supports. */
     fun haveExecutables(context: Context): Boolean {
         val kit = kit(context) ?: return false
-        return fromDisc(kit).all { from -> kept(context, from).let { it.isFile && sha256(it) in from.sha256 } }
+        return fromDisc(kit).all { from ->
+            val file = kept(context, from)
+            if (!file.isFile) return@all false
+            // The sidecar [take] wrote beside it holds the hash it verified and
+            // the size then: a file still of that size is the same file, so it is
+            // the build [take] kept and there is no need to read it to hash it.
+            // A file that changed, or no sidecar, is hashed as it was.
+            val mark = File(file.path + ".sha")
+            if (mark.isFile)
+                try {
+                    val (hash, size) = mark.readText().trim().split(" ")
+                    if (file.length() == size.toLong() && hash in from.sha256) return@all true
+                } catch (_: Exception) {
+                }
+            sha256(file) in from.sha256
+        }
     }
 
     /**
@@ -291,8 +306,13 @@ object GameBuild {
         val partial = File(target.path + ".part")
         try {
             try {
+                // The digest is taken of what is written, as it is written: the
+                // image is read once, instead of reading the kept file a second
+                // time to hash it. The bytes hashed are the raw ones, as
+                // sha256(partial) took them, so the check is the same.
+                val digest = MessageDigest.getInstance("SHA-256")
                 open(partial).use { output ->
-                    val buffer = ByteBuffer.allocate(1 shl 20)
+                    val buffer = ByteBuffer.allocate(1 shl 22)
                     var done = 0L
                     while (done < size) {
                         buffer.clear().limit(minOf(buffer.capacity().toLong(), size - done).toInt())
@@ -303,7 +323,17 @@ object GameBuild {
                         }
                         if (read <= 0) throw DiscRefusal.NotThisGame("the disc image ends inside ${title.executable}")
                         output.write(buffer.array(), 0, read)
+                        digest.update(buffer.array(), 0, read)
                         done += read
+                    }
+                }
+                val kept = digest.digest().joinToString("") { "%02x".format(Locale.US, it) }
+                if (kept !in title.sha256) {
+                    val found = XexHeader.version(partial)
+                    throw when {
+                        found == null -> DiscRefusal.NotThisGame("${title.executable} is not an Xbox 360 executable")
+                        found in title.versions -> DiscRefusal.Altered(title.executable, found)
+                        else -> DiscRefusal.UnsupportedVersion(title.executable, found, title.versions)
                     }
                 }
             } catch (refusal: DiscRefusal) {
@@ -313,15 +343,15 @@ object GameBuild {
                 if (DiscRefusal.isNoSpace(error)) throw DiscRefusal.NoSpace(needed, error)
                 throw error
             }
-            if (sha256(partial) !in title.sha256) {
-                val found = XexHeader.version(partial)
-                throw when {
-                    found == null -> DiscRefusal.NotThisGame("${title.executable} is not an Xbox 360 executable")
-                    found in title.versions -> DiscRefusal.Altered(title.executable, found)
-                    else -> DiscRefusal.UnsupportedVersion(title.executable, found, title.versions)
-                }
-            }
             if (!partial.renameTo(target)) throw IOException("${title.executable} could not be kept")
+            // The sidecar [haveExecutables] reads: the hash verified here and the
+            // size then, so a later build finds the kept executable without
+            // reading it again to hash it. A sidecar that cannot be written is
+            // not the disc's problem: [haveExecutables] hashes the file then.
+            try {
+                File(target.path + ".sha").writeText("$kept $size")
+            } catch (_: IOException) {
+            }
         } finally {
             partial.delete()
         }

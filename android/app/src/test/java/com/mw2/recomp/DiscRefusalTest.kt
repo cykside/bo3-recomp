@@ -124,7 +124,10 @@ class DiscRefusalTest {
         channel(image).use { GameBuild.takeAll(it, titles) { title -> File(into, title.executable) } }
         assertEquals(sha256(game), sha256(File(into, "default.xex").readBytes()))
         assertEquals(sha256(multiplayer), sha256(File(into, "default_mp.xex").readBytes()))
-        assertEquals(setOf("default.xex", "default_mp.xex"), into.list().orEmpty().toSet())
+        // Each executable keeps the .sha [GameBuild.take] writes beside it: the
+        // hash it verified and the size then, for [GameBuild.haveExecutables].
+        assertEquals(setOf("default.xex", "default.xex.sha", "default_mp.xex", "default_mp.xex.sha"),
+            into.list().orEmpty().toSet())
     }
 
     // ---- an image that cannot be read -----------------------------------------
