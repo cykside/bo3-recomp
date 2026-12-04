@@ -16,6 +16,8 @@ import java.nio.channels.FileChannel
 import java.security.MessageDigest
 import java.util.Collections
 import java.util.Locale
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
 import org.json.JSONObject
 
 /**
@@ -373,7 +375,39 @@ object GameBuild {
             title to (disc.find(title.executable) ?: throw DiscRefusal.NotThisGame("${title.executable} is not on that disc image"))
         }
         val needed = places.sumOf { it.second.second }
-        for ((title, place) in places) take(keptAt(title), title, image, place.first, place.second, needed, open)
+        // The executables are copied at once: one reads from the image while
+        // another writes, and the copies of different executables overlap, so
+        // the device's read and write are busy at the same time instead of
+        // one after the other. A small pool, no more than there are
+        // executables: the copies share the image's read, and a device low
+        // on memory is not given a great many buffers to hold. One executable
+        // is copied directly: a pool for it would only add a thread.
+        if (places.size == 1) {
+            val (title, place) = places.single()
+            take(keptAt(title), title, image, place.first, place.second, needed, open)
+            return
+        }
+        val pool = Executors.newFixedThreadPool(minOf(4, places.size))
+        try {
+            val copies = places.map { (title, place) ->
+                pool.submit { take(keptAt(title), title, image, place.first, place.second, needed, open) }
+            }
+            // All are waited for, so no copy is still writing when this
+            // returns: the first that threw is carried out, the rest have
+            // finished (each [take] clears its own .part whether it ends
+            // well or not).
+            var first: Throwable? = null
+            for (copy in copies) {
+                try {
+                    copy.get()
+                } catch (cause: ExecutionException) {
+                    first = first ?: (cause.cause ?: cause)
+                }
+            }
+            first?.let { throw it }
+        } finally {
+            pool.shutdown()
+        }
     }
 
     /** The executables out of a disc image, which is only read. Throws a [DiscRefusal] (an [IOException]) that says what went wrong. */
